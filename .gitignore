@@ -1,0 +1,7 @@
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+# Extensions tierces : chacune a sa licence, elles ne sont jamais distribuées avec Préau.
+*.oxt

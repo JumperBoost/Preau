@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Preau.Core/Preau.Core.csproj" />
+  <Project Path="tests/Preau.Core.Tests/Preau.Core.Tests.csproj" />
+</Solution>

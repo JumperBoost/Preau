@@ -1,0 +1,14 @@
+namespace Preau.Core.Copies;
+
+/// <summary>Fiche d'une séance, affichée dans la liste des copies.</summary>
+public sealed record CopyRecord
+{
+    public required DateTimeOffset Start { get; init; }
+
+    public DateTimeOffset? End { get; init; }
+
+    public required string ModeName { get; init; }
+
+    /// <summary>La copie a été relue sans erreur sur une clé.</summary>
+    public bool DeliveredToKey { get; init; }
+}

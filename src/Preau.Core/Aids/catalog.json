@@ -1,0 +1,67 @@
+[
+  {
+    "id": "correcteur",
+    "name": "Correcteur",
+    "description": "Orthographe, dans LibreOffice",
+    "kind": "Builtin",
+    "canCorrectSpelling": true
+  },
+  {
+    "id": "grammalecte",
+    "name": "Grammalecte",
+    "description": "Grammaire, dans LibreOffice",
+    "kind": "LibreOfficeExtension",
+    "extensionNames": ["grammalecte"],
+    "canCorrectSpelling": true
+  },
+  {
+    "id": "lirecouleur",
+    "name": "Syllabes en couleur",
+    "description": "LireCouleur, dans LibreOffice",
+    "kind": "LibreOfficeExtension",
+    "extensionNames": ["lirecouleur"]
+  },
+  {
+    "id": "pdf",
+    "name": "Lire un PDF",
+    "description": "Microsoft Edge, sans Internet",
+    "kind": "Program",
+    "paths": [
+      "%ProgramFiles(x86)%/Microsoft/Edge/Application/msedge.exe",
+      "%ProgramFiles%/Microsoft/Edge/Application/msedge.exe"
+    ]
+  },
+  {
+    "id": "lecture-vocale",
+    "name": "Lecture à voix haute",
+    "description": "Loupe de Windows, hors ligne",
+    "kind": "Program",
+    "paths": ["%windir%/System32/Magnify.exe"]
+  },
+  {
+    "id": "cartable-fantastique",
+    "name": "Cartable Fantastique",
+    "description": "Fractions, opérations posées, tableaux",
+    "kind": "LibreOfficeExtension",
+    "extensionNames": ["lbo_cartablefantastique", "cartablefantastique"],
+    "canCorrectSpelling": true
+  },
+  {
+    "id": "calculatrice",
+    "name": "Calculatrice",
+    "description": "Celle de Windows",
+    "kind": "Program",
+    "paths": ["%windir%/System32/calc.exe"]
+  },
+  {
+    "id": "geogebra",
+    "name": "GeoGebra",
+    "description": "Géométrie et courbes",
+    "kind": "Program",
+    "paths": [
+      "%ProgramFiles%/GeoGebra Classic 5/GeoGebra.exe",
+      "%ProgramFiles(x86)%/GeoGebra Classic 5/GeoGebra.exe",
+      "%ProgramFiles(x86)%/GeoGebra 5.0/GeoGebra.exe"
+    ]
+  }
+]
