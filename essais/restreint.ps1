@@ -123,11 +123,11 @@ Add-Type -Namespace U -Name S -MemberDefinition '[DllImport("user32.dll")] publi
 function Clic($x, $y) { [void][U.S]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300; [U.S]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [U.S]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700 }
 [Windows.Forms.SendKeys]::SendWait('{ESC}')
 Get-Process wsl, WindowsTerminal -ErrorAction SilentlyContinue | Stop-Process -Force
+$actif = (Get-Process -Id $PID).SessionId; & tsdiscon.exe $actif; Start-Sleep -Seconds 3; Write-Host (& quser.exe 2>&1 | Out-String)
 $m = Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2 /w:1024 /h:700' -PassThru
 $ws = New-Object -ComObject WScript.Shell
-Start-Sleep -Seconds 15; Clic 400 11; EcranAdmin 'a'
-$n = 0; while (-not (Test-Path "Registry::HKEY_USERS\$sid") -and $n -lt 12) { [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 4; if ($n -eq 2) { EcranAdmin 'c' }; $n++ }
-EcranAdmin 'b'
+Start-Sleep -Seconds 15
+$n = 0; while (-not (Test-Path "Registry::HKEY_USERS\$sid") -and $n -lt 12) { Start-Sleep -Seconds 4; $n++ }
 Write-Host (& quser.exe 2>&1 | Out-String)
 if (Test-Path "Registry::HKEY_USERS\$sid") {
     Start-Sleep -Seconds 25
