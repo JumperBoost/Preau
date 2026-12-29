@@ -116,9 +116,14 @@ function EcranAdmin($nom) {
         [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$dossier\$nom.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
     } catch { Write-Host "Ecran $nom : $_" }
 }
-Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2 /w:1280 /h:720'
-Start-Sleep -Seconds 12; EcranAdmin 'a'
-$n = 0; while (-not (Test-Path "Registry::HKEY_USERS\$sid") -and $n -lt 10) { [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 3; $n++ }
+[void](New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' -Force); Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' DisablePrivacyExperience 1
+Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' EnableFirstLogonAnimation 0
+for ($i = 0; $i -lt 4; $i++) { [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 1500 }
+Get-Process wsl, WindowsTerminal -ErrorAction SilentlyContinue | Stop-Process -Force
+$m = Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2 /w:1024 /h:700' -PassThru
+$ws = New-Object -ComObject WScript.Shell
+Start-Sleep -Seconds 15; [void]$ws.AppActivate($m.Id); EcranAdmin 'a'
+$n = 0; while (-not (Test-Path "Registry::HKEY_USERS\$sid") -and $n -lt 14) { [void]$ws.AppActivate($m.Id); Start-Sleep -Milliseconds 500; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 4; if ($n -eq 2) { EcranAdmin 'c' }; $n++ }
 EcranAdmin 'b'
 Write-Host (& quser.exe 2>&1 | Out-String)
 if (Test-Path "Registry::HKEY_USERS\$sid") {
@@ -139,6 +144,7 @@ foreach (`$n in 'DisableControlCenter', 'DisableNotificationCenter', 'DisableCon
     Write-Host '--- Réglages du compte élève après rétablissement'; Compte
     Debordement 'A la fin'
 }
-Image "$dossier\a.jpg"; Image "$dossier\b.jpg"
+Get-WinEvent -LogName 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational' -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "$($_.Id) $($_.Message -replace '\s+', ' ')" }
+Image "$dossier\a.jpg"; Image "$dossier\c.jpg"; Image "$dossier\b.jpg"
 Get-ChildItem "$dossier\vues\*.jpg" | ForEach-Object { Image $_.FullName }
 exit 0
