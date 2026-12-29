@@ -52,22 +52,37 @@ Compare-Object $avant (Photo) | Where-Object InputObject | ForEach-Object { Writ
 
 Write-Host '--- Ouverture de session'
 $apresConfig = Photo
-Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server' fDenyTSConnections 0
+$ErrorActionPreference = 'Continue'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+function Ecran($nom) {
+    try {
+        $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $b = New-Object Drawing.Bitmap $e.Width, $e.Height
+        [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$dossier\$nom.png")
+    } catch { Write-Host "Ecran $nom : $_" }
+}
+$ts = 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server'
+Set-ItemProperty $ts fDenyTSConnections 0
+Set-ItemProperty "$ts\WinStations\RDP-Tcp" UserAuthentication 0
 Enable-NetFirewallRule -Group '@FirewallAPI.dll,-28752' -ErrorAction SilentlyContinue
 Start-Service TermService
+Get-Service TermService | ForEach-Object { Write-Host "TermService $($_.Status)" }
+Write-Host "Port 3389 : $((Test-NetConnection 127.0.0.1 -Port 3389 -WarningAction SilentlyContinue).TcpTestSucceeded)"
 & cmdkey.exe /generic:TERMSRV/127.0.0.2 /user:EssaiEleve /pass:Essai-Preau-2027! | Out-Null
-New-Item 'HKCU:\Software\Microsoft\Terminal Server Client' -Force | Set-ItemProperty -Name AuthenticationLevelOverride -Value 0
+$k = 'HKCU:\Software\Microsoft\Terminal Server Client'
+[void](New-Item $k -Force); Set-ItemProperty $k AuthenticationLevelOverride 0
 Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2 /w:1280 /h:720'
-$fin = (Get-Date).AddSeconds(75)
-do { Start-Sleep -Seconds 3; $s = (& quser.exe 2>&1 | Out-String) } while ($s -notmatch 'essaieleve' -and (Get-Date) -lt $fin)
-Write-Host $s
-Start-Sleep -Seconds 30
+Start-Sleep -Seconds 10; Ecran 'a'
+Add-Type -AssemblyName Microsoft.VisualBasic
+[Windows.Forms.SendKeys]::SendWait('{LEFT}{ENTER}'); Start-Sleep -Seconds 8; Ecran 'b'
+[Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 20; Ecran 'c'
+Write-Host (& quser.exe 2>&1 | Out-String)
+$n = 0; while (-not (Test-Path "Registry::HKEY_USERS\$sid") -and $n -lt 15) { Start-Sleep -Seconds 2; $n++ }
+Start-Sleep -Seconds 15
 Write-Host '--- Réglages du PC entier modifiés après ouverture'
 Compare-Object $apresConfig (Photo) | Where-Object InputObject | ForEach-Object { Write-Host "$($_.SideIndicator) $($_.InputObject)" }
 Write-Host '--- Réglages du compte élève'
-foreach ($r in "HKU\$sid\Software\Policies", "HKU\$sid\Software\Microsoft\Windows\CurrentVersion\Policies") { & reg.exe query $r /s 2>&1 | ForEach-Object { Write-Host $_ } }
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$e = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-$b = New-Object Drawing.Bitmap $e.Width, $e.Height
-[Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$dossier\ecran1.png")
-Get-Process -IncludeUserName | Where-Object UserName -like '*EssaiEleve' | ForEach-Object { Write-Host "Processus $($_.Name)" }
+foreach ($r in "HKU\$sid\Software\Policies", "HKU\$sid\Software\Microsoft\Windows\CurrentVersion\Policies") { & reg.exe query $r /s 2>&1 | ForEach-Object { Write-Host "$_" } }
+Get-Process -IncludeUserName -ErrorAction SilentlyContinue | Where-Object UserName -like '*EssaiEleve' | ForEach-Object { Write-Host "Processus $($_.Name)" }
+Ecran 'd'
+exit 0
