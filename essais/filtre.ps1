@@ -23,10 +23,22 @@ $regles = @(
 $xml = "<AppLockerPolicy Version=""1""><RuleCollection Type=""Exe"" EnforcementMode=""Enabled"">$($regles -join '')</RuleCollection></AppLockerPolicy>"
 $fichier = Join-Path $env:RUNNER_TEMP 'filtre.xml'
 Set-Content -LiteralPath $fichier -Value $xml -Encoding UTF8
-& sc.exe config AppIDSvc start= auto
-Set-AppLockerPolicy -XmlPolicy $fichier
+Write-Host "Avant : $((Get-AppLockerPolicy -Effective -Xml).Length) caractères"
+$debut = Get-Date
+& sc.exe config AppIDSvc start= auto | Out-Null
 & sc.exe start AppIDSvc | Out-Null
-Start-Sleep -Seconds 15
+Set-AppLockerPolicy -XmlPolicy $fichier
+& gpupdate.exe /target:computer /force | Out-Null
+Write-Host "gpupdate : $([int]((Get-Date) - $debut).TotalSeconds) s"
+while (((Get-Date) - $debut).TotalSeconds -lt 60) {
+    $e = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppLocker/EXE and DLL'; Id = 8001; StartTime = $debut } -ErrorAction SilentlyContinue
+    if ($e) { Write-Host "Filtre appliqué après $([int]((Get-Date) - $debut).TotalSeconds) s"; break }
+    Start-Sleep -Milliseconds 500
+}
+Start-Sleep -Seconds 3
+Write-Host "Effectif : $(Get-AppLockerPolicy -Effective -Xml)"
+Get-ChildItem "$env:WINDIR\System32\AppLocker" -Recurse -File | ForEach-Object { Write-Host "$($_.Name) $($_.Length) $($_.LastWriteTime)" }
+& sc.exe query appid | Out-String | Write-Host
 Get-Service AppIDSvc, AppLockerFltr -ErrorAction SilentlyContinue | Format-Table Name, Status, StartType | Out-String | Write-Host
 
 Copy-Item "$env:WINDIR\System32\whoami.exe" 'C:\Users\Public\outil.exe'
@@ -49,5 +61,5 @@ $ok = @(
 if (Test-Path $git) { $ok += Essai $git '--version' 'ouvert' }
 & C:\Users\Public\outil.exe | Out-Null
 Write-Host "Compte administrateur, même outil : code $LASTEXITCODE (attendu 0)"
-Get-WinEvent -LogName 'Microsoft-Windows-AppLocker/EXE and DLL' -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "$($_.Id) $($_.Message)" }
+Get-WinEvent -LogName 'Microsoft-Windows-AppLocker/EXE and DLL' -MaxEvents 30 -ErrorAction SilentlyContinue | Where-Object { $_.TimeCreated -ge $debut } | ForEach-Object { Write-Host "$($_.Id) $($_.Message)" }
 if ($ok -contains $false -or $LASTEXITCODE -ne 0) { exit 1 }
