@@ -119,11 +119,14 @@ function EcranAdmin($nom) {
 [void](New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' -Force); Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' DisablePrivacyExperience 1
 Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' EnableFirstLogonAnimation 0
 for ($i = 0; $i -lt 4; $i++) { [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Milliseconds 1500 }
+Add-Type -Namespace U -Name S -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, System.UIntPtr e);'
+function Clic($x, $y) { [void][U.S]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300; [U.S]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [U.S]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700 }
+[Windows.Forms.SendKeys]::SendWait('{ESC}')
 Get-Process wsl, WindowsTerminal -ErrorAction SilentlyContinue | Stop-Process -Force
 $m = Start-Process mstsc.exe -ArgumentList '/v:127.0.0.2 /w:1024 /h:700' -PassThru
 $ws = New-Object -ComObject WScript.Shell
-Start-Sleep -Seconds 15; [void]$ws.AppActivate($m.Id); EcranAdmin 'a'
-$n = 0; while (-not (Test-Path "Registry::HKEY_USERS\$sid") -and $n -lt 14) { [void]$ws.AppActivate($m.Id); Start-Sleep -Milliseconds 500; [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 4; if ($n -eq 2) { EcranAdmin 'c' }; $n++ }
+Start-Sleep -Seconds 15; Clic 400 11; EcranAdmin 'a'
+$n = 0; while (-not (Test-Path "Registry::HKEY_USERS\$sid") -and $n -lt 12) { [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep -Seconds 4; if ($n -eq 2) { EcranAdmin 'c' }; $n++ }
 EcranAdmin 'b'
 Write-Host (& quser.exe 2>&1 | Out-String)
 if (Test-Path "Registry::HKEY_USERS\$sid") {
