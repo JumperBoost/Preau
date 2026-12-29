@@ -30,8 +30,7 @@ $debut = Get-Date
 Set-AppLockerPolicy -XmlPolicy $fichier
 & gpupdate.exe /target:computer /force | Out-Null
 Get-ScheduledTask -TaskPath '\Microsoft\Windows\AppID\' | ForEach-Object { Write-Host "Tâche $($_.TaskName) : $($_.State)" }
-& "$env:WINDIR\System32\appidpolicyconverter.exe" 2>&1 | Out-String | Write-Host
-Write-Host "Convertisseur : code $LASTEXITCODE"
+Start-ScheduledTask -TaskPath '\Microsoft\Windows\AppID\' -TaskName 'PolicyConverter'
 Write-Host "gpupdate : $([int]((Get-Date) - $debut).TotalSeconds) s"
 while (((Get-Date) - $debut).TotalSeconds -lt 30) {
     $e = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-AppLocker/EXE and DLL'; Id = 8001; StartTime = $debut } -ErrorAction SilentlyContinue
