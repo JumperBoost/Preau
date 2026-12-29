@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">
+<script:module xmlns:script="http://openoffice.org/2000/script" script:name="Copies" script:language="StarBasic">Option Explicit
+
+' Enregistre tous les documents ouverts, crée leur PDF dans folderUrl, puis y écrit le rapport token.txt.
+' Un document sans nom est enregistré dans workUrl.
+' Le rapport est d'abord écrit sous un autre nom : Préau ne lit jamais un rapport incomplet.
+Sub SaveAll(workUrl As String, folderUrl As String, token As String)
+    Dim documents, document, report As String, untitled As Integer
+    Dim fileAccess, outputStream, writer
+    ' Sans rapport, Préau garde le dernier enregistrement automatique. L'élève ne voit jamais d'erreur de macro.
+    On Error GoTo Failed
+    documents = StarDesktop.Components.createEnumeration()
+    Do While documents.hasMoreElements()
+        document = documents.nextElement()
+        If HasUnoInterfaces(document, "com.sun.star.frame.XStorable") Then
+            If Not document.hasLocation() Then untitled = untitled + 1
+            report = report &amp; SaveOne(document, workUrl, folderUrl, untitled) &amp; Chr(10)
+        End If
+    Loop
+
+    fileAccess = CreateUnoService("com.sun.star.ucb.SimpleFileAccess")
+    outputStream = fileAccess.openFileWrite(folderUrl &amp; "/" &amp; token &amp; ".part")
+    writer = CreateUnoService("com.sun.star.io.TextOutputStream")
+    writer.setOutputStream(outputStream)
+    writer.setEncoding("UTF-8")
+    writer.writeString(report &amp; "FIN" &amp; Chr(10))
+    writer.closeOutput()
+    fileAccess.move(folderUrl &amp; "/" &amp; token &amp; ".part", folderUrl &amp; "/" &amp; token &amp; ".txt")
+Failed:
+End Sub
+
+Function SaveOne(document, workUrl As String, folderUrl As String, untitled As Integer) As String
+    Dim label As String
+    On Error GoTo Failed
+    label = "document sans nom"
+    If document.hasLocation() Then
+        If document.isModified() And Not document.isReadonly() Then document.store()
+    Else
+        ' Feuille ouverte par l'élève et jamais enregistrée : elle rejoint le dossier de travail.
+        If Not document.isModified() Then
+            SaveOne = "VIDE"
+            Exit Function
+        End If
+        document.storeAsURL(workUrl &amp; "/Sans nom " &amp; untitled &amp; ".odt", Array())
+    End If
+    label = FileNameOf(document.getURL())
+    ExportPdf(document, folderUrl &amp; "/" &amp; BaseNameOf(document.getURL()) &amp; ".pdf")
+    SaveOne = "OK " &amp; label
+    Exit Function
+Failed:
+    SaveOne = "ERREUR " &amp; label &amp; " : " &amp; Join(Split(Error$, Chr(10)), " ")
+End Function
+
+Sub ExportPdf(document, url As String)
+    Dim filter As String
+    If document.supportsService("com.sun.star.text.TextDocument") Then
+        filter = "writer_pdf_Export"
+    ElseIf document.supportsService("com.sun.star.sheet.SpreadsheetDocument") Then
+        filter = "calc_pdf_Export"
+    ElseIf document.supportsService("com.sun.star.drawing.DrawingDocument") Then
+        filter = "draw_pdf_Export"
+    ElseIf document.supportsService("com.sun.star.presentation.PresentationDocument") Then
+        filter = "impress_pdf_Export"
+    Else
+        Exit Sub
+    End If
+    Dim options(0) As New com.sun.star.beans.PropertyValue
+    options(0).Name = "FilterName"
+    options(0).Value = filter
+    document.storeToURL(url, options())
+End Sub
+
+' Les adresses restent encodées pour les PDF : elles sont réutilisées telles quelles.
+Function BaseNameOf(url As String) As String
+    Dim parts, label As String, dot As Integer, i As Integer
+    parts = Split(url, "/")
+    label = parts(UBound(parts))
+    For i = Len(label) To 1 Step -1
+        If Mid(label, i, 1) = "." Then
+            dot = i
+            Exit For
+        End If
+    Next i
+    If dot &gt; 1 Then label = Left(label, dot - 1)
+    BaseNameOf = label
+End Function
+
+Function FileNameOf(url As String) As String
+    Dim parts
+    parts = Split(ConvertFromURL(url), GetPathSeparator())
+    FileNameOf = parts(UBound(parts))
+End Function
+</script:module>
