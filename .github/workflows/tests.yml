@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches-ignore: ["essai/**"]
+    branches-ignore: ["test/**"]
   pull_request:
 
 permissions:

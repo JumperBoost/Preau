@@ -2,14 +2,14 @@ name: Essai du filtre
 
 on:
   push:
-    branches: ['essai/**']
+    branches: ['test/**']
 
 permissions:
   contents: read
 
 jobs:
   filtre:
-    if: contains(github.event.head_commit.message, '[filtre]')
+    if: contains(github.event.head_commit.message, '(applocker)')
     runs-on: windows-11-arm
     timeout-minutes: 8
     steps:
@@ -17,7 +17,7 @@ jobs:
       - shell: powershell
         run: ./essais/filtre.ps1
   restreint:
-    if: contains(github.event.head_commit.message, '[restreint]')
+    if: contains(github.event.head_commit.message, '(kiosk)')
     runs-on: windows-11-arm
     timeout-minutes: 10
     steps:
