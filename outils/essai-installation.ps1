@@ -15,7 +15,8 @@ function Mesurer([string] $Quoi, [scriptblock] $Action) {
 }
 
 try {
-    Mesurer 'ouverture' { Start-Process $Installation -Wait; Attendre 'Ce PC convient' 60 }
+    # Pas de « -Wait » : il attendrait aussi Préau, que ce fichier ouvre avant de se fermer.
+    Mesurer 'ouverture' { (Start-Process $Installation -PassThru).WaitForExit(); Attendre 'Ce PC convient' 60 }
     Write-Host "    $((Textes) -join ' | ')"
     Cliquer 'Continuer'
     Attendre 'Le compte Examen'
