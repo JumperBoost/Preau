@@ -75,6 +75,10 @@ public static unsafe partial class ExamProfile
         (@"Software\Microsoft\Windows\CurrentVersion\PushNotifications", "ToastEnabled", 0),
         (@"Software\Microsoft\GameBar", "ShowStartupPanel", 0),
         (@"System\GameConfigStore", "GameDVR_Enabled", 0),
+
+        // Windows prend un écran entier pour un jeu et ouvre la Xbox Game Bar. Le filtre la refuse, avec une fenêtre inquiétante.
+        (@"Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0),
+        (@"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0),
     ];
 
     /// <summary>À appeler avant que la session s'ouvre : Windows lit ces réglages à l'ouverture.</summary>
