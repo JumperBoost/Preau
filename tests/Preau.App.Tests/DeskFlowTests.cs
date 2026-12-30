@@ -131,6 +131,19 @@ public class DeskFlowTests
     }
 
     [AvaloniaFact]
+    public async Task Installing_an_aid_prepares_libreoffice_without_waiting()
+    {
+        DeskFlow flow = Create();
+        await flow.OpenKitCommand.ExecuteAsync(null);
+        KitPage page = (KitPage)flow.Page!;
+
+        await page.ActCommand.ExecuteAsync(page.Items.Single(i => i.Id == "lirecouleur"));
+
+        Assert.Equal(RequestKind.CheckSoon, _pc.Requests[^1].Kind);
+        Assert.Null(_pc.Saved);
+    }
+
+    [AvaloniaFact]
     public async Task An_extension_can_be_added_then_removed()
     {
         _pc.File = Path.Combine(Path.GetTempPath(), "Dictionnaire.oxt");

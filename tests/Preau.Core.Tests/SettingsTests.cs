@@ -45,6 +45,18 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Only_a_change_of_aids_or_modes_asks_for_a_new_check()
+    {
+        PreauSettings settings = new();
+        Store.Write(settings with { StudentName = "Zoé", HideAccount = true });
+        Assert.True(settings.HasSameModes(Store.Read()!));
+
+        ExamMode[] modes = [settings.Modes[0] with { Aids = [AidIds.SpellChecker] }, .. settings.Modes.Skip(1)];
+        Assert.False(settings.HasSameModes(settings with { Modes = modes }));
+        Assert.False(settings.HasSameModes(settings with { CustomAids = [_catalog.All.First() with { Id = "ajout" }] }));
+    }
+
+    [Fact]
     public void A_damaged_file_falls_back_to_the_previous_one()
     {
         Store.Write(new PreauSettings { StudentName = "Un" });

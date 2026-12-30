@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Preau.App.Kit;
 using Preau.Core.Aids;
+using Preau.Core.Link;
 using Preau.Core.Settings;
 
 namespace Preau.App.Desk;
@@ -132,7 +133,7 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
                 await kit.ImportAsync(item.Id, file);
             }
 
-            save(settings()); // Le service prépare LibreOffice avec la nouvelle aide.
+            _ = desk.SendAsync(new Request { Kind = RequestKind.CheckSoon });
             await OpenAsync();
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or InvalidDataException or HttpRequestException or UnauthorizedAccessException or OperationCanceledException)

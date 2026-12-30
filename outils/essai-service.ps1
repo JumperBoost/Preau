@@ -49,6 +49,7 @@ try {
     Verifier (Envoyer @{ kind = 'SetAppearance'; appearance = @{ theme = 'Dark' } }).ok 'le thème change depuis la session de l''élève'
     $reglages = Get-Content "$donnees\reglages.json" -Raw | ConvertFrom-Json
     Verifier ($reglages.hideAccount -and $reglages.appearance.theme -eq 'Dark') 'les autres réglages restent'
+    Verifier (Envoyer @{ kind = 'CheckSoon' }).ok 'une vérification se demande sans attendre'
     Verifier (Envoyer @{ kind = 'SetPassword'; password = 'Essai-2027!' }).ok 'le mot de passe du compte change'
     Verifier (Envoyer @{ kind = 'SetPassword' }).ok 'le mot de passe s''enlève'
     $images = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\$sid"

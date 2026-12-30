@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Preau.Core.Aids;
 
 namespace Preau.Core.Settings;
@@ -63,6 +64,15 @@ public sealed record PreauSettings
     ];
 
     public ExamMode? FindMode(string? id) => Modes.FirstOrDefault(m => m.Id == id);
+
+    /// <summary>Les mêmes aides dans les mêmes modes ? Si oui, LibreOffice n'a pas à être préparé de nouveau.</summary>
+    public bool HasSameModes(PreauSettings other)
+    {
+        static string Write(PreauSettings settings) => JsonSerializer.Serialize(
+            new PreauSettings { Modes = settings.Modes, CustomAids = settings.CustomAids },
+            PreauJsonContext.Default.PreauSettings);
+        return Write(this) == Write(other);
+    }
 
     /// <summary>Liste les réglages impossibles à appliquer, en phrases pour l'administrateur.</summary>
     public IReadOnlyList<string> Validate(AidCatalog builtin)

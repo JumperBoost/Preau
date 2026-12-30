@@ -28,6 +28,9 @@ public enum RequestKind
     ReloadSettings,
     Check,
 
+    /// <summary>Une aide vient d'être ajoutée : LibreOffice est préparé et vérifié en arrière-plan, sans attendre la fin.</summary>
+    CheckSoon,
+
     /// <summary>Cherche une mise à jour tout de suite, et la télécharge.</summary>
     Update,
     Undo,

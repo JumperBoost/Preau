@@ -29,7 +29,7 @@ public sealed class PreauHost : IDisposable
     public const string NoticeArgument = "--avis";
 
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan FirstCheck = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan CheckPause = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(20);
 
     private static readonly int[] AccountPictureSizes = [32, 40, 48, 64, 96, 192, 208, 240, 424, 448, 1080];
@@ -41,6 +41,7 @@ public sealed class PreauHost : IDisposable
     private readonly JsonStore<HealthReport> _reportStore;
     private readonly JsonStore<UpdateStatus> _updateStore;
     private readonly SemaphoreSlim _updating = new(1);
+    private readonly SemaphoreSlim _checkAsked = new(0);
     private readonly CancellationTokenSource _stop = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Lock _maintenance = new();
@@ -77,6 +78,7 @@ public sealed class PreauHost : IDisposable
         _tasks.Add(new LinkServer(HandleAsync, _log.Write).RunAsync(_stop.Token));
         _tasks.Add(Task.Run(Watch));
         _tasks.Add(MaintainAsync());
+        _tasks.Add(UpdateDailyAsync());
     }
 
     /// <summary>Une session vient de s'ouvrir, de se fermer ou de passer devant : inutile d'attendre le prochain passage.</summary>
@@ -99,6 +101,7 @@ public sealed class PreauHost : IDisposable
         _log.Write("Préau s'arrête.");
         _stop.Dispose();
         _updating.Dispose();
+        _checkAsked.Dispose();
         _wake.Dispose();
     }
 
@@ -167,32 +170,63 @@ public sealed class PreauHost : IDisposable
         }
     }
 
-    private async Task MaintainAsync()
+    /// <summary>Vérifie une fois par jour, après une mise à jour de Windows, et dès qu'un mode change.</summary>
+    private Task MaintainAsync() => RepeatAsync(async () =>
     {
-        try
+        HealthReport? last = _reportStore.Read();
+        bool isAsked = await _checkAsked.WaitAsync(CheckPause, _stop.Token).ConfigureAwait(false);
+        if (isAsked)
         {
-            await Task.Delay(FirstCheck, _stop.Token).ConfigureAwait(false);
-            while (true)
+            // Plusieurs cases cochées de suite ne demandent qu'une vérification.
+            while (await _checkAsked.WaitAsync(TimeSpan.FromSeconds(3), _stop.Token).ConfigureAwait(false))
             {
-                string windows = HealthChecker.ReadWindowsVersion();
-                HealthReport? last = _reportStore.Read();
-                if (last is null || last.WindowsVersion != windows || DateTimeOffset.Now - last.Time > CheckInterval)
-                {
-                    HealthReport? report = Check();
-                    _notice = report is null ? null : ProblemNotice.From(report);
-                }
-
-                if (_settings.AutomaticUpdates && (_updateStore.Read() is not { } update || DateTimeOffset.Now - update.Checked > CheckInterval))
-                {
-                    InstallUpdate(await FindUpdateAsync().ConfigureAwait(false));
-                }
-
-                await Task.Delay(TimeSpan.FromMinutes(30), _stop.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException)
+
+        if (!IsIdle)
         {
-            // Le service s'arrête.
+            if (isAsked)
+            {
+                _checkAsked.Release(); // Ce sera fait après le contrôle.
+                await Task.Delay(CheckPause, _stop.Token).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        if (isAsked || last is null || last.WindowsVersion != HealthChecker.ReadWindowsVersion() || DateTimeOffset.Now - last.Time > CheckInterval)
+        {
+            HealthReport? report = Check();
+            _notice = report is null || isAsked ? null : ProblemNotice.From(report);
+        }
+    });
+
+    private Task UpdateDailyAsync() => RepeatAsync(async () =>
+    {
+        await Task.Delay(CheckPause, _stop.Token).ConfigureAwait(false);
+        if (_settings.AutomaticUpdates && (_updateStore.Read() is not { } update || DateTimeOffset.Now - update.Checked > CheckInterval))
+        {
+            InstallUpdate(await FindUpdateAsync().ConfigureAwait(false));
+        }
+    });
+
+    private async Task RepeatAsync(Func<Task> action)
+    {
+        while (!_stop.IsCancellationRequested)
+        {
+            try
+            {
+                await action().ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                _log.Write($"Entretien : {e.Message}");
+                await Task.Delay(CheckPause, CancellationToken.None).WaitAsync(_stop.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
         }
     }
 
@@ -210,7 +244,7 @@ public sealed class PreauHost : IDisposable
             _log.Write($"Mise à jour : {status.Problem ?? (status.Ready is { } ready ? $"{ready} est prête" : "rien de nouveau")}.");
             if (SoftwareList.Load(_paths.Software).Version != software)
             {
-                _tasks.Add(Task.Run(Check));
+                _checkAsked.Release();
             }
 
             return status;
@@ -351,6 +385,7 @@ public sealed class PreauHost : IDisposable
             RequestKind.CreateAccount => await Task.Run(() => CreateAccount(request.Password)).ConfigureAwait(false),
             RequestKind.SetPassword => SetPassword(request.Password),
             RequestKind.ReloadSettings => Reload(),
+            RequestKind.CheckSoon => CheckSoon(),
             RequestKind.Check => await Task.Run(() => new Reply { Ok = true, Report = Check() }).ConfigureAwait(false),
             RequestKind.Update => new Reply { Ok = true, Update = await FindUpdateAsync().ConfigureAwait(false) },
             RequestKind.Undo => await Task.Run(() => Undo(request.Step)).ConfigureAwait(false),
@@ -381,9 +416,20 @@ public sealed class PreauHost : IDisposable
 
     private Reply Reload()
     {
+        PreauSettings previous = _settings;
         LoadSettings();
-        _tasks.Add(Task.Run(Check));
+        if (!_settings.HasSameModes(previous))
+        {
+            _checkAsked.Release();
+        }
+
         return Describe();
+    }
+
+    private Reply CheckSoon()
+    {
+        _checkAsked.Release();
+        return Reply.Success;
     }
 
     private Reply SetAppearance(Appearance look)
@@ -460,7 +506,7 @@ public sealed class PreauHost : IDisposable
             StartWatching(installation);
         }
 
-        _tasks.Add(Task.Run(Check));
+        _checkAsked.Release();
         return Describe();
     }
 
