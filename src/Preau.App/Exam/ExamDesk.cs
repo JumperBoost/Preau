@@ -26,9 +26,9 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
 
     public Task<Reply> SendAsync(Request request) => _link.SendAsync(request);
 
-    public Task PrepareOfficeAsync(ExamMode mode) => Task.Run(() => _office?.UseProfile(Path.Combine(paths.Profiles, mode.Id)));
+    public Task PrepareOfficeAsync(ExamMode mode) => TryAsync(() => _office?.UseProfile(Path.Combine(paths.Profiles, mode.Id)));
 
-    public Task OpenSheetAsync() => Task.Run(() =>
+    public Task OpenSheetAsync() => TryAsync(() =>
     {
         WorkFolder work = Work;
         string sheet = work.ListWork().Where(f => OfficeSession.CanOpen(f.FullPath)).OrderByDescending(f => f.Modified).FirstOrDefault()?.FullPath
@@ -36,24 +36,19 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
         _office?.Open(sheet, TimeSpan.FromSeconds(60));
     });
 
-    public Task<bool> SaveChangedAsync() => Task.Run(() =>
+    public async Task<bool> SaveChangedAsync()
     {
-        try
-        {
-            return _office?.SaveChanged(TimeSpan.FromSeconds(30)) ?? true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        {
-            return false;
-        }
-    });
+        bool saved = true;
+        return await TryAsync(() => saved = _office?.SaveChanged(TimeSpan.FromSeconds(30)) ?? true) && saved;
+    }
 
-    public Task<SavedWork> SaveAllAsync(DateTimeOffset start) => Task.Run(() =>
+    public async Task<SavedWork> SaveAllAsync(DateTimeOffset start)
     {
         WorkFolder work = Work;
-        OfficeOutput done = _office?.SaveAll(() => work.ListEditedSince(start), TimeSpan.FromSeconds(30)) ?? new OfficeOutput([], true);
+        OfficeOutput done = new([], IsComplete: _office is null);
+        await TryAsync(() => done = _office?.SaveAll(() => work.ListEditedSince(start), TimeSpan.FromSeconds(30)) ?? done);
         return new SavedWork(work.ListEditedSince(start), done.Pdfs, done.IsComplete);
-    });
+    }
 
     public UsbKey? FindKey() => UsbKey.Find();
 
@@ -67,6 +62,20 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
             ? status.Percent
             : null;
     }
+
+    /// <summary>Un fichier retenu par Windows ne laisse jamais l'élève devant un écran qui attend.</summary>
+    private static Task<bool> TryAsync(Action action) => Task.Run(() =>
+    {
+        try
+        {
+            action();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
+    });
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PowerStatus
