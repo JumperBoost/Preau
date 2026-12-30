@@ -5,8 +5,8 @@
     <DockPanel IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}" ClipToBounds="False">
       <Button DockPanel.Dock="Top" Classes="preau contour" Height="50" FontSize="18" Content="Ajouter un mode" Command="{Binding AddCommand}" IsVisible="{Binding CanAdd}"
               HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-70,0,20" />
-      <TextBlock DockPanel.Dock="Top" Text="{Binding Limit}" IsVisible="{Binding !CanAdd}" FontSize="18" TextAlignment="Right"
-                 HorizontalAlignment="Right" VerticalAlignment="Top" Height="50" Margin="0,-70,0,20" />
+      <TextBlock DockPanel.Dock="Top" Text="Quatre modes au maximum" IsVisible="{Binding !CanAdd}" FontSize="18"
+                 HorizontalAlignment="Right" VerticalAlignment="Top" Height="50" Padding="0,12" Margin="0,-70,0,20" />
       <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fluo}" Padding="16,8" Margin="0,8,0,20" IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <TextBlock Text="{Binding Warning}" FontSize="18" Foreground="{DynamicResource SurFluo}" />
       </Border>
