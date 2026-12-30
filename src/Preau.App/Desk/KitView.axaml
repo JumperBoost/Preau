@@ -88,17 +88,24 @@
                       <d:Picture DockPanel.Dock="Left" Source="{Binding Picture}" Width="130" Height="38" Margin="0,0,18,0" VerticalAlignment="Center" />
                       <Button DockPanel.Dock="Right" Classes="preau" Height="46" FontSize="18" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ActionLabel}" AutomationProperties.Name="{Binding SpokenAction}"
                               Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsMissing}" IsEnabled="{Binding !IsBusy}" />
-                      <Button DockPanel.Dock="Right" Classes="preau lien" FontSize="17" Margin="14,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsCustom}"
-                              Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).RemoveCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Enlever {0}'}">
-                        <TextBlock Text="Enlever" TextDecorations="Underline" />
-                      </Button>
-                      <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource Lettre}" VerticalAlignment="Center" IsVisible="{Binding !IsMissing}">
-                        <ItemsControl.ItemsPanel>
-                          <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" Spacing="6" />
-                          </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                      </ItemsControl>
+                      <StackPanel DockPanel.Dock="Right" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding !IsMissing}">
+                        <ItemsControl ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource Lettre}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <StackPanel Orientation="Horizontal" Spacing="6" />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Button Classes="preau lien" FontSize="17" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}"
+                                Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).RemoveCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Enlever {0}'}">
+                          <TextBlock Text="Enlever" TextDecorations="Underline" />
+                        </Button>
+                        <Button Classes="preau lien" FontSize="17" HorizontalAlignment="Right" IsVisible="{Binding CanReplace}" IsEnabled="{Binding !IsBusy}"
+                                Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Remplacer {0}'}" ToolTip.Tip="Choisir une version plus récente">
+                          <TextBlock Text="Remplacer" TextDecorations="Underline" />
+                        </Button>
+                      </StackPanel>
                       <StackPanel VerticalAlignment="Center">
                         <Border Classes.surligne="{Binding IsMissing}" HorizontalAlignment="Left" Padding="6,1" Margin="-6,0,0,0">
                           <TextBlock Classes="fort" Text="{Binding Name}" FontSize="20" />

@@ -144,6 +144,26 @@ public class DeskFlowTests
     }
 
     [AvaloniaFact]
+    public async Task A_file_given_by_the_administrator_can_be_replaced_by_a_newer_one()
+    {
+        SetupFlowTests.FakeKit kit = new() { File = "Cartable 2.oxt" };
+        DeskFlow flow = new(_pc, kit, new PreauSettings(), new FakeDesk.Clock(), _ => { });
+        await flow.OpenKitCommand.ExecuteAsync(null);
+        KitPage page = (KitPage)flow.Page!;
+        KitItem Cartable() => page.Items.Single(i => i.Id == "cartable-fantastique");
+        Assert.True(Cartable().IsMissing);
+        Assert.False(Cartable().CanReplace);
+
+        await page.ActCommand.ExecuteAsync(Cartable());
+        Assert.False(Cartable().IsMissing);
+        Assert.True(Cartable().CanReplace);
+
+        await page.ActCommand.ExecuteAsync(Cartable());
+        Assert.Equal(["cartable-fantastique", "cartable-fantastique"], kit.Installed);
+        Assert.Equal([RequestKind.CheckSoon, RequestKind.CheckSoon], _pc.Requests.Select(r => r.Kind).Where(k => k == RequestKind.CheckSoon));
+    }
+
+    [AvaloniaFact]
     public async Task An_extension_can_be_added_then_removed()
     {
         _pc.File = Path.Combine(Path.GetTempPath(), "Dictionnaire.oxt");

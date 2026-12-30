@@ -68,12 +68,16 @@ public class ScreenshotTests
         await exam.StartAsync();
         Save(window, $"eleve-1-choix-{count}-modes");
 
-        DeskFlow desk = new(new FakePc(), new SetupFlowTests.FakeKit(), settings, new FakeDesk.Clock(), _ => { });
+        SetupFlowTests.FakeKit kit = new();
+        kit.Installed.Add("cartable-fantastique");
+        DeskFlow desk = new(new FakePc(), kit, settings, new FakeDesk.Clock(), _ => { });
         window = Show(new DeskView { DataContext = desk });
         await desk.RefreshAsync();
         Save(window, $"gestion-0-accueil-{count}-modes");
         await desk.OpenModesCommand.ExecuteAsync(null);
         Save(window, $"gestion-2-modes-{count}");
+        await desk.OpenKitCommand.ExecuteAsync(null);
+        Save(window, $"gestion-3-trousse-{count}");
         await desk.OpenCopiesCommand.ExecuteAsync(null);
         CopiesPage copies = (CopiesPage)desk.Page!;
         await copies.DeliverCommand.ExecuteAsync(null);

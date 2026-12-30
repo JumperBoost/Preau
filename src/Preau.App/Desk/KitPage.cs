@@ -11,7 +11,7 @@ namespace Preau.App.Desk;
 /// <summary>L'initiale d'un mode, en couleur si l'aide y est permise.</summary>
 internal sealed record ModeChip(string Initial, string Name, IBrush Color, bool IsAllowed);
 
-internal sealed partial class KitItem(string id, string name, string description, string picture, IReadOnlyList<ModeChip> chips, KitAction action, bool isCustom = false) : ObservableObject
+internal sealed partial class KitItem(string id, string name, string description, string picture, IReadOnlyList<ModeChip> chips, KitAction action, bool isReady, bool isCustom = false) : ObservableObject
 {
     public string Id { get; } = id;
 
@@ -36,7 +36,10 @@ internal sealed partial class KitItem(string id, string name, string description
     /// <summary>« Installer, Grammalecte », pour les lecteurs d'écran.</summary>
     public string SpokenAction => $"{ActionLabel}, {Name}";
 
-    public bool IsMissing => Action != KitAction.None;
+    public bool IsMissing => !isReady && Action != KitAction.None;
+
+    /// <summary>L'administrateur a fourni ce fichier : lui seul peut donner une version plus récente.</summary>
+    public bool CanReplace => isReady && !IsCustom && Action == KitAction.ChooseFile;
 
     [ObservableProperty]
     public partial string Description { get; set; } = description;
@@ -96,11 +99,12 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
                 isReady ? aid.Description : $"{aid.Description.Split(',')[0]}, pas encore installé",
                 isReady ? PictureOf(aid) : "aide-vide",
                 [.. modes.Select(m => Chip(m, m.Allows(aid.Id)))],
-                isReady ? KitAction.None : entry?.Action ?? KitAction.None,
+                entry?.Action ?? KitAction.None,
+                isReady,
                 settings().CustomAids.Contains(aid));
         });
         KitEntry? office = entries.FirstOrDefault(e => !e.IsReady && catalog().Find(e.Id) is null);
-        Items = office is null ? [.. aids] : [new KitItem(office.Id, office.Name, "Pas encore installé", "aide-vide", [], office.Action), .. aids];
+        Items = office is null ? [.. aids] : [new KitItem(office.Id, office.Name, "Pas encore installé", "aide-vide", [], office.Action, isReady: false), .. aids];
     }
 
     [RelayCommand]

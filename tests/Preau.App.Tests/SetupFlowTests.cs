@@ -163,13 +163,15 @@ public class SetupFlowTests
 
         public Exception? Failure { get; set; }
 
+        public string? File { get; set; }
+
         public Task<IReadOnlyList<KitEntry>> ListAsync() => Task.FromResult<IReadOnlyList<KitEntry>>(
         [
             new("libreoffice", "LibreOffice", "Écrire, avec le correcteur", Installed.Contains("libreoffice"), KitAction.Install),
             new("lecture-vocale", "Voix haute", "Voix française, hors ligne", true, KitAction.OpenSettings),
             new("grammalecte", "Grammalecte", "Grammaire, dans LibreOffice", true, KitAction.Install),
             new("lirecouleur", "Syllabes en couleur", "LireCouleur, dans LibreOffice", false, KitAction.Install),
-            new("cartable-fantastique", "Cartable Fantastique", "Fractions, opérations posées, tableaux", false, KitAction.ChooseFile),
+            new("cartable-fantastique", "Cartable Fantastique", "Fractions, opérations posées, tableaux", Installed.Contains("cartable-fantastique"), KitAction.ChooseFile),
         ]);
 
         public Task InstallAsync(string id, IProgress<double> progress)
@@ -183,9 +185,13 @@ public class SetupFlowTests
             return Task.CompletedTask;
         }
 
-        public Task<string?> ChooseFileAsync() => Task.FromResult<string?>(null);
+        public Task<string?> ChooseFileAsync() => Task.FromResult(File);
 
-        public Task ImportAsync(string id, string file) => Task.CompletedTask;
+        public Task ImportAsync(string id, string file)
+        {
+            Installed.Add(id);
+            return Task.CompletedTask;
+        }
 
         public void OpenSettings()
         {

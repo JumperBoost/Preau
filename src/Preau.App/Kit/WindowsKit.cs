@@ -80,12 +80,14 @@ internal sealed class WindowsKit(PreauPaths paths, AidCatalog catalog, Func<TopL
     {
         Aid aid = catalog.Find(id)!;
         CheckExtension(file);
+        string waiting = Path.Combine(paths.Extensions, aid.ExtensionNames[0] + ".nouveau");
+        File.Copy(file, waiting, overwrite: true); // L'ancienne reste tant que la nouvelle n'est pas arrivée.
         while (ProfileBuilder.FindExtension(paths.Extensions, aid) is { } old)
         {
             File.Delete(old);
         }
 
-        File.Copy(file, Path.Combine(paths.Extensions, aid.ExtensionNames[0] + ".oxt"));
+        File.Move(waiting, Path.Combine(paths.Extensions, aid.ExtensionNames[0] + ".oxt"));
     });
 
     public void OpenSettings() => Process.Start(new ProcessStartInfo("ms-settings:speech") { UseShellExecute = true })?.Dispose();
