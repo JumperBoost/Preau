@@ -3,12 +3,20 @@ using Preau.Core.Copies;
 
 namespace Preau.Core.LibreOffice;
 
+/// <summary>Ce que LibreOffice a fait à la demande de Préau.</summary>
+/// <param name="IsComplete">Faux si un document ouvert n'est peut-être pas enregistré.</param>
+public sealed record OfficeOutput(IReadOnlyList<WorkFile> Pdfs, bool IsComplete);
+
 /// <summary>Le LibreOffice de l'élève pendant un contrôle.</summary>
 /// <param name="profile">Le profil par défaut du compte : un double-clic sur un fichier utilise alors le même mode.</param>
 /// <param name="desktop">Où l'élève travaille.</param>
 /// <param name="output">Où écrire les PDF et le compte rendu d'enregistrement.</param>
 public sealed class OfficeSession(OfficeInstallation office, string profile, string desktop, string output)
 {
+    private const string ReportPrefix = "enregistrement";
+
+    private readonly Lock _saving = new();
+
     private static readonly string[] Extensions = [".odt", ".ods", ".odg", ".odp", ".doc", ".docx", ".fodt", ".rtf", ".xls", ".xlsx"];
 
     private string ProfileArgument => "-env:UserInstallation=" + ProfileSettings.ToFileUrl(profile);
@@ -19,6 +27,7 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
     public void UseProfile(string template)
     {
         CloseAll();
+        ClearOutput();
         if (Directory.Exists(profile))
         {
             Directory.Delete(profile, recursive: true);
@@ -43,7 +52,8 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
     /// <summary>Ouvre un document et attend qu'il soit à l'écran.</summary>
     public void Open(string document, TimeSpan timeout)
     {
-        Start(ProfileArgument, "--norestore", "--nologo", document);
+        // Surtout pas « --norestore » : LibreOffice couperait aussi son enregistrement automatique.
+        Start(ProfileArgument, "--nologo", document);
 
         // LibreOffice pose un verrou à côté du document quand il l'a ouvert.
         string expected = Path.Combine(Path.GetDirectoryName(document)!, $".~lock.{Path.GetFileName(document)}#");
@@ -52,22 +62,35 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
 
     /// <summary>Fait enregistrer tout ce qui est ouvert, et crée un PDF par document.</summary>
     /// <param name="listWork">Relit les fichiers écrits pendant le contrôle.</param>
-    public IReadOnlyList<WorkFile> SaveAll(Func<IReadOnlyList<WorkFile>> listWork, TimeSpan timeout)
+    public OfficeOutput SaveAll(Func<IReadOnlyList<WorkFile>> listWork, TimeSpan timeout)
     {
-        if (Directory.Exists(output))
+        lock (_saving)
         {
-            Directory.Delete(output, recursive: true);
+            ClearOutput();
+            bool isComplete = !IsRunning() || Ask(PreauExtension.SaveAllArgument, timeout);
+            return new OfficeOutput(CreatePdfs(listWork(), timeout), isComplete);
         }
+    }
 
-        Directory.CreateDirectory(output);
-        if (IsRunning())
+    /// <summary>Fait enregistrer ce qui a changé, sans gêner l'élève qui écrit.</summary>
+    /// <returns>Vrai si tout ce qui est à l'écran est maintenant sur le disque.</returns>
+    public bool SaveChanged(TimeSpan timeout)
+    {
+        lock (_saving)
         {
-            string token = $"enregistrement{Environment.TickCount64}";
-            Start(ProfileArgument, PreauExtension.SaveAllArgument(desktop, output, token));
-            WaitFor(() => File.Exists(Path.Combine(output, token + ".txt")), timeout);
-        }
+            if (!IsRunning())
+            {
+                return true; // LibreOffice est fermé : rien n'attend d'être enregistré.
+            }
 
-        return CreatePdfs(listWork(), timeout);
+            Directory.CreateDirectory(output);
+            foreach (string report in Directory.EnumerateFiles(output, ReportPrefix + "*"))
+            {
+                File.Delete(report);
+            }
+
+            return Ask(PreauExtension.SaveChangedArgument, timeout);
+        }
     }
 
     /// <summary>Un PDF par document. Ceux que l'enregistrement a déjà faits sont gardés.</summary>
@@ -91,6 +114,28 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
         }
 
         return pdfs;
+    }
+
+    /// <summary>Passe une demande au LibreOffice ouvert et attend son compte rendu.</summary>
+    /// <returns>Vrai si LibreOffice a répondu à temps, et tout enregistré.</returns>
+    private bool Ask(Func<string, string, string, string> request, TimeSpan timeout)
+    {
+        string token = $"{ReportPrefix}{Environment.TickCount64}";
+        string report = Path.Combine(output, token + ".txt");
+        Start(ProfileArgument, request(desktop, output, token))?.Dispose();
+        WaitFor(() => File.Exists(report), timeout);
+        return File.Exists(report) && SaveReport.Parse(File.ReadAllText(report)) is { Succeeded: true };
+    }
+
+    /// <summary>Les PDF d'un contrôle ne restent pas pendant le suivant.</summary>
+    private void ClearOutput()
+    {
+        if (Directory.Exists(output))
+        {
+            Directory.Delete(output, recursive: true);
+        }
+
+        Directory.CreateDirectory(output);
     }
 
     private static bool IsRunning() => Running().Length > 0;

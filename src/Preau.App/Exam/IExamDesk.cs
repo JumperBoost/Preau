@@ -4,9 +4,9 @@ using Preau.Core.Settings;
 
 namespace Preau.App.Exam;
 
-
 /// <summary>Ce que LibreOffice a enregistré, et où sont les PDF.</summary>
-internal sealed record SavedWork(IReadOnlyList<WorkFile> Files, IReadOnlyList<WorkFile> Pdfs);
+/// <param name="IsComplete">Faux si un document ouvert n'est peut-être pas enregistré.</param>
+internal sealed record SavedWork(IReadOnlyList<WorkFile> Files, IReadOnlyList<WorkFile> Pdfs, bool IsComplete = true);
 
 /// <summary>Ce dont les écrans du contrôle ont besoin autour d'eux : service, LibreOffice, clé, batterie.</summary>
 internal interface IExamDesk
@@ -18,6 +18,10 @@ internal interface IExamDesk
 
     /// <summary>Ouvre la copie en cours, ou une feuille vierge, et attend qu'elle soit à l'écran.</summary>
     Task OpenSheetAsync();
+
+    /// <summary>Fait enregistrer ce qui a changé, pendant que l'élève écrit.</summary>
+    /// <returns>Faux si LibreOffice n'a pas répondu, ou s'il n'a pas pu tout enregistrer.</returns>
+    Task<bool> SaveChangedAsync();
 
     /// <summary>Fait enregistrer tous les documents ouverts, avec leur PDF.</summary>
     Task<SavedWork> SaveAllAsync(DateTimeOffset start);

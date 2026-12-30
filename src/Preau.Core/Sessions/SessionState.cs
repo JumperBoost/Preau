@@ -7,6 +7,9 @@ public sealed record SessionState
 
     public required DateTimeOffset LastActivity { get; init; }
 
+    /// <summary>Quand l'élève a écrit dans un fichier pour la dernière fois. Null si la feuille est restée vide.</summary>
+    public DateTimeOffset? LastSave { get; init; }
+
     /// <summary>Dossier de la séance dans les copies conservées.</summary>
     public required string CopyFolder { get; init; }
 

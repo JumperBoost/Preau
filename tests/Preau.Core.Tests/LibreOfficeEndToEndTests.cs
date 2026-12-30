@@ -61,9 +61,11 @@ public sealed class LibreOfficeEndToEndTests(ITestOutputHelper log) : IDisposabl
         Measure("feuille ouverte", () => session.Open(sheet, TimeSpan.FromSeconds(40)));
 
         WorkFolder work = new(desktop, _folder.Write("vierge.odt", "feuille vierge"));
-        IReadOnlyList<WorkFile> pdfs = [];
-        Measure("terminé", () => pdfs = session.SaveAll(() => work.ListEditedSince(start.AddSeconds(-5)), TimeSpan.FromSeconds(30)));
-        string pdf = Assert.Single(pdfs).FullPath;
+        Measure("enregistré", () => Assert.True(session.SaveChanged(TimeSpan.FromSeconds(30))));
+        OfficeOutput done = new([], false);
+        Measure("terminé", () => done = session.SaveAll(() => work.ListEditedSince(start.AddSeconds(-5)), TimeSpan.FromSeconds(30)));
+        Assert.True(done.IsComplete);
+        string pdf = Assert.Single(done.Pdfs).FullPath;
         Assert.Equal("%PDF"u8.ToArray(), File.ReadAllBytes(pdf)[..4]);
 
         // Le compte rendu prouve que c'est LibreOffice déjà ouvert qui a enregistré, pas la conversion de secours.

@@ -19,6 +19,8 @@ internal sealed class FakeDesk : IExamDesk
 
     public bool SaveWorks { get; set; } = true;
 
+    public bool OfficeAnswers { get; set; } = true;
+
     public bool CloseWorks { get; set; } = true;
 
     public UsbKey? Key { get; set; }
@@ -62,7 +64,9 @@ internal sealed class FakeDesk : IExamDesk
         return Task.CompletedTask;
     }
 
-    public Task<SavedWork> SaveAllAsync(DateTimeOffset start) => Task.FromResult(new SavedWork(Files, []));
+    public Task<SavedWork> SaveAllAsync(DateTimeOffset start) => Task.FromResult(new SavedWork(Files, [], OfficeAnswers));
+
+    public Task<bool> SaveChangedAsync() => Task.FromResult(OfficeAnswers);
 
     public UsbKey? FindKey() => Key;
 
@@ -73,6 +77,10 @@ internal sealed class FakeDesk : IExamDesk
 
     public sealed class Clock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => Morning.ToUniversalTime();
+        private DateTimeOffset _now = Morning;
+
+        public override DateTimeOffset GetUtcNow() => _now.ToUniversalTime();
+
+        public void Advance(double minutes) => _now += TimeSpan.FromMinutes(minutes);
     }
 }

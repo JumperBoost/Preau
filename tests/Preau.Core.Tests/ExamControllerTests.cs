@@ -40,7 +40,11 @@ public sealed class ExamControllerTests : IDisposable
         _controller.Tick();
     }
 
-    private void Write(string text) => _folder.Write("bureau/Ma copie.odt", text);
+    private void Write(string text)
+    {
+        _folder.Write("bureau/Ma copie.odt", text);
+        File.SetLastWriteTimeUtc(_machine.Sheet, _clock.GetUtcNow().UtcDateTime);
+    }
 
     private string? Desktop => File.Exists(_machine.Sheet) ? File.ReadAllText(_machine.Sheet) : null;
 
@@ -110,20 +114,41 @@ public sealed class ExamControllerTests : IDisposable
         Assert.Single(_vault.List());
     }
 
-    [Fact]
-    public void A_power_cut_that_emptied_the_file_brings_back_the_kept_copy()
+    [Theory]
+    [InlineData("")]
+    [InlineData("\0\0\0\0\0")]
+    public void A_power_cut_that_damaged_the_file_brings_back_the_kept_copy(string left)
     {
         OpenSession("a");
         _controller.Start("controle", StartKind.New);
         Write("gardé");
         _controller.Tick();
-        Write("");
+        Write(left);
 
         Restart();
         OpenSession("b");
         _controller.Start("controle", StartKind.AfterFailure);
 
         Assert.Equal("gardé", Desktop);
+    }
+
+    [Fact]
+    public void The_time_of_the_last_save_is_the_one_of_the_file()
+    {
+        OpenSession("a");
+        _controller.Start("controle", StartKind.New);
+        _controller.Tick();
+        Assert.Null(_controller.Status.LastSave);
+
+        Write("réponse");
+        DateTimeOffset written = _clock.GetUtcNow();
+        _clock.Advance(TimeSpan.FromMinutes(4));
+        _controller.Tick();
+        Assert.Equal(written, _controller.Status.LastSave);
+
+        Restart();
+        OpenSession("b");
+        Assert.Equal(written, _controller.Status.PreviousSave);
     }
 
     [Fact]

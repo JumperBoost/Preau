@@ -94,7 +94,7 @@ public sealed class CopyVault(string root)
         return restored;
     }
 
-    /// <summary>Après une panne : remet les fichiers disparus ou vidés, sans toucher aux autres, qui sont plus récents.</summary>
+    /// <summary>Après une panne : remet les fichiers disparus ou abîmés, sans toucher aux autres, qui sont plus récents.</summary>
     public int RestoreMissing(string folder, WorkFolder work)
     {
         string source = FilesPath(folder);
@@ -102,7 +102,7 @@ public sealed class CopyVault(string root)
         foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             FileInfo current = new(Path.Combine(work.Path, Path.GetRelativePath(source, file)));
-            if (!current.Exists || (current.Length == 0 && new FileInfo(file).Length > 0))
+            if (!current.Exists || (IsDamaged(current) && !IsDamaged(new FileInfo(file))))
             {
                 FileCopier.Copy(file, current.FullName);
                 restored++;
@@ -110,6 +110,15 @@ public sealed class CopyVault(string root)
         }
 
         return restored;
+    }
+
+    /// <summary>Une coupure pendant l'écriture laisse un fichier vide, ou de la bonne taille mais plein de zéros.</summary>
+    private static bool IsDamaged(FileInfo file)
+    {
+        Span<byte> start = stackalloc byte[16];
+        using FileStream stream = FileHash.OpenShared(file.FullName);
+        int read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+        return start[..read].TrimEnd((byte)0).IsEmpty;
     }
 
     public IReadOnlyList<StoredCopy> List()

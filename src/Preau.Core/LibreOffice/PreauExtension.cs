@@ -24,10 +24,17 @@ public static class PreauExtension
     }
 
     /// <summary>
-    /// Argument à passer à soffice.exe. LibreOffice, déjà ouvert, enregistre tout puis écrit
+    /// Argument à passer à soffice.exe. LibreOffice, déjà ouvert, enregistre tout, crée les PDF, puis écrit
     /// <c>token.txt</c> dans <paramref name="outputFolder"/>.
     /// </summary>
-    public static string SaveAllArgument(string workFolder, string outputFolder, string token)
+    public static string SaveAllArgument(string workFolder, string outputFolder, string token) =>
+        Call("SaveAll", workFolder, outputFolder, token);
+
+    /// <summary>Comme <see cref="SaveAllArgument"/>, sans PDF et seulement pour ce qui a changé.</summary>
+    public static string SaveChangedArgument(string workFolder, string outputFolder, string token) =>
+        Call("SaveChanged", workFolder, outputFolder, token);
+
+    private static string Call(string macro, string workFolder, string outputFolder, string token)
     {
         if (workFolder.Contains('"') || outputFolder.Contains('"') || token.Any(c => !char.IsAsciiLetterOrDigit(c)))
         {
@@ -36,7 +43,7 @@ public static class PreauExtension
 
         string work = ProfileSettings.ToFileUrl(workFolder);
         string output = ProfileSettings.ToFileUrl(outputFolder);
-        return $"macro:///Preau.Copies.SaveAll(\"{work}\",\"{output}\",\"{token}\")";
+        return $"macro:///Preau.Copies.{macro}(\"{work}\",\"{output}\",\"{token}\")";
     }
 
     private static IEnumerable<string> Resources() =>

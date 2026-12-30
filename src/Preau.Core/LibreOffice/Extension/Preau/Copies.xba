@@ -4,18 +4,26 @@
 
 ' Enregistre tous les documents ouverts, crée leur PDF dans folderUrl, puis y écrit le rapport token.txt.
 ' Un document sans nom est enregistré dans workUrl.
-' Le rapport est d'abord écrit sous un autre nom : Préau ne lit jamais un rapport incomplet.
 Sub SaveAll(workUrl As String, folderUrl As String, token As String)
-    Dim documents, document, report As String, untitled As Integer
+    SaveDocuments(workUrl, folderUrl, token, True)
+End Sub
+
+' Pareil, sans PDF et seulement pour ce qui a changé. Appelé chaque minute pendant que l'élève écrit.
+Sub SaveChanged(workUrl As String, folderUrl As String, token As String)
+    SaveDocuments(workUrl, folderUrl, token, False)
+End Sub
+
+' Le rapport est d'abord écrit sous un autre nom : Préau ne lit jamais un rapport incomplet.
+Sub SaveDocuments(workUrl As String, folderUrl As String, token As String, withPdf As Boolean)
+    Dim documents, document, report As String
     Dim fileAccess, outputStream, writer
-    ' Sans rapport, Préau garde le dernier enregistrement automatique. L'élève ne voit jamais d'erreur de macro.
+    ' Sans rapport, Préau sait que rien n'est sûr. L'élève ne voit jamais d'erreur de macro.
     On Error GoTo Failed
     documents = StarDesktop.Components.createEnumeration()
     Do While documents.hasMoreElements()
         document = documents.nextElement()
         If HasUnoInterfaces(document, "com.sun.star.frame.XStorable") Then
-            If Not document.hasLocation() Then untitled = untitled + 1
-            report = report &amp; SaveOne(document, workUrl, folderUrl, untitled) &amp; Chr(10)
+            report = report &amp; SaveOne(document, workUrl, folderUrl, withPdf) &amp; Chr(10)
         End If
     Loop
 
@@ -30,26 +38,47 @@ Sub SaveAll(workUrl As String, folderUrl As String, token As String)
 Failed:
 End Sub
 
-Function SaveOne(document, workUrl As String, folderUrl As String, untitled As Integer) As String
+Function SaveOne(document, workUrl As String, folderUrl As String, withPdf As Boolean) As String
     Dim label As String
     On Error GoTo Failed
     label = "document sans nom"
     If document.hasLocation() Then
+        label = FileNameOf(document.getURL())
         If document.isModified() And Not document.isReadonly() Then document.store()
     Else
-        ' Feuille ouverte par l'élève et jamais enregistrée : elle rejoint le dossier de travail.
+        ' Document ouvert par l'élève et jamais enregistré : il rejoint le dossier de travail.
         If Not document.isModified() Then
             SaveOne = "VIDE"
             Exit Function
         End If
-        document.storeAsURL(workUrl &amp; "/Sans nom " &amp; untitled &amp; ".odt", Array())
+        document.storeAsURL(FindFreeName(document, workUrl), Array())
+        label = FileNameOf(document.getURL())
     End If
-    label = FileNameOf(document.getURL())
-    ExportPdf(document, folderUrl &amp; "/" &amp; BaseNameOf(document.getURL()) &amp; ".pdf")
+    If withPdf Then ExportPdf(document, folderUrl &amp; "/" &amp; BaseNameOf(document.getURL()) &amp; ".pdf")
     SaveOne = "OK " &amp; label
     Exit Function
 Failed:
     SaveOne = "ERREUR " &amp; label &amp; " : " &amp; Join(Split(Error$, Chr(10)), " ")
+End Function
+
+' « Sans nom 1.odt », ou le premier numéro libre : un fichier de l'élève n'est jamais remplacé.
+Function FindFreeName(document, workUrl As String) As String
+    Dim fileAccess, extension As String, number As Integer
+    extension = ".odt"
+    If document.supportsService("com.sun.star.sheet.SpreadsheetDocument") Then
+        extension = ".ods"
+    ElseIf document.supportsService("com.sun.star.presentation.PresentationDocument") Then
+        extension = ".odp"
+    ElseIf document.supportsService("com.sun.star.drawing.DrawingDocument") Then
+        extension = ".odg"
+    ElseIf document.supportsService("com.sun.star.formula.FormulaProperties") Then
+        extension = ".odf"
+    End If
+    fileAccess = CreateUnoService("com.sun.star.ucb.SimpleFileAccess")
+    Do
+        number = number + 1
+        FindFreeName = workUrl &amp; "/Sans%20nom%20" &amp; number &amp; extension
+    Loop While fileAccess.exists(FindFreeName)
 End Function
 
 Sub ExportPdf(document, url As String)

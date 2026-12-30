@@ -36,11 +36,23 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
         _office?.Open(sheet, TimeSpan.FromSeconds(60));
     });
 
+    public Task<bool> SaveChangedAsync() => Task.Run(() =>
+    {
+        try
+        {
+            return _office?.SaveChanged(TimeSpan.FromSeconds(30)) ?? true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    });
+
     public Task<SavedWork> SaveAllAsync(DateTimeOffset start) => Task.Run(() =>
     {
         WorkFolder work = Work;
-        IReadOnlyList<WorkFile> pdfs = _office?.SaveAll(() => work.ListEditedSince(start), TimeSpan.FromSeconds(30)) ?? [];
-        return new SavedWork(work.ListEditedSince(start), pdfs);
+        OfficeOutput done = _office?.SaveAll(() => work.ListEditedSince(start), TimeSpan.FromSeconds(30)) ?? new OfficeOutput([], true);
+        return new SavedWork(work.ListEditedSince(start), done.Pdfs, done.IsComplete);
     });
 
     public UsbKey? FindKey() => UsbKey.Find();

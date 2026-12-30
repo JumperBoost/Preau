@@ -74,13 +74,14 @@ public sealed record ExamStatus
 
     public Opening Opening { get; init; }
 
-    /// <summary>Dernière activité de la copie qu'on peut reprendre ou continuer.</summary>
-    public DateTimeOffset? PreviousActivity { get; init; }
+    /// <summary>Dernier enregistrement de la copie qu'on peut reprendre ou continuer. Null si elle est vide.</summary>
+    public DateTimeOffset? PreviousSave { get; init; }
 
     public string? ModeId { get; init; }
 
     public DateTimeOffset? Start { get; init; }
 
+    /// <summary>Le dernier fichier écrit par l'élève, d'après sa date sur le disque.</summary>
     public DateTimeOffset? LastSave { get; init; }
 
     /// <summary>La copie ne s'enregistre plus dans les copies gardées.</summary>
@@ -109,6 +110,7 @@ public sealed class ExamController(
     private Opening _opening;
     private ExamPhase _phase;
     private DateTimeOffset? _lastSave;
+    private DateTimeOffset _keptAt;
     private bool _saveFailing;
     private bool _internetCut;
     private ClosedProgram? _closed;
@@ -126,7 +128,7 @@ public sealed class ExamController(
                 {
                     Phase = _phase,
                     Opening = _opening,
-                    PreviousActivity = _opening == Opening.New ? null : _previous?.LastActivity,
+                    PreviousSave = _opening == Opening.New ? null : _previous?.LastSave,
                     ModeId = _state?.ModeId ?? (_opening == Opening.New ? null : _previous?.ModeId),
                     Start = _state?.Start,
                     LastSave = _lastSave,
@@ -187,7 +189,7 @@ public sealed class ExamController(
                 }
             }
 
-            if (_phase == ExamPhase.Working && Now - (_lastSave ?? DateTimeOffset.MinValue) >= SaveInterval)
+            if (_phase == ExamPhase.Working && Now - _keptAt >= SaveInterval)
             {
                 Save();
             }
@@ -237,7 +239,8 @@ public sealed class ExamController(
             _phase = ExamPhase.Working;
             _startedAt = Now;
             _closed = null;
-            _lastSave = null;
+            _lastSave = _state.LastSave;
+            _keptAt = default;
             _saveFailing = false;
             Try("Réglage du filtre", () => machine.ApplyMode(mode));
         }
@@ -333,6 +336,7 @@ public sealed class ExamController(
         _phase = ExamPhase.Idle;
         _opening = Opening.New;
         _lastSave = null;
+        _keptAt = default;
         _saveFailing = false;
         _closed = null;
         _closedNames.Clear();
@@ -356,9 +360,12 @@ public sealed class ExamController(
     {
         try
         {
-            vault.Save(_state!.CopyFolder, machine.OpenWorkFolder());
-            _lastSave = Now;
-            _state = _state with { LastActivity = Now };
+            WorkFolder work = machine.OpenWorkFolder();
+            DateTimeOffset? written = work.ListEditedSince(_state!.Start).Max(f => (DateTimeOffset?)f.Modified);
+            vault.Save(_state.CopyFolder, work);
+            _keptAt = Now;
+            _lastSave = written;
+            _state = _state with { LastActivity = Now, LastSave = written };
             store.Write(_state);
             _saveFailing = false;
             return true;

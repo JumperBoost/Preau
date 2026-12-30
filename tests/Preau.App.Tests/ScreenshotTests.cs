@@ -53,7 +53,7 @@ public class ScreenshotTests
     public async Task Messages_and_label()
     {
         FakeDesk desk = new();
-        desk.Status = desk.Status with { Opening = Opening.OfferPrevious, ModeId = "controle", PreviousActivity = FakeDesk.Morning };
+        desk.Status = desk.Status with { Opening = Opening.OfferPrevious, ModeId = "controle", PreviousSave = FakeDesk.Morning };
         ExamFlow flow = Create(desk);
         Window window = Show(new ExamView { DataContext = flow });
         await flow.StartAsync();

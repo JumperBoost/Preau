@@ -62,6 +62,8 @@ internal sealed partial class PreparationStep(string text) : ObservableObject
 /// <summary>Le déroulé d'un contrôle, vu par l'élève.</summary>
 internal sealed partial class ExamFlow : ObservableObject
 {
+    private static readonly TimeSpan SaveInterval = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan SaveAlert = TimeSpan.FromMinutes(3);
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
     private readonly IExamDesk _desk;
@@ -70,6 +72,12 @@ internal sealed partial class ExamFlow : ObservableObject
     private SavedWork _saved = new([], []);
     private DateTimeOffset _start;
     private DateTimeOffset? _closedSeen;
+    private bool _unanswered;
+    private DateTimeOffset _shownAt;
+    private DateTimeOffset _askedAt;
+
+    /// <summary>LibreOffice a confirmé qu'à ce moment, tout ce qui était à l'écran était sur le disque.</summary>
+    private DateTimeOffset? _savedAt;
 
     public ExamFlow(IExamDesk desk, PreauSettings settings, TimeProvider clock)
     {
@@ -140,7 +148,7 @@ internal sealed partial class ExamFlow : ObservableObject
 
         Page = ExamPage.Choice;
         ModeChoice? previous = Modes.FirstOrDefault(m => m.Mode.Id == status.ModeId);
-        string time = status.PreviousActivity is { } activity ? Time(activity) : "";
+        string time = status.PreviousSave is { } save ? Time(save) : "";
         Message = (status.Opening, previous) switch
         {
             (Opening.OfferPrevious, not null) => Message.Create(
@@ -151,8 +159,8 @@ internal sealed partial class ExamFlow : ObservableObject
                 ("Nouvelle feuille", CloseMessageAsync)),
             (Opening.ContinueAfterFailure, not null) => Message.Create(
                 "coche",
-                "Rien n'est perdu",
-                $"Le PC s'est éteint. La copie est revenue comme elle était à {time}.",
+                "Le contrôle peut continuer",
+                time.Length > 0 ? $"Le PC s'est éteint. La copie est revenue comme elle était à {time}." : "Le PC s'est éteint. La feuille était encore vide.",
                 ("Continuer", () => BeginAsync(previous, StartKind.AfterFailure))),
             _ => null,
         };
@@ -225,6 +233,24 @@ internal sealed partial class ExamFlow : ObservableObject
                 "Ce logiciel n'est pas autorisé pendant ce contrôle.",
                 ("Revenir à la copie", CloseMessageAsync));
         }
+
+        await SaveChangedAsync();
+    }
+
+    /// <summary>LibreOffice n'enregistre seul qu'après dix secondes sans clavier ni souris : Préau le lui demande chaque minute.</summary>
+    private async Task SaveChangedAsync()
+    {
+        DateTimeOffset now = _clock.GetLocalNow();
+        if (now - _askedAt < SaveInterval)
+        {
+            return;
+        }
+
+        _askedAt = now;
+        if (await _desk.SaveChangedAsync())
+        {
+            _savedAt = now;
+        }
     }
 
     /// <summary>« Terminer » sur l'étiquette.</summary>
@@ -232,7 +258,32 @@ internal sealed partial class ExamFlow : ObservableObject
     private async Task FinishAsync()
     {
         Label.Busy("Enregistrement en cours");
+        DateTimeOffset now = _clock.GetLocalNow();
         _saved = await _desk.SaveAllAsync(_start);
+        if (_saved.IsComplete)
+        {
+            _savedAt = now;
+        }
+        else
+        {
+            // Une fenêtre ouverte dans LibreOffice peut l'empêcher de répondre. Un deuxième échec ne retient pas l'élève.
+            (string, Func<Task>) next = _unanswered ? ("Finir quand même", SaveCopyAsync) : ("Réessayer", FinishAsync);
+            _unanswered = true;
+            Message = Message.Create(
+                "attention",
+                "LibreOffice n'a pas tout enregistré",
+                "Une fenêtre y est peut-être restée ouverte. Revenir, la fermer, puis terminer.",
+                next,
+                ("Revenir", BackToWorkAsync));
+            return;
+        }
+
+        await SaveCopyAsync();
+    }
+
+    private async Task SaveCopyAsync()
+    {
+        _unanswered = false;
         Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Save });
         if (!reply.Ok)
         {
@@ -264,7 +315,7 @@ internal sealed partial class ExamFlow : ObservableObject
     {
         Message = null;
         Page = ExamPage.Working;
-        Label.Ready(_clock.GetLocalNow());
+        UpdateLabel(null);
         return Task.CompletedTask;
     }
 
@@ -352,12 +403,16 @@ internal sealed partial class ExamFlow : ObservableObject
     {
         Label.Mode = Selected.Name;
         Label.ModeColor = Selected.Color;
+        _shownAt = _askedAt = _clock.GetLocalNow();
+        _savedAt = null;
         Page = ExamPage.Working;
         UpdateLabel(status);
     }
 
     private void UpdateLabel(ExamStatus? status)
     {
+        // La date du fichier compte aussi : l'élève a pu enregistrer avec Ctrl et S.
+        DateTimeOffset? saved = _savedAt > status?.LastSave || status?.LastSave is null ? _savedAt : status.LastSave;
         if (status?.SaveFailing == true)
         {
             Label.Warn("attention-encre", "Appeler le professeur");
@@ -366,13 +421,17 @@ internal sealed partial class ExamFlow : ObservableObject
         {
             Label.Warn("ondes", "Débrancher l'appareil qui donne Internet");
         }
+        else if (_clock.GetLocalNow() - (saved > _shownAt ? saved.Value : _shownAt) > SaveAlert)
+        {
+            Label.Warn("attention-encre", "Appuyer sur Ctrl et S pour enregistrer");
+        }
         else if (_desk.ReadBattery() is { } charge && charge <= _settings.LowBatteryPercent)
         {
             Label.Warn("batterie", $"Batterie à {charge} % : brancher le PC");
         }
         else
         {
-            Label.Ready(status?.LastSave);
+            Label.Ready(saved);
         }
     }
 

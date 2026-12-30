@@ -10,9 +10,10 @@ namespace Preau.App.Tests;
 public class ExamFlowTests
 {
     private readonly FakeDesk _desk = new();
+    private readonly FakeDesk.Clock _clock = new();
     private readonly ExamFlow _flow;
 
-    public ExamFlowTests() => _flow = new ExamFlow(_desk, new PreauSettings(), new FakeDesk.Clock());
+    public ExamFlowTests() => _flow = new ExamFlow(_desk, new PreauSettings(), _clock);
 
     private async Task WriteAsync()
     {
@@ -110,9 +111,9 @@ public class ExamFlowTests
     [AvaloniaFact]
     public async Task After_a_power_cut_one_click_is_enough()
     {
-        _desk.Status = _desk.Status with { Opening = Opening.ContinueAfterFailure, ModeId = "maths", PreviousActivity = FakeDesk.Morning };
+        _desk.Status = _desk.Status with { Opening = Opening.ContinueAfterFailure, ModeId = "maths", PreviousSave = FakeDesk.Morning };
         await _flow.StartAsync();
-        Assert.Equal("Rien n'est perdu", _flow.Message?.Title);
+        Assert.Equal("Le contrôle peut continuer", _flow.Message?.Title);
         await _flow.Message!.PrimaryCommand.ExecuteAsync(null);
 
         Request start = _desk.Requests.Single(r => r.Kind == RequestKind.Start);
@@ -136,6 +137,44 @@ public class ExamFlowTests
         _desk.Battery = null;
         await _flow.RefreshAsync();
         Assert.False(_flow.Label.IsWarning);
+    }
+
+    [AvaloniaFact]
+    public async Task The_label_only_shows_a_time_that_LibreOffice_or_the_disk_confirms()
+    {
+        await WriteAsync();
+        _clock.Advance(1);
+        await _flow.RefreshAsync();
+        await _flow.RefreshAsync();
+        Assert.Equal("Enregistré à 10 h 43", _flow.Label.Text);
+
+        _desk.OfficeAnswers = false;
+        for (int i = 0; i < 4; i++)
+        {
+            _clock.Advance(1);
+            await _flow.RefreshAsync();
+        }
+
+        Assert.Equal((true, "Appuyer sur Ctrl et S pour enregistrer"), (_flow.Label.IsWarning, _flow.Label.Text));
+
+        _desk.Status = _desk.Status with { LastSave = FakeDesk.Morning.AddMinutes(5) };
+        await _flow.RefreshAsync();
+        Assert.Equal((false, "Enregistré à 10 h 47"), (_flow.Label.IsWarning, _flow.Label.Text));
+    }
+
+    [AvaloniaFact]
+    public async Task Finishing_waits_for_LibreOffice_but_never_holds_the_pupil()
+    {
+        await WriteAsync();
+        _desk.OfficeAnswers = false;
+        await _flow.FinishCommand.ExecuteAsync(null);
+        Assert.Equal("LibreOffice n'a pas tout enregistré", _flow.Message?.Title);
+        Assert.Equal(ExamPage.Working, _flow.Page);
+
+        await _flow.Message!.PrimaryCommand.ExecuteAsync(null);
+        Assert.Equal("Finir quand même", _flow.Message!.Primary);
+        await _flow.Message.PrimaryCommand.ExecuteAsync(null);
+        Assert.Equal(ExamPage.Finish, _flow.Page);
     }
 
     [AvaloniaFact]
