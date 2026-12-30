@@ -241,7 +241,7 @@ public sealed class PreauHost : IDisposable
             UpdateStatus status = await new Updater(http, _paths, TrustedKeys.Current, TimeProvider.System)
                 .RunAsync(Version.Parse(HealthChecker.PreauVersion), _stop.Token).ConfigureAwait(false);
             _updateStore.Write(status);
-            _log.Write($"Mise à jour : {status.Problem ?? (status.Ready is { } ready ? $"{ready} est prête" : "rien de nouveau")}.");
+            _log.Write($"Mise à jour : {status.Problem ?? (status.Ready is { } ready ? $"{ready} est prête" : "rien de nouveau")}");
             if (SoftwareList.Load(_paths.Software).Version != software)
             {
                 _checkAsked.Release();

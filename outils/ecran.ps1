@@ -4,7 +4,9 @@ $script:Fenetre = $null
 
 function Textes {
     if (-not $script:Fenetre) { return @() }
-    $tout = $script:Fenetre.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
+    # Un écran qui change pendant la lecture la fait échouer : le tour suivant le relira.
+    try { $tout = $script:Fenetre.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) }
+    catch { return @() }
     @($tout | ForEach-Object { try { $_.Current.Name } catch { } } | Where-Object { $_ })
 }
 
@@ -13,7 +15,8 @@ function Attendre([string] $Texte, [int] $Secondes = 30) {
     while ((Get-Date) -lt $limite) {
         $processus = Get-Process Preau -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
         if ($processus) {
-            $script:Fenetre = [Windows.Automation.AutomationElement]::FromHandle($processus.MainWindowHandle)
+            try { $script:Fenetre = [Windows.Automation.AutomationElement]::FromHandle($processus.MainWindowHandle) }
+            catch { continue } # La fenêtre vient de se fermer.
             if ((Textes) -contains $Texte) { Write-Host "OK  écran « $Texte »"; return }
         }
         Start-Sleep -Milliseconds 500
