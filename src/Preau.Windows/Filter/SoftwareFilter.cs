@@ -26,6 +26,13 @@ public static class SoftwareFilter
 
         RegistryEditor registry = new(journal);
         (string Name, IReadOnlyList<FilterRule> Rules)[] collections = [("Exe", policy.Programs), ("Appx", policy.StoreApps)];
+        foreach ((string name, _) in collections)
+        {
+            registry.Set($@"{Root}\{name}", "EnforcementMode", 1, RegistryValueKind.DWord);
+        }
+
+        // Noté après les clés : au retour en arrière, les règles partent d'abord et laissent des clés vides.
+        journal.Record(new SystemChange { Kind = ChangeKind.SoftwareFilter, Target = Root });
         bool changed = false;
         foreach ((string name, IReadOnlyList<FilterRule> rules) in collections)
         {
@@ -34,9 +41,6 @@ public static class SoftwareFilter
                 continue;
             }
 
-            // La règle « tout est permis » passe en premier : à aucun moment les autres comptes ne sont bloqués.
-            registry.Set($@"{Root}\{name}", "EnforcementMode", 1, RegistryValueKind.DWord);
-            journal.Record(new SystemChange { Kind = ChangeKind.SoftwareFilter, Target = Root });
             foreach (FilterRule rule in rules)
             {
                 using RegistryKey key = Microsoft.Win32.Registry.LocalMachine.CreateSubKey($@"{Root}\{name}\{rule.Id}");

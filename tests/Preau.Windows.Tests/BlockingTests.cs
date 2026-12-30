@@ -82,9 +82,10 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         }
 
         // Sans le compte, plus personne à essayer : le filtre est donc retiré d'abord, seul.
-        SoftwareFilter.Remove();
+        SystemReverter reverter = new();
+        List<RevertFailure> failures = [.. journal.Revert(reverter, c => c.Kind != ChangeKind.Account)];
         Measure("filtre retiré", () => exam.WaitFor(Cmd, ProbeResult.Allowed, TimeSpan.FromSeconds(60)));
-        IReadOnlyList<RevertFailure> failures = journal.Revert(new SystemReverter());
+        failures.AddRange(journal.Revert(reverter));
 
         Assert.True(failures.Count == 0, string.Join("\n", failures.Select(f => $"{f.Change.Kind} {f.Change.Target} : {f.Reason}")));
         Assert.False(ExamAccount.Exists(ExamName));
