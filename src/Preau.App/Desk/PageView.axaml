@@ -2,6 +2,19 @@
              xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              xmlns:s="using:Preau.App.Sheets"
              x:Class="Preau.App.Desk.PageView" x:DataType="k:DeskPage" ClipToBounds="False">
+  <UserControl.Resources>
+    <DataTemplate x:Key="LigneDePage" x:DataType="s:SheetRow">
+      <Border Classes="ligne" MinHeight="96" ClipToBounds="False">
+        <Panel ClipToBounds="False">
+          <d:Picture Source="{Binding Picture}" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="fort" Text="{Binding Title}" FontSize="21" />
+            <TextBlock Text="{Binding Text}" FontSize="18" />
+          </StackPanel>
+        </Panel>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
   <UserControl.DataTemplates>
     <DataTemplate x:DataType="k:CopiesPage">
       <k:CopiesView />
@@ -16,21 +29,14 @@
       <k:SettingsView />
     </DataTemplate>
     <DataTemplate x:DataType="k:InternetPage">
-      <ItemsControl ItemsSource="{Binding Rows}" ClipToBounds="False">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="s:SheetRow">
-            <Border Classes="ligne" MinHeight="96" ClipToBounds="False">
-              <Panel ClipToBounds="False">
-                <d:Picture Source="{Binding Picture}" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                <StackPanel VerticalAlignment="Center">
-                  <TextBlock Classes="fort" Text="{Binding Title}" FontSize="21" />
-                  <TextBlock Text="{Binding Text}" FontSize="18" />
-                </StackPanel>
-              </Panel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
+      <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource LigneDePage}" ClipToBounds="False" />
+    </DataTemplate>
+    <DataTemplate x:DataType="k:VersionPage">
+      <StackPanel ClipToBounds="False">
+        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource LigneDePage}" ClipToBounds="False" />
+        <Border Height="1" Background="{DynamicResource Ligne}" />
+        <Button Classes="preau" Content="{Binding ActionLabel}" Command="{Binding ActCommand}" Margin="0,24,0,0" HorizontalAlignment="Left" />
+      </StackPanel>
     </DataTemplate>
   </UserControl.DataTemplates>
   <!-- La feuille commune à toutes les pages, sauf la trousse. -->

@@ -17,59 +17,81 @@ internal static partial class Program
 {
     private const uint ErrorIcon = 0x10;
 
-    public static async Task<int> Main()
+    public static async Task<int> Main(string[] args)
     {
+        bool isSilent = args.Contains(PreauInstaller.SilentArgument);
+        PreauPaths paths = PreauPaths.Default;
         try
         {
-            PreauPaths paths = PreauPaths.Default;
-            await InstallAsync(new ProgramFolder(paths.Program)).ConfigureAwait(false);
-            Process.Start(new ProcessStartInfo(paths.App, PreauInstaller.SetupArgument) { UseShellExecute = false })?.Dispose();
+            bool isReady = await InstallAsync(paths).ConfigureAwait(false);
+            if (!isSilent)
+            {
+                string screens = isReady ? PreauInstaller.ManagementArgument : PreauInstaller.SetupArgument;
+                Process.Start(new ProcessStartInfo(paths.App, screens) { UseShellExecute = false })?.Dispose();
+            }
+
             return 0;
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            _ = MessageBox(0, $"Préau n'a pas pu s'installer.\n\n{e.Message}", "Préau", ErrorIcon);
+            if (isSilent)
+            {
+                new ServiceLog(paths.Log).Write($"Mise à jour abandonnée, la version d'avant reste : {e.Message}");
+            }
+            else
+            {
+                _ = MessageBox(0, $"Préau n'a pas pu s'installer.\n\n{e.Message}", "Préau", ErrorIcon);
+            }
+
             return 1;
         }
     }
 
-    private static async Task InstallAsync(ProgramFolder folder)
+    /// <returns>Vrai si Préau était déjà là, compte de contrôle compris.</returns>
+    private static async Task<bool> InstallAsync(PreauPaths paths)
     {
+        ProgramFolder folder = new(paths.Program);
         using Stream content = typeof(Program).Assembly.GetManifestResourceStream("contenu.zip")
             ?? throw new InvalidOperationException("Ce fichier d'installation est vide.");
         if (!WindowsServices.Exists(PreauHost.ServiceName))
         {
             folder.Replace(content);
-            return;
+            return false;
         }
 
-        LinkClient link = new();
-        Reply status = await link.SendAsync(new Request { Kind = RequestKind.Status }).ConfigureAwait(false);
+        Reply status = await new LinkClient().SendAsync(new Request { Kind = RequestKind.Status }).ConfigureAwait(false);
         if (status.Exam is { Phase: not ExamPhase.Idle })
         {
             throw new InvalidOperationException("Un contrôle est en cours. Fermer d'abord la session du compte Examen.");
         }
 
+        Stop();
+        try
+        {
+            folder.Replace(content);
+            WindowsServices.Run(PreauHost.ServiceName);
+            await PreauInstaller.WaitForServiceAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            // Une version qui ne démarre pas ne remplace jamais celle qui marchait.
+            Stop();
+            folder.Restore();
+            WindowsServices.Run(PreauHost.ServiceName);
+            throw;
+        }
+
+        folder.Keep();
+        new PreauInstaller(paths).Register();
+        return status.Installed;
+    }
+
+    private static void Stop()
+    {
         if (WindowsServices.IsRunning(PreauHost.ServiceName))
         {
             WindowsServices.StopAndWait(PreauHost.ServiceName, TimeSpan.FromSeconds(30));
         }
-
-        try
-        {
-            folder.Replace(content);
-        }
-        catch
-        {
-            folder.Restore();
-            throw;
-        }
-        finally
-        {
-            WindowsServices.Run(PreauHost.ServiceName);
-        }
-
-        folder.Keep();
     }
 
     [LibraryImport("user32.dll", EntryPoint = "MessageBoxW", StringMarshalling = StringMarshalling.Utf16)]

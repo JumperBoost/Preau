@@ -70,7 +70,7 @@ public class ExamFlowTests
         Assert.Contains(_desk.Requests, r => r.Kind == RequestKind.Close);
     }
 
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(DeliveryProblem.KeyFull, "La clé est pleine")]
     [InlineData(DeliveryProblem.KeyRemoved, "La clé a été retirée trop tôt")]
     [InlineData(DeliveryProblem.CopyDiffers, "La copie n'est pas arrivée sur la clé")]

@@ -33,7 +33,7 @@ public static class HealthChecker
 
     internal static HealthReport Run(PreauPaths paths, string accountName, PreauSettings settings, AidCatalog catalog, Func<ExamMode, FilterPolicy> apply)
     {
-        SoftwareList software = WindowsExamMachine.LoadSoftware(paths);
+        SoftwareList software = SoftwareList.Load(paths.Software);
         Dictionary<string, CheckItem> items = [];
         using FilterProbe probe = new(accountName);
         foreach (ExamMode mode in settings.Modes)

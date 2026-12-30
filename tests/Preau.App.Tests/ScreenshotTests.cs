@@ -122,6 +122,8 @@ public class ScreenshotTests
         Save(window, "gestion-5-reglages" + suffix);
         await flow.OpenInternetCommand.ExecuteAsync(null);
         Save(window, "gestion-6-internet" + suffix);
+        await flow.OpenVersionCommand.ExecuteAsync(null);
+        Save(window, "gestion-7-version" + suffix);
         pc.Reply = pc.Reply with { Report = FakePc.Report(new CheckItem("loupe", "Loupe", CheckState.Blocked)) };
         await flow.GoHomeCommand.ExecuteAsync(null);
         Save(window, "gestion-0-accueil-alerte" + suffix);

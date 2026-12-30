@@ -45,5 +45,10 @@ public sealed class PreauPaths(string data, string program)
 
     public string Report => Path.Combine(Data, "verification.json");
 
+    /// <summary>La prochaine version, vérifiée. Seul un administrateur peut toucher à ce fichier, qui va être lancé.</summary>
+    public string UpdateInstaller => Path.Combine(Internal, "Preau-Installation.exe");
+
+    public string Update => Path.Combine(Data, "mise-a-jour.json");
+
     public string Log => Path.Combine(Internal, "journal.txt");
 }

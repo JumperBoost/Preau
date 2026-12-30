@@ -17,6 +17,9 @@ public sealed partial class PreauInstaller(PreauPaths paths)
     /// <summary>Ouvre l'écran de retrait, depuis Paramètres, Applications installées.</summary>
     public const string RemoveArgument = "--retrait";
 
+    /// <summary>Une mise à jour lancée par le service : aucun écran, rien à répondre.</summary>
+    public const string SilentArgument = "--silencieux";
+
     /// <summary>Ouvre Gestion, en demandant les droits d'un administrateur.</summary>
     public const string ManagementArgument = "--gestion";
 
@@ -31,9 +34,19 @@ public sealed partial class PreauInstaller(PreauPaths paths)
         WindowsServices.Install(
             PreauHost.ServiceName, "Préau", "Prépare et surveille le compte réservé aux contrôles.", $"\"{paths.Service}\"");
         WindowsServices.Run(PreauHost.ServiceName);
+        Register();
+        await WaitForServiceAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Les applications installées et le menu Démarrer. À refaire après chaque mise à jour, pour le numéro de version.</summary>
+    public void Register()
+    {
         RegisterUninstall();
         StartMenuShortcut.Create(paths.App);
+    }
 
+    public static async Task WaitForServiceAsync()
+    {
         LinkClient link = new();
         long limit = Environment.TickCount64 + (long)ServiceTimeout.TotalMilliseconds;
         while (!(await link.SendAsync(new Request { Kind = RequestKind.Status }).ConfigureAwait(false)).Ok)

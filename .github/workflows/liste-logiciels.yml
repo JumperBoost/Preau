@@ -1,0 +1,40 @@
+# Publie la liste des logiciels autorisés, sans nouvelle version du programme. Se lance à la main.
+# Augmenter d'abord « version » dans src/Preau.Core/Locking/software.json : Préau ignore une liste qui n'est pas plus récente.
+name: Liste des logiciels
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  liste:
+    name: Publier la liste
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: |
+          New-Item publication -ItemType Directory | Out-Null
+          Copy-Item src/Preau.Core/Locking/software.json publication/logiciels.json
+      - run: ./outils/signer.ps1 publication/logiciels.json
+        env:
+          PREAU_CLE_SIGNATURE: ${{ secrets.PREAU_CLE_SIGNATURE }}
+      - run: dotnet test tests/Preau.Core.Tests --configuration Release
+        env:
+          PREAU_PUBLICATION: ${{ github.workspace }}/publication
+      # Préversion : sans cela, GitHub la prendrait pour la dernière version du programme.
+      - run: |
+          gh release view logiciels *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create logiciels --prerelease --title 'Liste des logiciels' --notes 'Lue par Préau. Rien à télécharger ici.' }
+          gh release upload logiciels publication/logiciels.json publication/logiciels.json.sig --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Win32;
 using Preau.Core;
 using Preau.Core.Aids;
@@ -6,10 +7,13 @@ using Preau.Core.Checks;
 using Preau.Core.Copies;
 using Preau.Core.LibreOffice;
 using Preau.Core.Link;
+using Preau.Core.Locking;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
 using Preau.Core.Storage;
+using Preau.Core.Updates;
 using Preau.Windows.Accounts;
+using Preau.Windows.Install;
 using Preau.Windows.Link;
 using Preau.Windows.Registry;
 using Preau.Windows.Sessions;
@@ -35,6 +39,8 @@ public sealed class PreauHost : IDisposable
     private readonly JsonStore<PreauSettings> _settingsStore;
     private readonly JsonStore<Installation> _installationStore;
     private readonly JsonStore<HealthReport> _reportStore;
+    private readonly JsonStore<UpdateStatus> _updateStore;
+    private readonly SemaphoreSlim _updating = new(1);
     private readonly CancellationTokenSource _stop = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Lock _maintenance = new();
@@ -56,6 +62,7 @@ public sealed class PreauHost : IDisposable
         _log = new ServiceLog(paths.Log);
         _settingsStore = new JsonStore<PreauSettings>(paths.Settings, PreauJsonContext.Default.PreauSettings);
         _reportStore = new JsonStore<HealthReport>(paths.Report, PreauJsonContext.Default.HealthReport);
+        _updateStore = new JsonStore<UpdateStatus>(paths.Update, PreauJsonContext.Default.UpdateStatus);
     }
 
     public void Start()
@@ -91,6 +98,7 @@ public sealed class PreauHost : IDisposable
         _machine?.Dispose();
         _log.Write("Préau s'arrête.");
         _stop.Dispose();
+        _updating.Dispose();
         _wake.Dispose();
     }
 
@@ -174,6 +182,11 @@ public sealed class PreauHost : IDisposable
                     _notice = report is null ? null : ProblemNotice.From(report);
                 }
 
+                if (_settings.AutomaticUpdates && (_updateStore.Read() is not { } update || DateTimeOffset.Now - update.Checked > CheckInterval))
+                {
+                    InstallUpdate(await FindUpdateAsync().ConfigureAwait(false));
+                }
+
                 await Task.Delay(TimeSpan.FromMinutes(30), _stop.Token).ConfigureAwait(false);
             }
         }
@@ -181,6 +194,47 @@ public sealed class PreauHost : IDisposable
         {
             // Le service s'arrête.
         }
+    }
+
+    private async Task<UpdateStatus> FindUpdateAsync()
+    {
+        await _updating.WaitAsync(_stop.Token).ConfigureAwait(false);
+        try
+        {
+            int software = SoftwareList.Load(_paths.Software).Version;
+            using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("Preau");
+            UpdateStatus status = await new Updater(http, _paths, TrustedKeys.Current, TimeProvider.System)
+                .RunAsync(Version.Parse(HealthChecker.PreauVersion), _stop.Token).ConfigureAwait(false);
+            _updateStore.Write(status);
+            _log.Write($"Mise à jour : {status.Problem ?? (status.Ready is { } ready ? $"{ready} est prête" : "rien de nouveau")}.");
+            if (SoftwareList.Load(_paths.Software).Version != software)
+            {
+                _tasks.Add(Task.Run(Check));
+            }
+
+            return status;
+        }
+        finally
+        {
+            _updating.Release();
+        }
+    }
+
+    /// <summary>
+    /// Lance la nouvelle version, qui arrête ce service puis le relance. Attend le lendemain si quelqu'un
+    /// utilise Préau ou si la session de contrôle est ouverte.
+    /// </summary>
+    private void InstallUpdate(UpdateStatus status)
+    {
+        if (status.Ready is null || !IsIdle || Process.GetProcessesByName("Preau").Length > 0
+            || _installation is not { } installation || WindowsSessions.Find(installation.AccountSid) is not null)
+        {
+            return;
+        }
+
+        _log.Write($"Installation de la version {status.Ready}.");
+        Process.Start(new ProcessStartInfo(_paths.UpdateInstaller, PreauInstaller.SilentArgument) { UseShellExecute = false })?.Dispose();
     }
 
     /// <summary>Prépare LibreOffice et vérifie chaque mode. Jamais pendant un contrôle.</summary>
@@ -298,6 +352,7 @@ public sealed class PreauHost : IDisposable
             RequestKind.SetPassword => SetPassword(request.Password),
             RequestKind.ReloadSettings => Reload(),
             RequestKind.Check => await Task.Run(() => new Reply { Ok = true, Report = Check() }).ConfigureAwait(false),
+            RequestKind.Update => new Reply { Ok = true, Update = await FindUpdateAsync().ConfigureAwait(false) },
             RequestKind.Undo => await Task.Run(() => Undo(request.Step)).ConfigureAwait(false),
             _ => Reply.Failure("Demande inconnue."),
         };
@@ -310,6 +365,7 @@ public sealed class PreauHost : IDisposable
         AccountName = _installation?.AccountName,
         Exam = _controller?.Status,
         Report = _reportStore.Read(),
+        Update = _updateStore.Read(),
     };
 
     private Reply Exam(Action<ExamController> action) => Exam(c =>

@@ -132,9 +132,9 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
         SheetRow row = new(entry.Name, entry.Description, entry.IsReady ? "coche" : null);
         row.Buttons = entry.IsReady ? [] : entry.Action switch
         {
-            KitAction.Install => [new SheetButton("Installer", () => InstallAsync(entry, row))],
-            KitAction.ChooseFile => [new SheetButton("Choisir le fichier", () => ImportAsync(entry, row), ButtonLook.Outlined)],
-            KitAction.OpenSettings => [new SheetButton("Ouvrir Paramètres", OpenKitSettingsAsync, ButtonLook.Outlined)],
+            KitAction.Install => [new SheetButton("Installer", () => InstallAsync(entry, row)) { Subject = entry.Name }],
+            KitAction.ChooseFile => [new SheetButton("Choisir le fichier", () => ImportAsync(entry, row), ButtonLook.Outlined) { Subject = entry.Name }],
+            KitAction.OpenSettings => [new SheetButton("Ouvrir Paramètres", OpenKitSettingsAsync, ButtonLook.Outlined) { Subject = entry.Name }],
             _ => [],
         };
         return row;

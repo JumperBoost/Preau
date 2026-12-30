@@ -50,7 +50,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="s:SheetButton">
-                  <Button Classes="preau" Classes.doux="{Binding IsSoft}" Classes.contour="{Binding IsOutlined}" Height="60" Content="{Binding Label}" Command="{Binding Command}" />
+                  <Button Classes="preau" Classes.doux="{Binding IsSoft}" Classes.contour="{Binding IsOutlined}" Height="60" Content="{Binding Label}" Command="{Binding Command}" AutomationProperties.Name="{Binding SpokenName}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -80,7 +80,7 @@
                               <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="s:SheetButton">
                                   <Button Classes="preau" Classes.contour="{Binding IsOutlined}" Classes.retenu="{Binding IsSelected}"
-                                          Height="46" FontSize="18" Content="{Binding Label}" Command="{Binding Command}" />
+                                          Height="46" FontSize="18" Content="{Binding Label}" Command="{Binding Command}" AutomationProperties.Name="{Binding SpokenName}" />
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
                             </ItemsControl>

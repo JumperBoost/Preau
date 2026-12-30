@@ -1,5 +1,7 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using Preau.Core.Locking;
 using Preau.Core.Updates;
 
 namespace Preau.Core.Tests;
@@ -8,6 +10,18 @@ public sealed class UpdateTests : IDisposable
 {
     private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     private readonly TemporaryFolder _folder = new();
+    private readonly PreauPaths _paths;
+    private readonly FakeGitHub _web = new();
+    private readonly byte[] _installer = Encoding.UTF8.GetBytes("abcd");
+
+    public UpdateTests()
+    {
+        _paths = new PreauPaths(_folder.Path, _folder.Path);
+        Directory.CreateDirectory(_paths.Internal);
+        Publish(Updater.SoftwareSource, "logiciels.json", List(1));
+        Publish(Updater.ProgramSource, "mise-a-jour.json", Manifest());
+        _web.Files[new Uri(Updater.ProgramSource, "Preau.exe")] = _installer;
+    }
 
     public void Dispose()
     {
@@ -15,67 +29,175 @@ public sealed class UpdateTests : IDisposable
         _folder.Dispose();
     }
 
-    private static byte[] Manifest(string version = "0.2.0", string file = "Preau-0.2.0.msi", long size = 4) =>
-        Encoding.UTF8.GetBytes($$"""{ "version": "{{version}}", "fileName": "{{file}}", "size": {{size}}, "sha256": "{{new string('0', 64)}}" }""");
-
-    private byte[] Sign(byte[] data) => _key.SignData(data, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
-
-    private UpdateManifest? Check(byte[] manifest, string current = "0.1.0") =>
-        new UpdateVerifier([_key.ExportSubjectPublicKeyInfoPem()]).Check(manifest, Sign(manifest), Version.Parse(current));
-
     [Theory]
     [InlineData("0.1.0", true)]
     [InlineData("0.1.9.0", true)]
     [InlineData("0.2.0", false)]
     [InlineData("0.2.0.0", false)]
     [InlineData("0.10.0", false)]
-    public void Only_a_newer_version_is_installed(string current, bool installed) =>
-        Assert.Equal(installed, Check(Manifest(), current) is not null);
-
-    [Fact]
-    public void An_unknown_key_or_a_changed_file_is_refused()
+    public async Task Only_a_newer_version_is_downloaded(string current, bool isNewer)
     {
-        byte[] manifest = Manifest();
-        byte[] signature = Sign(manifest);
-        using ECDsa other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        Assert.Throws<CryptographicException>(() => new UpdateVerifier([other.ExportSubjectPublicKeyInfoPem()]).Check(manifest, signature, new Version(0, 1, 0)));
-        Assert.Throws<CryptographicException>(() => new UpdateVerifier([]).Check(manifest, signature, new Version(0, 1, 0)));
-        manifest[14]++;
-        Assert.Throws<CryptographicException>(() => new UpdateVerifier([_key.ExportSubjectPublicKeyInfoPem()]).Check(manifest, signature, new Version(0, 1, 0)));
+        UpdateStatus status = await RunAsync(current);
+
+        Assert.Null(status.Problem);
+        Assert.Equal(isNewer ? "0.2.0" : null, status.Ready);
+        Assert.Equal(isNewer, File.Exists(_paths.UpdateInstaller));
     }
 
     [Fact]
-    public void Keys_can_be_replaced()
+    public async Task A_version_already_there_is_not_downloaded_again()
+    {
+        await RunAsync();
+        _web.Files.Remove(new Uri(Updater.ProgramSource, "Preau.exe"));
+
+        Assert.Equal("0.2.0", (await RunAsync()).Ready);
+    }
+
+    [Fact]
+    public async Task An_unknown_key_is_refused()
+    {
+        using ECDsa other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+        UpdateStatus status = await RunAsync(keys: [other.ExportSubjectPublicKeyInfoPem()]);
+
+        Assert.Contains("pas signée", status.Problem, StringComparison.Ordinal);
+        Assert.Null(status.Ready);
+        Assert.False(File.Exists(_paths.UpdateInstaller));
+        Assert.False(File.Exists(_paths.Software));
+    }
+
+    [Fact]
+    public async Task A_changed_description_is_refused()
+    {
+        _web.Files[new Uri(Updater.ProgramSource, "mise-a-jour.json")] = Manifest(version: "0.3.0");
+
+        Assert.Contains("pas signée", (await RunAsync()).Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Keys_can_be_replaced()
     {
         using ECDsa old = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        byte[] manifest = Manifest();
-        UpdateVerifier verifier = new([old.ExportSubjectPublicKeyInfoPem(), _key.ExportSubjectPublicKeyInfoPem()]);
-        Assert.NotNull(verifier.Check(manifest, Sign(manifest), new Version(0, 1, 0)));
+
+        Assert.Equal("0.2.0", (await RunAsync(keys: [old.ExportSubjectPublicKeyInfoPem(), _key.ExportSubjectPublicKeyInfoPem()])).Ready);
     }
 
     [Theory]
-    [InlineData("../x.msi")]
-    [InlineData("a\\\\x.msi")]
-    [InlineData("https://exemple.fr/x.msi")]
-    [InlineData("x.exe")]
-    public void A_strange_file_name_is_refused(string name) => Assert.Throws<InvalidDataException>(() => Check(Manifest(file: name)));
+    [InlineData("abce")]
+    [InlineData("abcdef")]
+    public async Task A_damaged_installer_is_not_kept(string received)
+    {
+        _web.Files[new Uri(Updater.ProgramSource, "Preau.exe")] = Encoding.UTF8.GetBytes(received);
+
+        UpdateStatus status = await RunAsync();
+
+        Assert.NotNull(status.Problem);
+        Assert.Null(status.Ready);
+    }
+
+    [Fact]
+    public async Task Without_internet_nothing_changes()
+    {
+        _web.Files.Clear();
+
+        Assert.StartsWith("GitHub n'a pas répondu", (await RunAsync()).Problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_a_key_nothing_is_asked()
+    {
+        Assert.NotNull((await RunAsync(keys: [])).Problem);
+        Assert.Equal(0, _web.Requests);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(9, true)]
+    public async Task Only_a_newer_software_list_is_kept(int version, bool isKept)
+    {
+        Publish(Updater.SoftwareSource, "logiciels.json", List(version));
+
+        await RunAsync();
+
+        Assert.Equal(isKept, File.Exists(_paths.Software));
+        Assert.Equal(version, SoftwareList.Load(_paths.Software).Version);
+    }
+
+    [Theory]
+    [InlineData("../x.exe")]
+    [InlineData("a\\\\x.exe")]
+    [InlineData("https://exemple.fr/x.exe")]
+    [InlineData("x.msi")]
+    public void A_strange_file_name_is_refused(string name) => Assert.Throws<InvalidDataException>(() => UpdateManifest.ReadIfNewer(Manifest(file: name), new Version(0, 1, 0)));
 
     [Fact]
     public void A_strange_version_or_size_is_refused()
     {
-        Assert.Throws<InvalidDataException>(() => Check(Manifest(version: "2")));
-        Assert.Throws<InvalidDataException>(() => Check(Manifest(size: 0)));
-        Assert.Throws<InvalidDataException>(() => Check(Manifest(size: long.MaxValue)));
+        Assert.Throws<InvalidDataException>(() => UpdateManifest.ReadIfNewer(Manifest(version: "2"), new Version(0, 1, 0)));
+        Assert.Throws<InvalidDataException>(() => UpdateManifest.ReadIfNewer(Manifest(size: 0), new Version(0, 1, 0)));
+        Assert.Throws<InvalidDataException>(() => UpdateManifest.ReadIfNewer(Manifest(size: long.MaxValue), new Version(0, 1, 0)));
     }
 
-    [Fact]
-    public void A_damaged_installer_is_detected()
+    /// <summary>Avant de publier, GitHub vérifie que Préau acceptera ce qui vient d'être signé. PREAU_PUBLICATION donne le dossier.</summary>
+    [PublicationFact]
+    public void Published_files_are_signed_with_a_known_key()
     {
-        string file = _folder.Write("a.msi", "abcd");
-        UpdateManifest update = new() { Version = "1.0.0", FileName = "a.msi", Size = 4, Sha256 = Convert.ToHexString(SHA256.HashData("abcd"u8)) };
-        Assert.True(UpdateVerifier.IsIntact(file, update));
-        _folder.Write("a.msi", "abce");
-        Assert.False(UpdateVerifier.IsIntact(file, update));
-        Assert.False(UpdateVerifier.IsIntact(file + "x", update));
+        string folder = Environment.GetEnvironmentVariable(PublicationFactAttribute.Folder)!;
+        string[] signatures = Directory.GetFiles(folder, "*.sig");
+        Assert.NotEmpty(signatures);
+        Assert.All(signatures, s => Assert.True(TrustedKeys.IsSigned(TrustedKeys.Current, File.ReadAllBytes(s[..^4]), File.ReadAllBytes(s))));
+        if (File.Exists(Path.Combine(folder, "mise-a-jour.json")))
+        {
+            UpdateManifest update = UpdateManifest.ReadIfNewer(File.ReadAllBytes(Path.Combine(folder, "mise-a-jour.json")), new Version(0, 0, 0))!;
+            Assert.True(update.Matches(Path.Combine(folder, update.FileName)));
+        }
+    }
+
+    private static byte[] List(int version) => Encoding.UTF8.GetBytes(
+        $$"""{ "version": {{version}}, "allowed": [], "blockedPaths": [], "allowedPublishers": [] }""");
+
+    private byte[] Manifest(string version = "0.2.0", string file = "Preau.exe", long size = 4) => Encoding.UTF8.GetBytes(
+        $$"""{ "version": "{{version}}", "fileName": "{{file}}", "size": {{size}}, "sha256": "{{Convert.ToHexString(SHA256.HashData(_installer))}}" }""");
+
+    private void Publish(Uri source, string name, byte[] data)
+    {
+        _web.Files[new Uri(source, name)] = data;
+        _web.Files[new Uri(source, name + ".sig")] = _key.SignData(data, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+    }
+
+    private async Task<UpdateStatus> RunAsync(string current = "0.1.0", IReadOnlyList<string>? keys = null)
+    {
+        using HttpClient http = new(_web, disposeHandler: false);
+        return await new Updater(http, _paths, keys ?? [_key.ExportSubjectPublicKeyInfoPem()], TimeProvider.System)
+            .RunAsync(Version.Parse(current), CancellationToken.None);
+    }
+
+    private sealed class FakeGitHub : HttpMessageHandler
+    {
+        public Dictionary<Uri, byte[]> Files { get; } = [];
+
+        public int Requests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            return Task.FromResult(Files.TryGetValue(request.RequestUri!, out byte[]? data)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(data) }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+    }
+}
+
+/// <summary>Un essai qui n'a de sens que pendant une publication.</summary>
+internal sealed class PublicationFactAttribute : FactAttribute
+{
+    public const string Folder = "PREAU_PUBLICATION";
+
+    public PublicationFactAttribute()
+    {
+        if (Environment.GetEnvironmentVariable(Folder) is null)
+        {
+            Skip = "Seulement pendant une publication.";
+        }
     }
 }

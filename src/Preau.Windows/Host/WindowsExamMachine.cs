@@ -120,21 +120,5 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
     }
 
     private FilterPolicy BuildPolicy(ExamMode mode) =>
-        FilterPolicy.Build(_installation.AccountSid, LoadSoftware(_paths), _catalog(), mode.Aids);
-
-    /// <summary>La liste reçue par mise à jour si elle est plus récente, sinon celle du programme.</summary>
-    internal static SoftwareList LoadSoftware(PreauPaths paths)
-    {
-        SoftwareList builtin = SoftwareList.LoadBuiltin();
-        try
-        {
-            using FileStream stream = File.OpenRead(paths.Software);
-            SoftwareList received = SoftwareList.Read(stream);
-            return received.Version > builtin.Version ? received : builtin;
-        }
-        catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException)
-        {
-            return builtin;
-        }
-    }
+        FilterPolicy.Build(_installation.AccountSid, SoftwareList.Load(_paths.Software), _catalog(), mode.Aids);
 }

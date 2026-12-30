@@ -8,6 +8,11 @@ internal sealed partial class SheetButton(string label, Func<Task> action, Butto
 {
     public string Label { get; } = label;
 
+    /// <summary>« Installer, Grammalecte » : un lecteur d'écran ne voit pas à quelle ligne appartient le bouton.</summary>
+    public string SpokenName => Subject is null ? Label : $"{Label}, {Subject}";
+
+    public string? Subject { get; init; }
+
     public IAsyncRelayCommand Command { get; } = new AsyncRelayCommand(action);
 
     public bool IsSoft => look == ButtonLook.Soft;

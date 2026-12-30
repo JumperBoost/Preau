@@ -86,7 +86,7 @@
                     <Line StartPoint="0,1" EndPoint="524,1" Stroke="#8FA6EC" StrokeThickness="2" StrokeDashArray="4,3" />
                     <DockPanel>
                       <d:Picture DockPanel.Dock="Left" Source="{Binding Picture}" Width="130" Height="38" Margin="0,0,18,0" VerticalAlignment="Center" />
-                      <Button DockPanel.Dock="Right" Classes="preau" Height="46" FontSize="18" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ActionLabel}"
+                      <Button DockPanel.Dock="Right" Classes="preau" Height="46" FontSize="18" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ActionLabel}" AutomationProperties.Name="{Binding SpokenAction}"
                               Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsMissing}" IsEnabled="{Binding !IsBusy}" />
                       <Button DockPanel.Dock="Right" Classes="preau lien" FontSize="17" Margin="14,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsCustom}"
                               Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).RemoveCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Enlever {0}'}">

@@ -32,6 +32,9 @@ internal sealed partial class KitItem(string id, string name, string description
     /// <summary>Ajoutée par l'administrateur, qui peut donc l'enlever.</summary>
     public bool IsCustom { get; } = isCustom;
 
+    /// <summary>« Installer, Grammalecte », pour les lecteurs d'écran.</summary>
+    public string SpokenAction => $"{ActionLabel}, {Name}";
+
     public bool IsMissing => Action != KitAction.None;
 
     [ObservableProperty]

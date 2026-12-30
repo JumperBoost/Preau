@@ -100,6 +100,10 @@ internal sealed class FakePc : IDesk
         return Task.CompletedTask;
     }
 
+    public bool UpdateStarted { get; private set; }
+
+    public void StartUpdate() => UpdateStarted = true;
+
     public void StartRemoval() => RemovalStarted = true;
 
     public void StartManagement()

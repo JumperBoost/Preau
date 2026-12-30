@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Preau.Core.Copies;
 using Preau.Core.Settings;
 
@@ -48,5 +49,5 @@ internal sealed class CopyCard(StoredCopy copy, PreauSettings settings, int inde
 
 internal static class Colors
 {
-    public static IBrush Of(string hex) => new SolidColorBrush(Color.Parse(hex)).ToImmutable();
+    public static IBrush Of(string hex) => new ImmutableSolidColorBrush(Color.Parse(hex));
 }

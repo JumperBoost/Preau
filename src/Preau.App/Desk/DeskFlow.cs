@@ -9,6 +9,7 @@ using Preau.Core.Checks;
 using Preau.Core.Link;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
+using Preau.Core.Updates;
 
 namespace Preau.App.Desk;
 
@@ -84,9 +85,11 @@ internal sealed partial class DeskFlow : ObservableObject
     private readonly ModesPage _modes;
     private readonly SoftwarePage _software;
     private readonly SettingsPage _settingsPage;
+    private readonly VersionPage _version;
     private readonly InternetPage _internet = new();
     private PreauSettings _settings;
     private HealthReport? _report;
+    private UpdateStatus? _update;
 
     public DeskFlow(IDesk desk, IKit kit, PreauSettings settings, TimeProvider clock, Action<Appearance> applyAppearance)
     {
@@ -98,6 +101,7 @@ internal sealed partial class DeskFlow : ObservableObject
         _kit = new KitPage(desk, kit, () => _settings, Save, () => Catalog);
         _modes = new ModesPage(() => _settings, Save, () => Catalog);
         _software = new SoftwarePage(desk, () => _settings, () => Catalog, () => _report);
+        _version = new VersionPage(desk);
         _settingsPage = new SettingsPage(desk, () => _settings, Save);
     }
 
@@ -151,6 +155,7 @@ internal sealed partial class DeskFlow : ObservableObject
 
         Reply status = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         _report = status.Report ?? _report;
+        _update = status.Update ?? _update;
         Status = Readiness.From(status, _report, _settings);
         CheckedText = _report is { } report ? Readiness.DescribeTime(report.Time, _clock.GetLocalNow()) : "";
         LoadHome();
@@ -199,6 +204,9 @@ internal sealed partial class DeskFlow : ObservableObject
     private Task OpenInternetAsync() => OpenAsync(_internet);
 
     [RelayCommand]
+    private Task OpenVersionAsync() => OpenAsync(_version);
+
+    [RelayCommand]
     private Task OpenSettingsAsync() => OpenAsync(_settingsPage);
 
     [RelayCommand]
@@ -228,10 +236,12 @@ internal sealed partial class DeskFlow : ObservableObject
         ];
         _software.Load();
         bool isSoftwareFine = _software.Problems.Count == 0;
+        (string? Sign, string Value) version = VersionPage.Summarize(_update);
         Lines =
         [
             new(isSoftwareFine ? _software.Allowed.Count.ToString(CultureInfo.InvariantCulture) : null, isSoftwareFine ? null : "attention", "Logiciels", isSoftwareFine ? "autorisés" : "à vérifier", OpenSoftwareCommand),
             new(null, "coche", "Internet", "coupé pendant le contrôle", OpenInternetCommand),
+            new(null, version.Sign, $"Préau {_desk.Version}", version.Value, OpenVersionCommand),
             new(null, null, "Réglages", "police, thème, compte", OpenSettingsCommand),
         ];
         CopyCard[] copies = [.. _desk.ListCopies().Select((c, i) => new CopyCard(c, _settings, i))];

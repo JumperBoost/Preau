@@ -43,6 +43,22 @@ public sealed record SoftwareList
         return Read(stream);
     }
 
+    /// <summary>La liste reçue par mise à jour si elle est plus récente, sinon celle du programme.</summary>
+    public static SoftwareList Load(string receivedPath)
+    {
+        SoftwareList builtin = LoadBuiltin();
+        try
+        {
+            using FileStream stream = File.OpenRead(receivedPath);
+            SoftwareList received = Read(stream);
+            return received.Version > builtin.Version ? received : builtin;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+        {
+            return builtin;
+        }
+    }
+
     public static SoftwareList Read(Stream json)
     {
         SoftwareList list = JsonSerializer.Deserialize(json, PreauJsonContext.Default.SoftwareList)

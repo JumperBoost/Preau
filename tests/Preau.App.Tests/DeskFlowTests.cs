@@ -1,8 +1,10 @@
+using Avalonia.Headless.XUnit;
 using Preau.App.Desk;
 using Preau.Core.Checks;
 using Preau.Core.Copies;
 using Preau.Core.Link;
 using Preau.Core.Settings;
+using Preau.Core.Updates;
 
 namespace Preau.App.Tests;
 
@@ -11,7 +13,7 @@ public class DeskFlowTests
     private readonly FakePc _pc = new();
     private readonly List<Appearance> _looks = [];
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Home_says_the_pc_is_ready_and_shows_the_last_copies()
     {
         DeskFlow flow = Create();
@@ -26,7 +28,7 @@ public class DeskFlowTests
         Assert.Equal(["Contrôle", "Sans correcteur", "Maths"], flow.Modes.Select(m => m.Name));
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Home_names_what_is_wrong()
     {
         _pc.Reply = _pc.Reply with { Report = FakePc.Report(new CheckItem("loupe", "Loupe", CheckState.Blocked)) };
@@ -39,7 +41,7 @@ public class DeskFlowTests
         Assert.Equal("attention", flow.Lines[0].Sign);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task A_missing_aid_does_not_prevent_an_exam()
     {
         _pc.Reply = _pc.Reply with { Report = FakePc.Report(new CheckItem("cf", "Cartable Fantastique", CheckState.Missing, "cartable-fantastique")) };
@@ -52,7 +54,7 @@ public class DeskFlowTests
         Assert.True(flow.Modes[1].IsReady);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task A_silent_service_is_said_plainly()
     {
         _pc.Reply = Reply.Failure("");
@@ -63,7 +65,7 @@ public class DeskFlowTests
         Assert.Equal("Préau ne répond pas", flow.Status.Title);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Checking_an_aid_in_a_mode_saves_it()
     {
         DeskFlow flow = Create();
@@ -76,7 +78,7 @@ public class DeskFlowTests
         Assert.NotNull(page.Warning);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task A_mode_can_be_added_renamed_and_removed()
     {
         DeskFlow flow = Create();
@@ -96,7 +98,7 @@ public class DeskFlowTests
         Assert.Equal(3, _pc.Saved.Modes.Count);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task A_copy_goes_to_the_key_later()
     {
         DeskFlow flow = Create();
@@ -113,7 +115,7 @@ public class DeskFlowTests
         Assert.True(page.Selected!.IsOnKey);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task A_copy_that_fails_stays_to_be_done()
     {
         _pc.Key = new UsbKey("E:\\");
@@ -128,7 +130,7 @@ public class DeskFlowTests
         Assert.False(page.Selected!.IsOnKey);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task An_extension_can_be_added_then_removed()
     {
         _pc.File = Path.Combine(Path.GetTempPath(), "Dictionnaire.oxt");
@@ -146,7 +148,7 @@ public class DeskFlowTests
         Assert.Empty(_pc.Saved!.CustomAids);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Settings_apply_at_once()
     {
         DeskFlow flow = Create();
@@ -163,7 +165,7 @@ public class DeskFlowTests
         Assert.True(page.IsAccountHidden);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task The_password_is_sent_to_the_service_and_forgotten()
     {
         DeskFlow flow = Create();
@@ -180,7 +182,24 @@ public class DeskFlowTests
         Assert.False(page.IsChangingPassword);
     }
 
-    [Fact]
+    [AvaloniaFact]
+    public async Task An_update_is_searched_then_installed()
+    {
+        DeskFlow flow = Create();
+        await flow.OpenVersionCommand.ExecuteAsync(null);
+        VersionPage page = (VersionPage)flow.Page!;
+        _pc.Reply = _pc.Reply with { Update = new UpdateStatus { Checked = FakeDesk.Morning, Ready = "0.2.0" } };
+
+        await page.ActCommand.ExecuteAsync(null);
+        Assert.Contains(_pc.Requests, r => r.Kind == RequestKind.Update);
+        Assert.Equal("Installer maintenant", page.ActionLabel);
+        Assert.False(_pc.UpdateStarted);
+
+        await page.ActCommand.ExecuteAsync(null);
+        Assert.True(_pc.UpdateStarted);
+    }
+
+    [AvaloniaFact]
     public async Task The_student_goes_to_the_sign_in_screen()
     {
         StudentFlow flow = new(_pc, new PreauSettings { HideAccount = true }, new FakeDesk.Clock(), _looks.Add);
@@ -194,7 +213,7 @@ public class DeskFlowTests
         Assert.True(_pc.SignInShown);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void The_student_changes_the_look_through_the_service()
     {
         StudentFlow flow = new(_pc, new PreauSettings(), new FakeDesk.Clock(), _looks.Add);

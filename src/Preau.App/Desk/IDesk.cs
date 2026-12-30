@@ -36,6 +36,9 @@ internal interface IDesk
 
     Task CopyTextAsync(string text);
 
+    /// <summary>Lance la version déjà téléchargée et ferme Gestion, qui se rouvrira ensuite.</summary>
+    void StartUpdate();
+
     void StartRemoval();
 
     /// <summary>Ouvre Gestion en demandant à Windows les droits d'un administrateur.</summary>

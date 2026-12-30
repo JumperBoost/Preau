@@ -1,6 +1,7 @@
 using Preau.Core.Checks;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
+using Preau.Core.Updates;
 
 namespace Preau.Core.Link;
 
@@ -26,6 +27,9 @@ public enum RequestKind
     SetPassword,
     ReloadSettings,
     Check,
+
+    /// <summary>Cherche une mise à jour tout de suite, et la télécharge.</summary>
+    Update,
     Undo,
 }
 
@@ -69,6 +73,8 @@ public sealed record Reply
     public string? AccountName { get; init; }
 
     public HealthReport? Report { get; init; }
+
+    public UpdateStatus? Update { get; init; }
 
     public static Reply Success { get; } = new() { Ok = true };
 

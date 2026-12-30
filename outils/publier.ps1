@@ -1,8 +1,9 @@
 # Fabrique le fichier d'installation. Demande Windows, le SDK .NET et les outils C++ de Visual Studio.
-param([ValidateSet('x64', 'arm64')] [string] $Processeur = 'x64', [string] $Sortie = 'sortie')
+param([ValidateSet('x64', 'arm64')] [string] $Processeur = 'x64', [string] $Sortie = 'sortie', [string] $Version)
 $ErrorActionPreference = 'Stop'
 $racine = Split-Path $PSScriptRoot
 $cible = @('--configuration', 'Release', '--runtime', "win-$Processeur")
+if ($Version) { $cible += "-p:Version=$Version" }
 $programme = Join-Path $Sortie "programme-$Processeur"
 $contenu = Join-Path $Sortie "contenu-$Processeur.zip"
 

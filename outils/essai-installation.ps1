@@ -1,6 +1,6 @@
 # Installe Préau par ses écrans, avec LibreOffice et les extensions, l'essaie, puis le retire.
 # À utiliser seulement sur une machine jetable.
-param([Parameter(Mandatory)] [string] $Installation)
+param([Parameter(Mandatory)] [string] $Installation, [string] $InstallationCassee)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/canal.ps1"
 . "$PSScriptRoot/ecran.ps1"
@@ -27,7 +27,7 @@ try {
 
     foreach ($aide in 'LibreOffice', 'Grammalecte', 'Syllabes en couleur') {
         if ((Textes) -contains $aide) {
-            Cliquer 'Installer' $aide
+            Cliquer "Installer, $aide"
             Mesurer $aide { Attendre 'Continuer' 420 }
             Write-Host "    $((Textes) -join ' | ')"
         }
@@ -56,6 +56,22 @@ try {
     Verifier (Test-Path "$cible\compte.png") 'l''image du compte est là'
     $raccourci = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Préau.lnk'
     Verifier ((New-Object -ComObject WScript.Shell).CreateShortcut($raccourci).TargetPath -eq "$cible\Preau.exe") 'Préau est dans le menu Démarrer'
+
+    # La même version par-dessus elle-même, comme le service le fait la nuit.
+    $avant = (Envoyer @{ kind = 'Status' }).accountName
+    $code = Start-Process $Installation '--silencieux' -PassThru
+    Mesurer 'mise à jour' { $code.WaitForExit() }
+    Verifier ($code.ExitCode -eq 0) 'la mise à jour se fait sans écran'
+    Verifier ((Envoyer @{ kind = 'Status' }).accountName -eq $avant) 'le service repart avec le même compte'
+    Verifier (-not (Test-Path "$cible.ancien") -and -not (Test-Path "$cible.nouveau")) 'rien ne traîne à côté du programme'
+
+    # Une version cassée : le service ne démarre pas, l'ancienne doit revenir.
+    if ($InstallationCassee) {
+        $code = Start-Process $InstallationCassee '--silencieux' -PassThru
+        Mesurer 'mise à jour cassée' { $code.WaitForExit() }
+        Verifier ($code.ExitCode -eq 1) 'la version cassée est refusée'
+        Verifier ((Envoyer @{ kind = 'Status' }).accountName -eq $avant) 'la version d''avant est revenue'
+    }
 
     Start-Process "$cible\Preau.exe" '--retrait'
     Attendre 'Retirer Préau de ce PC ?'

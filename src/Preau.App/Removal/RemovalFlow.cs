@@ -45,8 +45,8 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
         SheetRow row = new(CopiesName, "");
         row.Buttons =
         [
-            new SheetButton("Garder", () => ChooseAsync(true), ButtonLook.Choice),
-            new SheetButton("Supprimer", () => ChooseAsync(false), ButtonLook.Choice),
+            new SheetButton("Garder", () => ChooseAsync(true), ButtonLook.Choice) { Subject = "copies" },
+            new SheetButton("Supprimer", () => ChooseAsync(false), ButtonLook.Choice) { Subject = "copies" },
         ];
         ChooseAsync(true);
         return row;
@@ -126,7 +126,7 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
         {
             rows.Add(new SheetRow("Copies", "Documents, dossier « Copies Préau »", "coche")
             {
-                Buttons = [new SheetButton("Ouvrir", OpenCopiesAsync, ButtonLook.Outlined)],
+                Buttons = [new SheetButton("Ouvrir", OpenCopiesAsync, ButtonLook.Outlined) { Subject = "copies" }],
             });
         }
 

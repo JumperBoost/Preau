@@ -27,6 +27,7 @@ namespace Preau.Core;
 [JsonSerializable(typeof(SessionState))]
 [JsonSerializable(typeof(CopyRecord))]
 [JsonSerializable(typeof(UpdateManifest))]
+[JsonSerializable(typeof(UpdateStatus))]
 [JsonSerializable(typeof(IReadOnlyList<Aid>))]
 [JsonSerializable(typeof(List<SystemChange>))]
 [JsonSerializable(typeof(SoftwareList))]

@@ -23,7 +23,7 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
     public string Version => HealthChecker.PreauVersion;
 
-    public SoftwareList Software { get; } = WindowsExamMachine.LoadSoftware(paths);
+    public SoftwareList Software { get; } = SoftwareList.Load(paths.Software);
 
     public Task<Reply> SendAsync(Request request, TimeSpan? timeout = null) => _link.SendAsync(request, timeout);
 
@@ -89,6 +89,12 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
     public void CopyExtension(string file, string name) => File.Copy(file, Path.Combine(paths.Extensions, name), overwrite: true);
 
     public Task CopyTextAsync(string text) => window()?.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask;
+
+    public void StartUpdate()
+    {
+        Process.Start(new ProcessStartInfo(paths.UpdateInstaller))?.Dispose();
+        (window() as Window)?.Close();
+    }
 
     public void StartRemoval() => Process.Start(new ProcessStartInfo(paths.App, PreauInstaller.RemoveArgument))?.Dispose();
 

@@ -1,39 +1,67 @@
 # Préau
 
-Préau prépare un PC Windows 11 pour les contrôles en classe d'un élève qui a besoin d'aides (PAP, PPS, PAI) : l'élève garde son traitement de texte et ses aides, Internet et les logiciels non autorisés sont coupés, et sa copie est toujours gardée.
+Préau prépare un PC Windows 11 pour les contrôles en classe d'un élève qui a besoin d'aides (PAP, PPS, PAI). L'élève garde son traitement de texte et ses aides, Internet et les autres logiciels sont coupés, et sa copie est toujours gardée.
 
-> **En construction.** Seul le cœur du programme existe. Il n'y a encore rien à installer.
+> **Version d'essai.** Préau n'a pas encore servi en classe. L'essayer à la maison, avec l'élève, avant un vrai contrôle.
 
-## Ce que fera Préau
+![Choix du mode par l'élève](docs/images/eleve-1-choix.png)
 
-- **Trois modes** au départ, modifiables : Contrôle, Sans correcteur, Maths.
-- **Un bandeau** toujours visible, pour que le professeur sache quel mode est ouvert.
-- **Des copies protégées** : enregistrées chaque minute, gardées après une panne, copiables sur la clé du professeur.
-- **Un écran de gestion** pour un parent, un accompagnant ou l'étudiant lui-même.
-- **Des mises à jour automatiques et signées**, jamais pendant un contrôle.
+## Ce que fait Préau
+
+- **Un compte Windows réservé aux contrôles**, remis à neuf à chaque ouverture. Le compte habituel de l'élève ne change pas.
+- **Trois modes**, modifiables : Contrôle, Sans correcteur, Maths.
+- **Une étiquette toujours visible**, pour que le professeur sache quel mode est ouvert et depuis quand.
+- **Des copies protégées** : enregistrées chaque minute, retrouvées après une panne, copiées et relues sur la clé du professeur.
+- **Gestion**, pour un parent, un accompagnant ou l'étudiant lui-même : modes, aides, copies, réglages.
+- **Des mises à jour signées**, jamais pendant un contrôle.
+
+![Gestion](docs/images/gestion-0-accueil.png)
+
+## Installer
+
+Il faut Windows 11 25H2 ou plus récent, et un compte administrateur.
+
+1. Télécharger `Preau-Installation-x64.exe` dans la [dernière version](https://github.com/JumperBoost/Preau/releases/latest).
+2. L'ouvrir. Windows peut afficher « Windows a protégé votre ordinateur », car Préau ne paie pas de certificat : choisir « Informations complémentaires », puis « Exécuter quand même ».
+3. Suivre les quatre étapes. Préau propose d'installer LibreOffice et les aides, puis essaie chaque mode.
+
+Si le contrôle intelligent des applications de Windows est activé, il refuse Préau. L'installation le signale et montre où le régler.
+
+## Retirer
+
+Paramètres, Applications, Applications installées, Préau, Désinstaller. Préau remet Windows comme avant et propose de garder les copies. LibreOffice reste installé.
+
+## Ce que Préau ne fait pas
+
+- Il ne surveille personne : ni capture, ni enregistrement de l'écran, ni envoi de données. Il ne se connecte à Internet que pour chercher ses mises à jour et télécharger les aides demandées.
+- Il ne remplace pas l'accord de l'établissement. Pour le brevet et le bac, seule la décision d'aménagement compte.
+- Il n'empêche pas de tricher avec un autre appareil.
 
 ## Pour les développeurs
 
-Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
+Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0). Les essais qui changent Windows tournent sur GitHub : ne jamais les lancer sur son propre PC.
 
 ```sh
-dotnet test
-```
-
-Un essai ouvre un vrai LibreOffice. Il est ignoré, sauf si `PREAU_SOFFICE` donne le chemin de `soffice` :
-
-```sh
-PREAU_SOFFICE=/usr/bin/soffice dotnet test
+dotnet test tests/Preau.Core.Tests
+dotnet test tests/Preau.App.Tests
 ```
 
 | Dossier | Contenu |
 |---|---|
-| `src/Preau.Core` | Réglages, modes, copies, LibreOffice, vérification des mises à jour. Sans dépendance à Windows. |
+| `src/Preau.Core` | Réglages, modes, copies, LibreOffice, mises à jour. Sans dépendance à Windows. |
 | `src/Preau.Core/Aids/catalog.json` | Les aides connues. En ajouter une ne demande pas de code. |
-| `tests/Preau.Core.Tests` | Tests du cœur. |
+| `src/Preau.Core/Locking/software.json` | Les logiciels permis et bloqués dans tous les modes. |
+| `src/Preau.Windows` | Compte, blocages, Internet, service. |
+| `src/Preau.App` | Tous les écrans. |
+| `src/Preau.Setup` | Le fichier d'installation. |
+| `outils` | Fabriquer, signer et essayer une version. |
 
-Les extensions LibreOffice comme Grammalecte, LireCouleur ou le Cartable Fantastique ont chacune leur licence. Préau ne les distribue pas : l'administrateur fournit les fichiers `.oxt`.
+Pour préparer une version, pousser une étiquette `v0.1.0`. GitHub crée un brouillon signé, qu'une personne relit et publie.
 
-## Licence
+## Licences
 
-[GPL-3.0](LICENSE)
+Préau est un logiciel libre, sous licence [GPL-3.0](LICENSE).
+
+- Police [Luciole](https://luciole-vision.com), © Laurent Bourcellier et Jonathan Perez, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr).
+- Police [OpenDyslexic](https://opendyslexic.org), licence SIL OFL.
+- LibreOffice, Grammalecte, LireCouleur et le Cartable Fantastique ont chacun leur licence. Préau ne les contient pas : il les télécharge chez leurs auteurs, ou l'administrateur fournit le fichier.
