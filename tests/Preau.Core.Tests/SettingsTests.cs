@@ -26,6 +26,17 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void A_mode_tells_the_truth_about_the_calculator()
+    {
+        ExamMode maths = PreauSettings.DefaultModes.Single(m => m.Id == "maths");
+        ExamMode allowed = maths with { Aids = [.. maths.Aids, AidIds.Calculator] };
+
+        Assert.EndsWith("sans calculatrice", maths.Describe(), StringComparison.Ordinal);
+        Assert.EndsWith("avec calculatrice", allowed.Describe(), StringComparison.Ordinal);
+        Assert.Equal(maths.Describe(), (allowed with { Description = allowed.Describe(), Aids = maths.Aids }).Describe());
+    }
+
+    [Fact]
     public void Cartable_without_spell_checker_is_reported()
     {
         ExamMode mode = new() { Id = "x", Name = "X", Aids = [AidIds.CartableFantastique, AidIds.LireCouleur] };

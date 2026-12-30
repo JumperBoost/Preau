@@ -30,7 +30,7 @@ internal sealed partial class ModeChoice(ExamMode mode, int index) : ObservableO
 
     public string Name => Mode.Name;
 
-    public string Description => Mode.Description;
+    public string Description => Mode.Describe();
 
     public IBrush Color { get; } = new SolidColorBrush(Avalonia.Media.Color.Parse(mode.Color)).ToImmutable();
 
@@ -62,6 +62,8 @@ internal sealed partial class PreparationStep(string text) : ObservableObject
 /// <summary>Le déroulé d'un contrôle, vu par l'élève.</summary>
 internal sealed partial class ExamFlow : ObservableObject
 {
+    private const int RoomyModes = 3;
+
     private static readonly TimeSpan SaveInterval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan SaveAlert = TimeSpan.FromMinutes(3);
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
@@ -92,6 +94,11 @@ internal sealed partial class ExamFlow : ObservableObject
     }
 
     public ObservableCollection<ModeChoice> Modes { get; }
+
+    /// <summary>Quatre modes tiennent sur la feuille. Au-delà, une ligne coupée montre que la liste continue.</summary>
+    public double ModeHeight => Modes.Count > RoomyModes ? 84 : 112;
+
+    public double ModesHeight => ModeHeight * (Modes.Count > RoomyModes + 1 ? RoomyModes + 1.5 : Modes.Count);
 
     public ObservableCollection<PreparationStep> Steps { get; } =
         [new("Internet est coupé"), new("Les aides sont prêtes"), new("La feuille s'ouvre")];

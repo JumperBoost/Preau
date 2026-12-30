@@ -1,6 +1,26 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.HomeView" x:DataType="k:DeskFlow" ClipToBounds="False">
+  <UserControl.Styles>
+    <Style Selector="Border.signe">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.signe.haut">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="StackPanel.nom">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="12,0,46,0" />
+      <Setter Property="TextElement.FontSize" Value="18" />
+    </Style>
+    <Style Selector="StackPanel.nom.haut">
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="10,0,6,10" />
+      <Setter Property="TextElement.FontSize" Value="21" />
+    </Style>
+  </UserControl.Styles>
   <Panel ClipToBounds="False">
     <DockPanel Margin="56,24,56,0" VerticalAlignment="Top" TextElement.Foreground="White">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Top" Margin="24,2,0,0">
@@ -36,15 +56,15 @@
           <ItemsControl ItemsSource="{Binding Modes}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <UniformGrid Rows="1" ColumnSpacing="12" />
+                <UniformGrid Columns="{Binding $parent[UserControl].((k:DeskFlow)DataContext).ModeColumns}" ColumnSpacing="12" RowSpacing="12" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="k:ModeTile">
-                <Border Background="{Binding Color}" Height="190" ClipToBounds="True">
+                <Border Background="{Binding Color}" Height="{Binding Size}" ClipToBounds="True">
                   <Panel TextElement.Foreground="White">
-                    <d:Picture Source="{Binding Picture}" Width="142" Height="110" HorizontalAlignment="Right" VerticalAlignment="Top" />
-                    <Border Width="34" Height="34" Margin="8" Background="White" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <d:Picture Source="{Binding Picture}" Width="142" Height="110" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsTall}" />
+                    <Border Classes="signe" Classes.haut="{Binding IsTall}" Width="34" Height="34" Margin="8" Background="White">
                       <Panel>
                         <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsReady}">
                           <d:Picture Source="coche" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -52,9 +72,9 @@
                         <d:Picture Source="attention-encre" Width="24" Height="24" IsVisible="{Binding !IsReady}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                       </Panel>
                     </Border>
-                    <StackPanel VerticalAlignment="Bottom" Margin="10,0,6,10">
-                      <TextBlock Classes="fort" Text="{Binding Name}" FontSize="21" />
-                      <TextBlock Text="{Binding Aids}" FontSize="17" />
+                    <StackPanel Classes="nom" Classes.haut="{Binding IsTall}">
+                      <TextBlock Classes="fort" Text="{Binding Name}" />
+                      <TextBlock Text="{Binding Aids}" FontSize="17" IsVisible="{Binding HasAids}" />
                     </StackPanel>
                   </Panel>
                 </Border>

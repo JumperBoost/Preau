@@ -18,6 +18,18 @@ public sealed record ExamMode
 
     public bool Allows(string aidId) => Aids.Contains(aidId, StringComparer.Ordinal);
 
+    /// <summary>
+    /// La description montrée à l'élève et au professeur. Si elle parle de la calculatrice, elle dit toujours vrai,
+    /// même après un changement d'aides.
+    /// </summary>
+    public string Describe()
+    {
+        const string with = "avec calculatrice";
+        const string without = "sans calculatrice";
+        return Allows(AidIds.Calculator) ? Description.Replace(without, with, StringComparison.OrdinalIgnoreCase)
+            : Description.Replace(with, without, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Aides capables de corriger l'orthographe alors que le correcteur de ce mode est coupé.</summary>
     public IReadOnlyList<Aid> FindSpellingLeaks(AidCatalog catalog)
     {

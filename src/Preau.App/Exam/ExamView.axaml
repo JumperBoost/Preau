@@ -22,11 +22,12 @@
                 <TextBlock Classes="titre" Text="Quel contrôle aujourd'hui ?" Margin="0,18,0,2" TextWrapping="NoWrap" />
                 <TextBlock Text="Choisir un mode. En cas de doute, demander au professeur." Margin="0,0,0,22" />
               </StackPanel>
-              <ScrollViewer MaxHeight="342" HorizontalScrollBarVisibility="Disabled" ClipToBounds="False">
+              <ScrollViewer Height="{Binding ModesHeight}" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
                 <ItemsControl ItemsSource="{Binding Modes}" x:Name="ModeList">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="e:ModeChoice">
                       <Button Classes="mode" Classes.choisi="{Binding IsSelected}"
+                              Height="{Binding $parent[UserControl].((e:ExamFlow)DataContext).ModeHeight}"
                               Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).SelectCommand}" CommandParameter="{Binding}"
                               AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Description}">
                         <Panel>
@@ -176,7 +177,6 @@
       <Setter Property="TextElement.Foreground" Value="{DynamicResource SurFluo}" />
     </Style>
     <Style Selector="Button.mode">
-      <Setter Property="Height" Value="112" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="Foreground" Value="{DynamicResource Encre}" />

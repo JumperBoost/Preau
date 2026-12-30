@@ -14,7 +14,17 @@ using Preau.Core.Updates;
 namespace Preau.App.Desk;
 
 /// <summary>Un mode sur l'accueil.</summary>
-internal sealed record ModeTile(string Name, string Aids, IBrush Color, string Picture, bool IsReady);
+/// <param name="Size">Hauteur de la tuile.</param>
+internal sealed record ModeTile(string Name, string Aids, IBrush Color, string Picture, bool IsReady, double Size)
+{
+    private const double Tall = 110;
+    private const double Short = 80;
+
+    /// <summary>Le dessin et le signe au-dessus du nom, ou seulement le signe à droite.</summary>
+    public bool IsTall => Size > Tall;
+
+    public bool HasAids => Size > Short;
+}
 
 /// <summary>Une ligne de l'accueil, qui ouvre une page.</summary>
 internal sealed record HomeLine(string? Number, string? Sign, string Name, string Value, IRelayCommand Command);
@@ -74,6 +84,9 @@ internal sealed partial class DeskFlow : ObservableObject
 {
     private const int RecentCopies = 3;
     private const int ModePictures = 3;
+    private const int MostInOneRow = 3;
+    private const double ModesHeight = 190;
+    private const double ModesSpacing = 12;
 
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(10);
 
@@ -124,6 +137,10 @@ internal sealed partial class DeskFlow : ObservableObject
 
     [ObservableProperty]
     public partial IReadOnlyList<ModeTile> Modes { get; private set; } = [];
+
+    /// <summary>Au-delà de trois, les modes passent sur plusieurs lignes : leur nom reste entier.</summary>
+    [ObservableProperty]
+    public partial int ModeColumns { get; private set; } = 3;
 
     [ObservableProperty]
     public partial IReadOnlyList<HomeLine> Lines { get; private set; } = [];
@@ -225,6 +242,10 @@ internal sealed partial class DeskFlow : ObservableObject
     private void LoadHome()
     {
         HashSet<string> missing = [.. (_report?.Items ?? []).Where(i => i.State != CheckState.Ok && i.AidId is not null).Select(i => i.AidId!)];
+        int count = _settings.Modes.Count;
+        ModeColumns = count > MostInOneRow ? 2 : count;
+        int rows = (count + ModeColumns - 1) / ModeColumns;
+        double size = (ModesHeight - (ModesSpacing * (rows - 1))) / rows;
         Modes =
         [
             .. _settings.Modes.Select((m, i) => new ModeTile(
@@ -232,7 +253,8 @@ internal sealed partial class DeskFlow : ObservableObject
                 m.Aids.Count switch { 0 => "aucune aide", 1 => "1 aide", int n => $"{n} aides" },
                 Colors.Of(m.Color),
                 $"mode-{(i % ModePictures) + 1}",
-                !m.Aids.Any(missing.Contains))),
+                !m.Aids.Any(missing.Contains),
+                size)),
         ];
         _software.Load();
         bool isSoftwareFine = _software.Problems.Count == 0;

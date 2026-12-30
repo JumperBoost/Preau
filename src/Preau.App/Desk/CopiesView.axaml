@@ -44,12 +44,12 @@
       <k:CopySheet DataContext="{Binding Selected}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,90,0,0">
         <k:CopySheet.RenderTransform>
           <TransformGroup>
-            <ScaleTransform ScaleX="1.72" ScaleY="1.72" />
+            <ScaleTransform ScaleX="1.5" ScaleY="1.5" />
             <RotateTransform Angle="4" />
           </TransformGroup>
         </k:CopySheet.RenderTransform>
       </k:CopySheet>
-      <StackPanel Margin="0,416,0,0" Spacing="12">
+      <StackPanel Margin="0,372,0,0" Spacing="12">
         <WrapPanel>
           <TextBlock Classes="fort" Text="{Binding Selected.LongDate}" FontSize="20" />
           <TextBlock Text="{Binding Selected.Time, StringFormat=', {0}'}" FontSize="20" />

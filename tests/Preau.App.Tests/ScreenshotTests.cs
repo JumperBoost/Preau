@@ -49,6 +49,35 @@ public class ScreenshotTests
         Save(window, "eleve-3-fin-verifiee");
     }
 
+    [AvaloniaTheory]
+    [InlineData(4)]
+    [InlineData(6)]
+    public async Task Many_modes(int count)
+    {
+        string[] names = ["Anglais", "Histoire-géographie", "Sciences"];
+        PreauSettings settings = new()
+        {
+            Modes =
+            [
+                .. PreauSettings.DefaultModes,
+                .. names.Take(count - 3).Select((n, i) => new ExamMode { Id = $"m{i}", Name = n, Description = "Un mode ajouté", Color = "#7A3E9D" }),
+            ],
+        };
+        ExamFlow exam = new(new FakeDesk(), settings, new FakeDesk.Clock());
+        Window window = Show(new ExamView { DataContext = exam });
+        await exam.StartAsync();
+        Save(window, $"eleve-1-choix-{count}-modes");
+
+        DeskFlow desk = new(new FakePc(), new SetupFlowTests.FakeKit(), settings, new FakeDesk.Clock(), _ => { });
+        window = Show(new DeskView { DataContext = desk });
+        await desk.RefreshAsync();
+        Save(window, $"gestion-0-accueil-{count}-modes");
+        await desk.OpenCopiesCommand.ExecuteAsync(null);
+        CopiesPage copies = (CopiesPage)desk.Page!;
+        await copies.DeliverCommand.ExecuteAsync(null);
+        Save(window, $"gestion-1-copies-note-{count}");
+    }
+
     [AvaloniaFact]
     public async Task Messages_and_label()
     {
