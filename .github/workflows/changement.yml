@@ -1,0 +1,10 @@
+name: Changement de mode
+on: push
+jobs:
+  essai:
+    runs-on: windows-11-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./outils/changement.ps1
+        shell: pwsh
