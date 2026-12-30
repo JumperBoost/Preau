@@ -9,6 +9,7 @@ Préau prépare un PC Windows 11 pour les contrôles en classe d'un élève qui 
 ## Ce que fait Préau
 
 - **Un compte Windows réservé aux contrôles**, remis à neuf à chaque ouverture. Le compte habituel de l'élève ne change pas.
+- **Internet coupé jusqu'à la fin**, même en passant sur le compte habituel de l'élève. Seul un compte administrateur le retrouve.
 - **Trois modes**, modifiables : Contrôle, Sans correcteur, Maths.
 - **Une étiquette toujours visible**, pour que le professeur sache quel mode est ouvert et depuis quand.
 - **Des copies protégées** : enregistrées chaque minute, retrouvées après une panne, copiées et relues sur la clé du professeur.
