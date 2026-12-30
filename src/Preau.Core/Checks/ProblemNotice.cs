@@ -1,8 +1,11 @@
 namespace Preau.Core.Checks;
 
-/// <summary>Ce que Préau dit de lui-même quand sa vérification trouve un problème, hors des contrôles.</summary>
+/// <summary>Ce que Préau dit de lui-même dans une session habituelle : un problème trouvé, ou un contrôle resté ouvert.</summary>
 public sealed record ProblemNotice(string Title, string Text)
 {
+    public static ProblemNotice ExamOpen { get; } =
+        new("Un contrôle est ouvert", "Internet reviendra quand la session Examen sera fermée.");
+
     /// <summary>Une aide jamais installée n'est pas une panne : Gestion la montre déjà.</summary>
     public static ProblemNotice? From(HealthReport report)
     {

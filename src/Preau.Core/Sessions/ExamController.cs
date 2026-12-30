@@ -7,8 +7,9 @@ namespace Preau.Core.Sessions;
 /// <summary>La session Windows du compte de contrôle.</summary>
 /// <param name="Id">Numéro donné par Windows.</param>
 /// <param name="Key">Reste le même tant que la session est ouverte, et ne resert jamais.</param>
-/// <param name="IsInFront">Faux si quelqu'un d'autre est devant l'écran.</param>
-public sealed record ExamSession(uint Id, string Key, bool IsInFront);
+/// <param name="IsInFront">Faux si l'écran montre un autre compte, ou l'écran de connexion.</param>
+/// <param name="IsAdministratorInFront">Vrai si l'écran montre un compte administrateur.</param>
+public sealed record ExamSession(uint Id, string Key, bool IsInFront, bool IsAdministratorInFront = false);
 
 /// <summary>Ce que le contrôleur demande à Windows.</summary>
 public interface IExamMachine
@@ -163,7 +164,7 @@ public sealed class ExamController(
             }
 
             _session = session;
-            if (!session.IsInFront)
+            if (!session.IsInFront && (_phase != ExamPhase.Working || session.IsAdministratorInFront))
             {
                 // Quelqu'un d'autre utilise le PC : il garde Internet, la session de contrôle reste bloquée par son compte.
                 machine.RestoreNetwork();
@@ -171,7 +172,13 @@ public sealed class ExamController(
                 return;
             }
 
+            // Pendant un contrôle, passer sur son compte habituel ne rend pas Internet à l'élève.
             _internetCut = machine.CutNetwork();
+            if (!session.IsInFront)
+            {
+                return;
+            }
+
             if (_phase != ExamPhase.Closing)
             {
                 Try("Ouverture des écrans", () => machine.ShowApp(session));
@@ -362,7 +369,12 @@ public sealed class ExamController(
         {
             WorkFolder work = machine.OpenWorkFolder();
             DateTimeOffset? written = work.ListEditedSince(_state!.Start).Max(f => (DateTimeOffset?)f.Modified);
-            vault.Save(_state.CopyFolder, work);
+            if (vault.Save(_state.CopyFolder, work) > 0 && vault.ReadRecord(_state.CopyFolder) is { DeliveredToKey: true } record)
+            {
+                // La clé porte maintenant une version plus ancienne.
+                vault.WriteRecord(_state.CopyFolder, record with { DeliveredToKey = false });
+            }
+
             _keptAt = Now;
             _lastSave = written;
             _state = _state with { LastActivity = Now, LastSave = written };

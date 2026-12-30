@@ -52,6 +52,7 @@ public sealed class PreauHost : IDisposable
     private ExamController? _controller;
     private AccountVisibility? _visibility;
     private volatile ProblemNotice? _notice;
+    private uint? _explainedTo;
     private volatile PreauSettings _settings = new();
 
     public PreauHost(PreauPaths paths)
@@ -114,6 +115,7 @@ public sealed class PreauHost : IDisposable
                 _controller?.Tick();
                 _visibility?.Apply(_settings.HideAccount, isOpen: !IsIdle);
                 ShowNotice();
+                ExplainInternet();
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
@@ -321,6 +323,20 @@ public sealed class PreauHost : IDisposable
         }
 
         _notice = null;
+    }
+
+    /// <summary>Pendant un contrôle, Internet reste coupé dans le compte habituel de l'élève : l'écran dit pourquoi, une fois.</summary>
+    private void ExplainInternet()
+    {
+        UserSession? other = _controller?.Status is { Phase: ExamPhase.Working, InternetCut: true }
+            ? WindowsSessions.List().FirstOrDefault(s => s.IsInFront && s.Sid != _installation?.AccountSid)
+            : null;
+        if (other is not null && other.Id != _explainedTo)
+        {
+            WindowsSessions.Launch(other.Id, _paths.App, NoticeArgument);
+        }
+
+        _explainedTo = other?.Id;
     }
 
     private bool IsIdle => _controller?.Status.Phase == ExamPhase.Idle;

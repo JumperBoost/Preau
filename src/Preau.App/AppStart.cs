@@ -14,6 +14,7 @@ using Preau.Core;
 using Preau.Core.Aids;
 using Preau.Core.Checks;
 using Preau.Core.Link;
+using Preau.Core.Sessions;
 using Preau.Core.Settings;
 using Preau.Core.Storage;
 using Preau.Windows.Host;
@@ -82,7 +83,9 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
     {
         WindowsDesk desk = CreateDesk();
         Reply status = await desk.SendAsync(new Request { Kind = RequestKind.Status });
-        if (status.Report is { } report && ProblemNotice.From(report) is { } notice)
+        ProblemNotice? found = status.Exam is { Phase: ExamPhase.Working } ? ProblemNotice.ExamOpen
+            : status.Report is { } report ? ProblemNotice.From(report) : null;
+        if (found is { } notice)
         {
             Show(PreauWindow.CreateNotice(notice, desk.StartManagement));
         }

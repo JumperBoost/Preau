@@ -195,6 +195,37 @@ public sealed class ExamControllerTests : IDisposable
     }
 
     [Fact]
+    public void During_an_exam_only_an_administrator_gets_internet_back()
+    {
+        OpenSession("a");
+        _controller.Start("controle", StartKind.New);
+        _machine.Session = _machine.Session! with { IsInFront = false };
+        _controller.Tick();
+        Assert.False(_machine.HasInternet);
+
+        _machine.Session = _machine.Session with { IsAdministratorInFront = true };
+        _controller.Tick();
+        Assert.True(_machine.HasInternet);
+    }
+
+    [Fact]
+    public void A_copy_changed_after_the_key_is_no_longer_on_the_key()
+    {
+        OpenSession("a");
+        _controller.Start("controle", StartKind.New);
+        Write("première version");
+        Assert.True(_controller.SaveNow());
+        _controller.MarkDelivered();
+        Assert.True(_controller.SaveNow());
+        Assert.True(Assert.Single(_vault.List()).Record.DeliveredToKey);
+
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        Write("suite");
+        Assert.True(_controller.SaveNow());
+        Assert.False(Assert.Single(_vault.List()).Record.DeliveredToKey);
+    }
+
+    [Fact]
     public void Closing_is_refused_while_the_copy_cannot_be_kept()
     {
         OpenSession("a");

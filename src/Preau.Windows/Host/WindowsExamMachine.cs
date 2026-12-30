@@ -40,9 +40,14 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
         _traffic = new UserTrafficBlock(installation.AccountSid);
     }
 
-    public ExamSession? FindSession() => WindowsSessions.Find(_installation.AccountSid) is { } session
-        ? new ExamSession(session.Id, $"{session.Id}-{session.LogonTime}", session.IsInFront)
-        : null;
+    public ExamSession? FindSession()
+    {
+        IReadOnlyList<UserSession> sessions = WindowsSessions.List();
+        return sessions.FirstOrDefault(s => s.Sid == _installation.AccountSid) is { } session
+            ? new ExamSession(
+                session.Id, $"{session.Id}-{session.LogonTime}", session.IsInFront, sessions.Any(s => s.IsInFront && s.IsAdministrator))
+            : null;
+    }
 
     public bool CutNetwork()
     {

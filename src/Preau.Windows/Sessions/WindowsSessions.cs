@@ -1,11 +1,12 @@
 using System.Runtime.InteropServices;
+using System.Security.Claims;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 
 namespace Preau.Windows.Sessions;
 
 /// <param name="LogonTime">Avec le numéro, désigne une ouverture de session et une seule.</param>
-public sealed record UserSession(uint Id, string Sid, bool IsInFront, long LogonTime);
+public sealed record UserSession(uint Id, string Sid, bool IsInFront, long LogonTime, bool IsAdministrator);
 
 /// <summary>Les sessions Windows ouvertes. Demande les droits du service (LocalSystem).</summary>
 public static unsafe partial class WindowsSessions
@@ -26,7 +27,8 @@ public static unsafe partial class WindowsSessions
                 {
                     using SafeAccessTokenHandle token = new(raw);
                     using WindowsIdentity identity = new(token.DangerousGetHandle());
-                    sessions.Add(new UserSession(infos[i].Id, identity.User!.Value, infos[i].State == Active, ReadLogonTime(infos[i].Id)));
+                    sessions.Add(new UserSession(
+                        infos[i].Id, identity.User!.Value, infos[i].State == Active, ReadLogonTime(infos[i].Id), IsAdministrator(identity)));
                 }
             }
 
@@ -70,6 +72,10 @@ public static unsafe partial class WindowsSessions
         using SafeAccessTokenHandle token = new(raw);
         return UserProcess.Start(token, program, arguments, UserProcess.Desktop.Visible).Id;
     }
+
+    /// <summary>Vrai aussi quand Windows n'a pas encore donné ces droits aux programmes de la session.</summary>
+    private static bool IsAdministrator(WindowsIdentity identity) => identity.Claims.Any(c =>
+        c.Type is ClaimTypes.GroupSid or ClaimTypes.DenyOnlySid && c.Value == "S-1-5-32-544");
 
     private static long ReadLogonTime(uint session)
     {
