@@ -42,6 +42,29 @@ public static class ProfileSettings
     }
 
     /// <summary>
+    /// Retire des boutons d'extensions. À écrire après l'installation des extensions : avant, LibreOffice
+    /// ne connaît pas ces boutons et efface le réglage.
+    /// </summary>
+    public static string HideButtons(string settings, IReadOnlyList<string> buttons)
+    {
+        XDocument document = XDocument.Parse(settings);
+        foreach (string button in buttons)
+        {
+            // Un bouton ne s'affiche que dans son type de document : celui-ci n'existe pas.
+            document.Root!.Add(new XElement(
+                "item",
+                new XAttribute(OorNamespace + "path", button),
+                new XElement(
+                    "prop",
+                    new XAttribute(OorNamespace + "name", "Context"),
+                    new XAttribute(OorNamespace + "op", "fuse"),
+                    new XElement("value", "aucun"))));
+        }
+
+        return """<?xml version="1.0" encoding="UTF-8"?>""" + "\n" + document.Root + "\n";
+    }
+
+    /// <summary>
     /// Langues dont le correcteur est actif, d'après le fichier que LibreOffice a réécrit en se fermant.
     /// En mode sans correcteur, la liste doit être vide.
     /// </summary>

@@ -32,6 +32,12 @@ public sealed record Aid
     /// <summary>Début du nom des fichiers .oxt reconnus.</summary>
     public IReadOnlyList<string> ExtensionNames { get; set; } = [];
 
+    /// <summary>
+    /// Début des commandes de l'extension qui ouvrent une calculatrice. Leurs boutons disparaissent
+    /// dans un mode sans calculatrice.
+    /// </summary>
+    public IReadOnlyList<string> CalculatorCommands { get; set; } = [];
+
     /// <summary>D'où Préau peut télécharger l'extension. Absent : l'administrateur fournit le fichier.</summary>
     public AidDownload? Download { get; init; }
 

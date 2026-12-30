@@ -36,11 +36,15 @@ public sealed class ProfileBuilder(OfficeInstallation office, string profilesFol
     /// <returns>Vrai si le profil a été refait.</returns>
     public bool Build(ExamMode mode, AidCatalog catalog)
     {
-        string[] extensions =
+        (Aid Aid, string File)[] found =
         [
             .. mode.Aids.Select(catalog.Find).OfType<Aid>().Where(a => a.Kind == AidKind.LibreOfficeExtension)
-                .Select(a => FindExtension(extensionsFolder, a)).OfType<string>(),
+                .Select(a => (a, FindExtension(extensionsFolder, a)!)).Where(e => e.Item2 is not null),
         ];
+        string[] extensions = [.. found.Select(e => e.File)];
+        string[] hidden = mode.Allows(AidIds.Calculator)
+            ? []
+            : [.. found.SelectMany(e => ExtensionButtons.Find(e.File, e.Aid.CalculatorCommands))];
         bool spelling = mode.Allows(AidIds.SpellChecker);
         string settings = ProfileSettings.Build(new ProfileOptions
         {
@@ -49,7 +53,7 @@ public sealed class ProfileBuilder(OfficeInstallation office, string profilesFol
             WorkFolder = workFolder,
         });
         string target = FolderOf(mode);
-        string stamp = ComputeStamp(settings, extensions);
+        string stamp = ComputeStamp(settings + string.Join('\n', hidden), extensions);
         string stampFile = Path.Combine(target, StampName);
         if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp)
         {
@@ -60,7 +64,8 @@ public sealed class ProfileBuilder(OfficeInstallation office, string profilesFol
         string building = target + ".nouveau";
         DeleteFolder(building);
         Directory.CreateDirectory(Path.Combine(building, "user"));
-        File.WriteAllText(Path.Combine(building, "user", ProfileSettings.FileName), settings);
+        string settingsFile = Path.Combine(building, "user", ProfileSettings.FileName);
+        File.WriteAllText(settingsFile, settings);
         string own = Path.Combine(building, PreauExtension.FileName);
         using (FileStream stream = File.Create(own))
         {
@@ -70,6 +75,11 @@ public sealed class ProfileBuilder(OfficeInstallation office, string profilesFol
         foreach (string extension in extensions.Prepend(own))
         {
             Install(building, extension);
+        }
+
+        if (hidden.Length > 0)
+        {
+            File.WriteAllText(settingsFile, ProfileSettings.HideButtons(File.ReadAllText(settingsFile), hidden));
         }
 
         File.Delete(own);

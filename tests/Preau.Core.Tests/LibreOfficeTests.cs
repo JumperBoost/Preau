@@ -103,6 +103,34 @@ public sealed class LibreOfficeTests
         Assert.Equal(["b.odt : disque plein"], report.Failures);
     }
 
+    [Fact]
+    public void The_calculator_of_an_extension_loses_its_button()
+    {
+        using TemporaryFolder folder = new();
+        string extension = Path.Combine(folder.Path, "essai.oxt");
+        using (ZipArchive archive = ZipFile.Open(extension, ZipArchiveMode.Create))
+        {
+            using StreamWriter writer = new(archive.CreateEntry("Addons-college.xcu").Open());
+            writer.Write("""
+                <oor:component-data xmlns:oor="http://openoffice.org/2001/registry" oor:name="Addons" oor:package="org.openoffice.Office">
+                  <node oor:name="AddonUI"><node oor:name="OfficeToolBar"><node oor:name="Essai.Maths" oor:op="replace">
+                    <node oor:name="b1" oor:op="replace"><prop oor:name="URL"><value>macro:///Essai.Fractions.Ouvrir</value></prop></node>
+                    <node oor:name="b2" oor:op="replace"><prop oor:name="URL"><value>macro:///Essai.Calculatrice.Ouvrir</value></prop></node>
+                  </node></node></node>
+                </oor:component-data>
+                """);
+        }
+
+        string button = Assert.Single(ExtensionButtons.Find(extension, ["macro:///Essai.Calculatrice."]));
+        Assert.Equal("/org.openoffice.Office.Addons/AddonUI/OfficeToolBar/Essai.Maths/b2", button);
+        Assert.Empty(ExtensionButtons.Find(extension, []));
+
+        string settings = ProfileSettings.HideButtons(ProfileSettings.Build(new ProfileOptions { SpellChecker = true, WorkFolder = "/travail" }), [button]);
+        XElement item = XDocument.Parse(settings).Root!.Elements("item").Last();
+        Assert.Equal(button, (string)item.Attribute(Oor + "path")!);
+        Assert.Equal("Context", (string)item.Element("prop")!.Attribute(Oor + "name")!);
+    }
+
     [Theory]
     [InlineData("26.8.4", "25.8.7 26.2.7 26.8.3 26.8.4")]
     [InlineData("26.8.6", "26.8.6 27.2.0 27.2.1")]

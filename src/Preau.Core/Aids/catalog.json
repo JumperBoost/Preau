@@ -52,6 +52,7 @@
     "description": "Fractions, opérations posées, tableaux",
     "kind": "LibreOfficeExtension",
     "extensionNames": ["lbo_cartablefantastique", "cartablefantastique"],
+    "calculatorCommands": ["macro:///CartableFantastique.Calculatrice."],
     "canCorrectSpelling": true
   },
   {
