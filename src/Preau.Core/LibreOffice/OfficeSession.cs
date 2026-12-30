@@ -28,6 +28,7 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
     {
         CloseAll();
         ClearOutput();
+        ClearLocks();
         if (Directory.Exists(profile))
         {
             Directory.Delete(profile, recursive: true);
@@ -136,6 +137,29 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
         }
 
         Directory.CreateDirectory(output);
+    }
+
+    /// <summary>
+    /// Après une coupure de courant, le verrou de LibreOffice reste à côté de la feuille : elle s'ouvrirait en lecture seule.
+    /// </summary>
+    private void ClearLocks()
+    {
+        if (!Directory.Exists(desktop))
+        {
+            return;
+        }
+
+        foreach (string file in Directory.EnumerateFiles(desktop, ".~lock.*#", SearchOption.AllDirectories))
+        {
+            try
+            {
+                File.Delete(file);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Au pire, LibreOffice propose d'ouvrir une copie. Le contrôle peut se faire.
+            }
+        }
     }
 
     private static bool IsRunning() => Running().Length > 0;

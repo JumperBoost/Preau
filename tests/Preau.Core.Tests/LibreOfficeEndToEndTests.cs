@@ -55,7 +55,9 @@ public sealed class LibreOfficeEndToEndTests(ITestOutputHelper log) : IDisposabl
         Assert.False(builder.Build(mode, AidCatalog.LoadBuiltin()));
 
         OfficeSession session = new(office, Path.Combine(_folder.Path, "compte", "LibreOffice", "4"), desktop, Path.Combine(_folder.Path, "sortie à lire"));
+        string leftOver = _folder.Write("Bureau/.~lock.Ma dictée.fodt#", ",UN-AUTRE-PC/Examen,PC,05.01.2027 10:42,file:///C:/Users/Examen/LibreOffice/4;");
         Measure("modèle copié", () => session.UseProfile(builder.FolderOf(mode)));
+        Assert.False(File.Exists(leftOver)); // Après une coupure de courant, la feuille s'ouvrirait en lecture seule.
         DateTimeOffset start = DateTimeOffset.Now;
         string sheet = _folder.Write("Bureau/Ma dictée.fodt", Dictation);
         Measure("feuille ouverte", () => session.Open(sheet, TimeSpan.FromSeconds(40)));
