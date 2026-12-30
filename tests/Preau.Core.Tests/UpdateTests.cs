@@ -54,6 +54,17 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task Nothing_published_yet_is_not_a_problem()
+    {
+        _web.Files.Clear();
+
+        UpdateStatus status = await RunAsync();
+
+        Assert.Null(status.Problem);
+        Assert.Null(status.Ready);
+    }
+
+    [Fact]
     public async Task An_unknown_key_is_refused()
     {
         using ECDsa other = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -98,7 +109,7 @@ public sealed class UpdateTests : IDisposable
     [Fact]
     public async Task Without_internet_nothing_changes()
     {
-        _web.Files.Clear();
+        _web.IsOffline = true;
 
         Assert.StartsWith("GitHub n'a pas répondu", (await RunAsync()).Problem, StringComparison.Ordinal);
     }
@@ -176,11 +187,18 @@ public sealed class UpdateTests : IDisposable
     {
         public Dictionary<Uri, byte[]> Files { get; } = [];
 
+        public bool IsOffline { get; set; }
+
         public int Requests { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests++;
+            if (IsOffline)
+            {
+                throw new HttpRequestException("Pas de réseau.");
+            }
+
             return Task.FromResult(Files.TryGetValue(request.RequestUri!, out byte[]? data)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(data) }
                 : new HttpResponseMessage(HttpStatusCode.NotFound));

@@ -8,7 +8,15 @@ namespace Preau.Core.Updates;
 /// </summary>
 public static class TrustedKeys
 {
-    public static IReadOnlyList<string> Current { get; } = [];
+    public static IReadOnlyList<string> Current { get; } =
+    [
+        """
+        -----BEGIN PUBLIC KEY-----
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEQoVTh2qYmcCF2Z1a5mX+lVULkeqP
+        iyQjOAUyA5SCCb3NanvzzSgPWzN/8EYroo1K10tNQvuJyygTZqKn0Ex6DQ==
+        -----END PUBLIC KEY-----
+        """,
+    ];
 
     public static bool IsSigned(IReadOnlyList<string> publicKeys, ReadOnlySpan<byte> data, ReadOnlySpan<byte> signature)
     {

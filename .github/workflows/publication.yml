@@ -1,9 +1,11 @@
 # Prépare une version quand on pousse une étiquette « v0.1.0 ». Elle reste un brouillon : une personne la publie.
+# La branche « essai/publication » fait la même chose, signature comprise, sans rien préparer sur la page du projet.
 name: Publication
 
 on:
   push:
     tags: ['v*.*.*']
+    branches: [essai/publication]
 
 permissions:
   contents: write
@@ -11,6 +13,7 @@ permissions:
 env:
   AVALONIA_TELEMETRY_OPTOUT: 1
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.1' }}
 
 jobs:
   version:
@@ -26,11 +29,11 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet test tests/Preau.Core.Tests --configuration Release
-      - run: ./outils/publier.ps1 -Processeur x64 -Version $env:GITHUB_REF_NAME.Substring(1)
+      - run: ./outils/publier.ps1 -Processeur x64 -Version $env:VERSION.Substring(1)
       - run: |
           New-Item publication -ItemType Directory | Out-Null
           Move-Item sortie/Preau-Installation-x64.exe publication/
-          ./outils/decrire-version.ps1 -Installeur publication/Preau-Installation-x64.exe -Version $env:GITHUB_REF_NAME.Substring(1)
+          ./outils/decrire-version.ps1 -Installeur publication/Preau-Installation-x64.exe -Version $env:VERSION.Substring(1)
       - run: ./outils/signer.ps1 publication/mise-a-jour.json
         env:
           PREAU_CLE_SIGNATURE: ${{ secrets.PREAU_CLE_SIGNATURE }}
@@ -38,6 +41,7 @@ jobs:
         run: dotnet test tests/Preau.Core.Tests --configuration Release --filter Published_files
         env:
           PREAU_PUBLICATION: ${{ github.workspace }}/publication
-      - run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem publication).FullName --draft --generate-notes --title "Préau $($env:GITHUB_REF_NAME.Substring(1))"
+      - if: github.ref_type == 'tag'
+        run: gh release create $env:VERSION (Get-ChildItem publication).FullName --draft --generate-notes --title "Préau $($env:VERSION.Substring(1))"
         env:
           GH_TOKEN: ${{ github.token }}

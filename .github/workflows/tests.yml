@@ -2,6 +2,7 @@ name: Tests
 
 on:
   push:
+    branches-ignore: [essai/publication]
   pull_request:
   # Chaque semaine, Windows et les adresses de téléchargement ont pu changer. Gratuit seulement si le dépôt est public.
   schedule:

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Preau.Core.Locking;
@@ -48,7 +49,11 @@ public sealed class Updater(HttpClient http, PreauPaths paths, IReadOnlyList<str
 
     private async Task UpdateSoftwareAsync(CancellationToken stop)
     {
-        byte[] json = await ReadSignedAsync(SoftwareSource, "logiciels.json", stop).ConfigureAwait(false);
+        if (await ReadSignedAsync(SoftwareSource, "logiciels.json", stop).ConfigureAwait(false) is not { } json)
+        {
+            return;
+        }
+
         SoftwareList received = SoftwareList.Read(new MemoryStream(json));
         if (received.Version > SoftwareList.Load(paths.Software).Version)
         {
@@ -60,8 +65,8 @@ public sealed class Updater(HttpClient http, PreauPaths paths, IReadOnlyList<str
 
     private async Task<string?> DownloadProgramAsync(Version current, CancellationToken stop)
     {
-        byte[] json = await ReadSignedAsync(ProgramSource, "mise-a-jour.json", stop).ConfigureAwait(false);
-        UpdateManifest? update = UpdateManifest.ReadIfNewer(json, current);
+        byte[]? json = await ReadSignedAsync(ProgramSource, "mise-a-jour.json", stop).ConfigureAwait(false);
+        UpdateManifest? update = json is null ? null : UpdateManifest.ReadIfNewer(json, current);
         if (update is null)
         {
             File.Delete(paths.UpdateInstaller);
@@ -87,9 +92,19 @@ public sealed class Updater(HttpClient http, PreauPaths paths, IReadOnlyList<str
         return update.Version;
     }
 
-    private async Task<byte[]> ReadSignedAsync(Uri source, string name, CancellationToken stop)
+    /// <returns>Null si rien n'a encore été publié sous ce nom.</returns>
+    private async Task<byte[]?> ReadSignedAsync(Uri source, string name, CancellationToken stop)
     {
-        byte[] data = await ReadAsync(new Uri(source, name), stop).ConfigureAwait(false);
+        byte[] data;
+        try
+        {
+            data = await ReadAsync(new Uri(source, name), stop).ConfigureAwait(false);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
         byte[] signature = await ReadAsync(new Uri(source, name + ".sig"), stop).ConfigureAwait(false);
         return TrustedKeys.IsSigned(trustedKeys, data, signature)
             ? data
