@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 using Preau.Core.Changes;
 
 namespace Preau.Windows.Services;
@@ -12,34 +13,39 @@ public static unsafe partial class WindowsServices
     private const uint NoChange = 0xFFFFFFFF;
     private const uint OwnProcess = 0x10;
     private const uint AllAccess = 0xF01FF;
-    private const uint QueryConfig = 0x1;
     private const uint ChangeConfig = 0x2;
     private const uint QueryStatus = 0x4;
     private const uint Start = 0x10;
     private const uint Stop = 0x20;
     private const uint DeleteAccess = 0x10000;
+    private const int AccessDenied = 5;
     private const int AlreadyRunning = 1056;
     private const int NotRunning = 1062;
     private const int DoesNotExist = 1060;
 
     public static uint GetStart(string name)
     {
-        using Handle service = Open(name, QueryConfig);
-        QueryServiceConfig(service.Value, null, 0, out uint size);
-        byte[] buffer = new byte[size];
-        fixed (byte* data = buffer)
-        {
-            WindowsError.ThrowIfFalse(QueryServiceConfig(service.Value, data, size, out _), $"Lecture du service {name}");
-            return ((uint*)data)[1];
-        }
+        using RegistryKey key = OpenSettings(name, writable: false);
+        return (uint)(int)key.GetValue("Start")!;
     }
 
     public static void SetStart(string name, uint start)
     {
         using Handle service = Open(name, ChangeConfig);
-        WindowsError.ThrowIfFalse(
-            ChangeServiceConfig(service.Value, NoChange, start, NoChange, null, null, 0, null, null, null, null),
-            $"Réglage du service {name}");
+        if (ChangeServiceConfig(service.Value, NoChange, start, NoChange, null, null, 0, null, null, null, null))
+        {
+            return;
+        }
+
+        int error = Marshal.GetLastPInvokeError();
+        if (error != AccessDenied)
+        {
+            throw WindowsError.Create(error, $"Réglage du service {name}");
+        }
+
+        // Windows protège certains de ses services pendant qu'ils tournent. Écrit ici, le réglage vaut au prochain démarrage.
+        using RegistryKey key = OpenSettings(name, writable: true);
+        key.SetValue("Start", (int)start, RegistryValueKind.DWord);
     }
 
     /// <summary>Fait démarrer un service avec Windows, en notant son réglage d'avant.</summary>
@@ -142,6 +148,10 @@ public static unsafe partial class WindowsServices
         WindowsError.ThrowIfFalse(DeleteService(service.Value), $"Retrait du service {name}");
     }
 
+    private static RegistryKey OpenSettings(string name, bool writable) =>
+        Microsoft.Win32.Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Services\{name}", writable)
+            ?? throw new InvalidOperationException($"Le service {name} n'existe pas.");
+
     private static Handle OpenManager(uint access)
     {
         nint manager = OpenSCManager(null, null, access);
@@ -218,9 +228,6 @@ public static unsafe partial class WindowsServices
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool ChangeServiceConfig2(nint service, uint level, void* info);
 
-    [LibraryImport(Library, EntryPoint = "QueryServiceConfigW", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool QueryServiceConfig(nint service, byte* buffer, uint size, out uint needed);
 
     [LibraryImport(Library, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
