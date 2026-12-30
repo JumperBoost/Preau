@@ -6,11 +6,11 @@
     <DataTemplate x:Key="Lettre" x:DataType="k:ModeChip">
       <Panel Width="30" Height="30" ToolTip.Tip="{Binding Name}">
         <Border Background="{Binding Color}" IsVisible="{Binding IsAllowed}">
-          <TextBlock Classes="fort" Text="{Binding Initial}" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <TextBlock Classes="fort" Text="{Binding Initial}" FontSize="{DynamicResource T17}" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
         <Panel IsVisible="{Binding !IsAllowed}">
           <Rectangle Stroke="#6B7690" StrokeThickness="2" StrokeDashArray="2,2" />
-          <TextBlock Classes="fort" Text="{Binding Initial}" FontSize="17" Foreground="#4A5470" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <TextBlock Classes="fort" Text="{Binding Initial}" FontSize="{DynamicResource T17}" Foreground="#4A5470" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Panel>
       </Panel>
     </DataTemplate>
@@ -23,9 +23,9 @@
           <d:Picture Source="retour" Width="24" Height="24" />
         </ThemeVariantScope>
       </Button>
-      <Button DockPanel.Dock="Right" Classes="preau table" Height="50" FontSize="18" Content="Ajouter une aide" Command="{Binding AddCommand}" VerticalAlignment="Center" />
+      <Button DockPanel.Dock="Right" Classes="preau table" Height="50" FontSize="{DynamicResource T18}" Content="Ajouter une aide" Command="{Binding AddCommand}" VerticalAlignment="Center" />
       <StackPanel>
-        <TextBlock Classes="fort" Text="{Binding Title}" FontSize="38" />
+        <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T38}" />
         <TextBlock Text="{Binding Text}" />
       </StackPanel>
     </DockPanel>
@@ -48,28 +48,28 @@
               <DataTemplate x:DataType="k:ModeChip">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Lettre}" />
-                  <TextBlock Text="{Binding Name}" FontSize="17" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Name}" FontSize="{DynamicResource T17}" VerticalAlignment="Center" />
                 </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <Border DockPanel.Dock="Top" Background="{DynamicResource Fluo}" Padding="16,8" Margin="0,0,0,14" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding Note}" FontSize="18" />
+            <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" />
           </Border>
 
           <Border DockPanel.Dock="Top" Background="White" CornerRadius="10" Padding="24,18" Margin="0,0,0,16" DataContext="{Binding Editor}"
                   IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}" x:DataType="k:AidEditor">
             <StackPanel Spacing="12">
-              <TextBlock Classes="fort" Text="{Binding FileName, StringFormat='Ajouter {0}'}" FontSize="21" />
+              <TextBlock Classes="fort" Text="{Binding FileName, StringFormat='Ajouter {0}'}" FontSize="{DynamicResource T21}" />
               <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="14">
                 <TextBox Classes="preau" MaxLength="30" Text="{Binding Name}" PlaceholderText="Nom de l'aide" AutomationProperties.Name="Nom de l'aide" />
                 <TextBox Grid.Column="1" Classes="preau" MaxLength="50" Text="{Binding Description}" PlaceholderText="À quoi elle sert" AutomationProperties.Name="À quoi elle sert" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
-                  <Button Classes="preau doux" Height="50" FontSize="18" Content="Annuler" Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).CancelCommand}" />
-                  <Button Classes="preau" Height="50" FontSize="18" Content="Ajouter" Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" />
+                  <Button Classes="preau doux" Height="50" FontSize="{DynamicResource T18}" Content="Annuler" Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).CancelCommand}" />
+                  <Button Classes="preau" Height="50" FontSize="{DynamicResource T18}" Content="Ajouter" Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" />
                 </StackPanel>
               </Grid>
-              <TextBlock Text="Elle sera coupée dans tous les modes. La page Modes permet ensuite de la cocher." FontSize="17" />
+              <TextBlock Text="Elle sera coupée dans tous les modes. La page Modes permet ensuite de la cocher." FontSize="{DynamicResource T17}" />
             </StackPanel>
           </Border>
 
@@ -82,11 +82,11 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="k:KitItem">
-                  <Panel Height="104">
+                  <Panel MinHeight="104">
                     <Line StartPoint="0,1" EndPoint="524,1" Stroke="#8FA6EC" StrokeThickness="2" StrokeDashArray="4,3" />
                     <DockPanel>
                       <d:Picture DockPanel.Dock="Left" Source="{Binding Picture}" Width="130" Height="38" Margin="0,0,18,0" VerticalAlignment="Center" />
-                      <Button DockPanel.Dock="Right" Classes="preau" Height="46" FontSize="18" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ActionLabel}" AutomationProperties.Name="{Binding SpokenAction}"
+                      <Button DockPanel.Dock="Right" Classes="preau" Height="46" FontSize="{DynamicResource T18}" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ActionLabel}" AutomationProperties.Name="{Binding SpokenAction}"
                               Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsMissing}" IsEnabled="{Binding !IsBusy}" />
                       <StackPanel DockPanel.Dock="Right" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding !IsMissing}">
                         <ItemsControl ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource Lettre}">
@@ -96,11 +96,11 @@
                             </ItemsPanelTemplate>
                           </ItemsControl.ItemsPanel>
                         </ItemsControl>
-                        <Button Classes="preau lien" FontSize="17" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}"
+                        <Button Classes="preau lien" FontSize="{DynamicResource T17}" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}"
                                 Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).RemoveCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Enlever {0}'}">
                           <TextBlock Text="Enlever" TextDecorations="Underline" />
                         </Button>
-                        <Button Classes="preau lien" FontSize="17" HorizontalAlignment="Right" IsVisible="{Binding CanReplace}" IsEnabled="{Binding !IsBusy}"
+                        <Button Classes="preau lien" FontSize="{DynamicResource T17}" HorizontalAlignment="Right" IsVisible="{Binding CanReplace}" IsEnabled="{Binding !IsBusy}"
                                 Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}"
                                 AutomationProperties.Name="{Binding Name, StringFormat='Remplacer {0}'}" ToolTip.Tip="Choisir une version plus récente">
                           <TextBlock Text="Remplacer" TextDecorations="Underline" />
@@ -108,9 +108,9 @@
                       </StackPanel>
                       <StackPanel VerticalAlignment="Center">
                         <Border Classes.surligne="{Binding IsMissing}" HorizontalAlignment="Left" Padding="6,1" Margin="-6,0,0,0">
-                          <TextBlock Classes="fort" Text="{Binding Name}" FontSize="20" />
+                          <TextBlock Classes="fort" Text="{Binding Name}" FontSize="{DynamicResource T20}" />
                         </Border>
-                        <TextBlock Text="{Binding Description}" FontSize="17" />
+                        <TextBlock Text="{Binding Description}" FontSize="{DynamicResource T17}" />
                       </StackPanel>
                     </DockPanel>
                   </Panel>

@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:e="using:Preau.App.Exam"
              x:Class="Preau.App.Exam.LabelView" x:DataType="e:ExamFlow"
-             FontFamily="{DynamicResource Police}" FontSize="17" FontWeight="Bold">
+             FontFamily="{DynamicResource Police}" FontSize="{DynamicResource T17}" FontWeight="Bold">
   <Border CornerRadius="0,0,9,9" BorderThickness="2,0,2,2" BorderBrush="#17203D" ClipToBounds="True" Height="36">
     <Panel>
       <Border Classes="fond" Classes.alerte="{Binding Label.IsWarning}" />

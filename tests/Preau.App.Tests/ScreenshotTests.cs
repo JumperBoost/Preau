@@ -23,6 +23,46 @@ public class ScreenshotTests
 {
     private static readonly string? Folder = Environment.GetEnvironmentVariable("PREAU_IMAGES");
 
+    private readonly SortedSet<string> _problems = [];
+    private string _look = "";
+
+    /// <summary>Un texte plus large ou plus espacé ne doit rien rendre illisible de plus.</summary>
+    [AvaloniaTheory]
+    [InlineData(FontChoice.Luciole, true)]
+    [InlineData(FontChoice.OpenDyslexic, false)]
+    [InlineData(FontChoice.OpenDyslexic, true)]
+    public async Task Texts_stay_readable_with_every_font(FontChoice font, bool isSpaced)
+    {
+        App app = (App)Avalonia.Application.Current!;
+        await DrawAllAsync();
+        string[] before = [.. _problems];
+        _problems.Clear();
+        _look = $"-{font}{(isSpaced ? "-espacé" : "")}";
+        app.Apply(new Appearance { Font = font, SpacedText = isSpaced });
+        try
+        {
+            await DrawAllAsync();
+        }
+        finally
+        {
+            app.Apply(new Appearance());
+        }
+
+        string[] added = [.. _problems.Except(before)];
+        Assert.True(added.Length == 0, string.Join(Environment.NewLine, added));
+    }
+
+    private async Task DrawAllAsync()
+    {
+        await Exam_screens();
+        await Many_modes(4);
+        await Messages_and_label();
+        await Setup_screens();
+        await Removal_screens();
+        await Management_screens("");
+        await Student_screens();
+    }
+
     [AvaloniaFact]
     public async Task Exam_screens()
     {
@@ -63,7 +103,11 @@ public class ScreenshotTests
                 .. names.Take(count - 3).Select((n, i) => new ExamMode { Id = $"m{i}", Name = n, Description = "Un mode ajouté", Color = "#7A3E9D" }),
             ],
         };
-        ExamFlow exam = new(new FakeDesk(), settings, new FakeDesk.Clock());
+        HealthReport missing = FakePc.Report(
+            new CheckItem("grammalecte", "Grammalecte", CheckState.Missing) { AidId = "grammalecte" },
+            new CheckItem("lirecouleur", "Syllabes en couleur", CheckState.Missing) { AidId = "lirecouleur" },
+            new CheckItem("cartable-fantastique", "Cartable Fantastique", CheckState.Missing) { AidId = "cartable-fantastique" });
+        ExamFlow exam = new(new FakeDesk { Report = missing }, settings, new FakeDesk.Clock());
         Window window = Show(new ExamView { DataContext = exam });
         await exam.StartAsync();
         Save(window, $"eleve-1-choix-{count}-modes");
@@ -74,6 +118,13 @@ public class ScreenshotTests
         window = Show(new DeskView { DataContext = desk });
         await desk.RefreshAsync();
         Save(window, $"gestion-0-accueil-{count}-modes");
+        FakePc first = new();
+        first.Copies.Clear();
+        first.Reply = first.Reply with { Report = missing };
+        DeskFlow empty = new(first, kit, settings, new FakeDesk.Clock(), _ => { });
+        Window firstDay = Show(new DeskView { DataContext = empty });
+        await empty.RefreshAsync();
+        Save(firstDay, $"gestion-0-accueil-premier-jour-{count}");
         await desk.OpenModesCommand.ExecuteAsync(null);
         Save(window, $"gestion-2-modes-{count}");
         await desk.OpenKitCommand.ExecuteAsync(null);
@@ -191,10 +242,14 @@ public class ScreenshotTests
         return window;
     }
 
-    private static void Save(Window window, string name)
+    private void Save(Window window, string name)
     {
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        _problems.UnionWith(TextFit.FindProblems(window)
+            .Where(p => !name.Contains("message", StringComparison.Ordinal) || !p.StartsWith("superposés", StringComparison.Ordinal)) // Le message est posé sur la feuille.
+            .Select(p => $"{name}, {p}"));
+        name += _look;
         Bitmap? frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
         if (Folder is not null)

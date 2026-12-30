@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:s="using:Preau.App.Sheets"
              x:Class="Preau.App.Sheets.SheetView" x:DataType="s:SheetFlow"
-             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="20">
+             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T20}">
   <Panel Background="{DynamicResource Table}">
     <Viewbox Stretch="Uniform" ClipToBounds="False">
       <Panel Width="1280" Height="720" ClipToBounds="False">
@@ -13,7 +13,7 @@
           <StackPanel Margin="56,44,0,0" HorizontalAlignment="Left" TextElement.Foreground="White">
             <StackPanel Orientation="Horizontal" Spacing="14">
               <d:Picture Source="logo-table" Width="50" Height="50" />
-              <TextBlock Classes="fort" Text="Préau" FontSize="34" VerticalAlignment="Center" />
+              <TextBlock Classes="fort" Text="Préau" FontSize="{DynamicResource T34}" VerticalAlignment="Center" />
             </StackPanel>
             <ItemsControl ItemsSource="{Binding Steps}" Margin="0,44,0,0">
               <ItemsControl.ItemTemplate>
@@ -21,13 +21,13 @@
                   <StackPanel Classes="etape" Classes.finie="{Binding IsDone}" Classes.actuelle="{Binding IsCurrent}" Orientation="Horizontal" Spacing="14" Height="64">
                     <Border Width="44" Height="44" BorderBrush="White" BorderThickness="3" VerticalAlignment="Center">
                       <Panel>
-                        <TextBlock Classes="fort" Text="{Binding Number}" FontSize="22" IsVisible="{Binding !IsDone}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <TextBlock Classes="fort" Text="{Binding Number}" FontSize="{DynamicResource T22}" IsVisible="{Binding !IsDone}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsDone}">
                           <d:Picture Source="coche" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </ThemeVariantScope>
                       </Panel>
                     </Border>
-                    <TextBlock Text="{Binding Name}" FontSize="21" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -40,7 +40,7 @@
           <Border Background="{DynamicResource Papier}" Margin="0,0,0,-600" />
           <Border Background="{DynamicResource Rouge}" Width="2" HorizontalAlignment="Left" Margin="92,0,0,-600" />
           <DockPanel Margin="126,34,44,40">
-            <TextBlock DockPanel.Dock="Top" Classes="titre" FontSize="40" Text="{Binding Title}" />
+            <TextBlock DockPanel.Dock="Top" Classes="titre" FontSize="{DynamicResource T40}" Text="{Binding Title}" />
             <TextBlock DockPanel.Dock="Top" Text="{Binding Text}" Margin="0,8,0,22" />
             <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Buttons}" Margin="0,16,0,0">
               <ItemsControl.ItemsPanel>
@@ -56,7 +56,7 @@
             </ItemsControl>
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fluo}" Padding="18,12"
                     IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-              <TextBlock Text="{Binding Note}" FontSize="19" Foreground="{DynamicResource SurFluo}" />
+              <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T19}" Foreground="{DynamicResource SurFluo}" />
             </Border>
             <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="-126,0,0,0" VerticalAlignment="Top">
               <StackPanel Margin="126,0,0,0" ClipToBounds="False">
@@ -80,13 +80,13 @@
                               <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="s:SheetButton">
                                   <Button Classes="preau" Classes.contour="{Binding IsOutlined}" Classes.retenu="{Binding IsSelected}"
-                                          Height="46" FontSize="18" Content="{Binding Label}" Command="{Binding Command}" AutomationProperties.Name="{Binding SpokenName}" />
+                                          Height="46" FontSize="{DynamicResource T18}" Content="{Binding Label}" Command="{Binding Command}" AutomationProperties.Name="{Binding SpokenName}" />
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <StackPanel VerticalAlignment="Center">
-                              <TextBlock Classes="fort" FontSize="21" Text="{Binding Title}" />
-                              <TextBlock FontSize="18" Text="{Binding Text}" IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              <TextBlock Classes="fort" FontSize="{DynamicResource T21}" Text="{Binding Title}" />
+                              <TextBlock FontSize="{DynamicResource T18}" Text="{Binding Text}" IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                           </DockPanel>
                         </Panel>

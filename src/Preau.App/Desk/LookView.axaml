@@ -9,15 +9,15 @@
           <Button Classes="preau contour choix" Classes.retenu="{Binding IsOpenDyslexic}" Content="OpenDyslexic" FontFamily="{x:Static k:LookView.OpenDyslexic}"
                   Command="{Binding SetFontCommand}" CommandParameter="{x:Static c:FontChoice.OpenDyslexic}" />
         </StackPanel>
-        <TextBlock Classes="fort" Text="Police" FontSize="21" VerticalAlignment="Center" />
+        <TextBlock Classes="fort" Text="Police" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
       </DockPanel>
     </Border>
     <Border Classes="ligne">
       <DockPanel>
         <CheckBox DockPanel.Dock="Right" Classes="preau" IsChecked="{Binding IsSpaced}" AutomationProperties.Name="Texte espacé" />
         <StackPanel VerticalAlignment="Center">
-          <TextBlock Classes="fort" Text="Texte espacé" FontSize="21" />
-          <TextBlock Text="Plus d'air entre les lettres et les lignes" FontSize="17" />
+          <TextBlock Classes="fort" Text="Texte espacé" FontSize="{DynamicResource T21}" />
+          <TextBlock Text="Plus d'air entre les lettres et les lignes" FontSize="{DynamicResource T17}" />
         </StackPanel>
       </DockPanel>
     </Border>
@@ -28,7 +28,7 @@
           <Button Classes="preau contour choix" Classes.retenu="{Binding IsDark}" Content="Sombre" Command="{Binding SetThemeCommand}" CommandParameter="{x:Static c:ThemeChoice.Dark}" />
           <Button Classes="preau contour choix" Classes.retenu="{Binding IsLikeWindows}" Content="Comme Windows" Command="{Binding SetThemeCommand}" CommandParameter="{x:Static c:ThemeChoice.Windows}" />
         </StackPanel>
-        <TextBlock Classes="fort" Text="Thème" FontSize="21" VerticalAlignment="Center" />
+        <TextBlock Classes="fort" Text="Thème" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
       </DockPanel>
     </Border>
   </StackPanel>

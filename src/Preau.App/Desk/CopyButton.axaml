@@ -8,8 +8,8 @@
         <RotateTransform Angle="{Binding Tilt}" />
       </k:CopySheet.RenderTransform>
     </k:CopySheet>
-    <TextBlock Classes="fort" Text="{Binding Date}" FontSize="20" Margin="0,18,0,0" />
-    <TextBlock Text="{Binding Time}" FontSize="18" />
+    <TextBlock Classes="fort" Text="{Binding Date}" FontSize="{DynamicResource T20}" Margin="0,18,0,0" />
+    <TextBlock Text="{Binding Time}" FontSize="{DynamicResource T18}" />
     <k:KeyMark Margin="0,4,0,0" />
   </StackPanel>
 </Button>

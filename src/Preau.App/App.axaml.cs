@@ -31,10 +31,7 @@ public sealed class App : Application
     /// <summary>Police, espacement et thème choisis dans Réglages.</summary>
     internal void Apply(Appearance appearance)
     {
-        FontFamily font = appearance.Font == FontChoice.OpenDyslexic ? Fonts.OpenDyslexic : Fonts.Luciole;
-        Resources["Police"] = font;
-        Resources["Interlettre"] = appearance.SpacedText ? 0.8 : 0.0;
-        Resources["Interligne"] = appearance.SpacedText ? 6.0 : 0.0;
+        Fonts.Use(Resources, appearance.Font, appearance.SpacedText);
         RequestedThemeVariant = appearance.Theme switch
         {
             ThemeChoice.Light => ThemeVariant.Light,

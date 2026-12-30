@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.StudentView" x:DataType="k:StudentFlow"
-             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="18">
+             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T18}">
   <Panel Background="{DynamicResource Table}">
     <Viewbox Stretch="Uniform" ClipToBounds="False">
       <Panel Width="980" Height="566" ClipToBounds="False">
@@ -15,18 +15,18 @@
               <d:Picture Source="attention" IsVisible="{Binding !Status.IsReady}" />
             </Panel>
             <StackPanel Margin="108,28,28,0">
-              <TextBlock Classes="fort" Text="{Binding Status.Title}" FontSize="32" />
+              <TextBlock Classes="fort" Text="{Binding Status.Title}" FontSize="{DynamicResource T32}" />
               <TextBlock Text="{Binding Status.Detail}" Margin="0,8,0,0" IsVisible="{Binding Status.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <TextBlock Text="{Binding CheckedText}" Margin="0,8,0,0" />
               <Button Classes="preau" Height="72" Content="Commencer un contrôle" Command="{Binding LeaveCommand}" HorizontalAlignment="Stretch" Margin="0,26,0,14" />
-              <TextBlock Text="Penser à enregistrer son travail avant." FontSize="17" />
+              <TextBlock Text="Penser à enregistrer son travail avant." FontSize="{DynamicResource T17}" />
               <StackPanel Margin="0,28,0,0">
                 <Border Height="1" Background="{DynamicResource Ligne}" />
                 <Button Classes="preau objet" Command="{Binding OpenLookCommand}" AutomationProperties.Name="Police et thème">
                   <Border Height="58" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}">
                     <DockPanel>
                       <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
-                      <TextBlock Classes="fort" Text="Police et thème" FontSize="20" VerticalAlignment="Center" />
+                      <TextBlock Classes="fort" Text="Police et thème" FontSize="{DynamicResource T20}" VerticalAlignment="Center" />
                     </DockPanel>
                   </Border>
                 </Button>
@@ -34,7 +34,9 @@
                   <Border Height="58" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}">
                     <DockPanel>
                       <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
-                      <TextBlock Classes="fort" Text="Gestion, pour un adulte" FontSize="20" VerticalAlignment="Center" />
+                      <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock Classes="fort" Text="Gestion, pour un adulte" FontSize="{DynamicResource T20}" />
+                      </Viewbox>
                     </DockPanel>
                   </Border>
                 </Button>
@@ -42,8 +44,8 @@
             </StackPanel>
           </Panel>
           <StackPanel Orientation="Horizontal" Spacing="14" Margin="556,30,0,0" VerticalAlignment="Top" TextElement.Foreground="White">
-            <TextBlock Classes="fort" Text="Mes copies" FontSize="26" />
-            <Button Classes="preau lien blanc" Command="{Binding OpenCopiesCommand}" FontSize="18" IsVisible="{Binding HasMoreCopies}" VerticalAlignment="Center">
+            <TextBlock Classes="fort" Text="Mes copies" FontSize="{DynamicResource T26}" />
+            <Button Classes="preau lien blanc" Command="{Binding OpenCopiesCommand}" FontSize="{DynamicResource T18}" IsVisible="{Binding HasMoreCopies}" VerticalAlignment="Center">
               <TextBlock Text="Voir plus" TextDecorations="Underline" />
             </Button>
           </StackPanel>
@@ -67,7 +69,7 @@
           <Border Background="{DynamicResource Papier}" />
           <Border Background="{DynamicResource Rouge}" Width="2" HorizontalAlignment="Left" Margin="82,0,0,0" />
           <DockPanel Margin="108,28,32,36" IsVisible="{Binding IsLeaving}">
-            <TextBlock DockPanel.Dock="Top" Classes="fort" Text="Passer au contrôle" FontSize="32" Margin="0,0,0,24" />
+            <TextBlock DockPanel.Dock="Top" Classes="fort" Text="Passer au contrôle" FontSize="{DynamicResource T32}" Margin="0,0,0,24" />
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="14">
               <Button Classes="preau doux" Height="60" Content="Annuler" Command="{Binding GoBackCommand}" />
               <Button Classes="preau" Height="60" Content="Continuer" Command="{Binding ContinueCommand}" />
@@ -81,29 +83,29 @@
                 <StackPanel VerticalAlignment="Center" Margin="52,0,36,0" Spacing="6" TextElement.Foreground="White">
                   <StackPanel Orientation="Horizontal" Spacing="18" Margin="18,10">
                     <Border Width="60" Height="60" CornerRadius="30" Background="#6C93D9">
-                      <TextBlock Classes="fort" Text="{Binding CurrentInitial}" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      <TextBlock Classes="fort" Text="{Binding CurrentInitial}" FontSize="{DynamicResource T26}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <TextBlock Classes="fort" Text="Ce compte" FontSize="21" VerticalAlignment="Center" />
+                    <TextBlock Classes="fort" Text="Ce compte" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
                   </StackPanel>
                   <Border Background="{DynamicResource Fluo}">
                     <StackPanel Orientation="Horizontal" Spacing="18" Margin="18,10">
                       <Border Width="60" Height="60" CornerRadius="30" Background="White">
                         <d:Picture Source="logo-petit" Width="38" Height="38" />
                       </Border>
-                      <TextBlock Classes="fort" Text="{Binding AccountName}" FontSize="21" Foreground="{DynamicResource SurFluo}" VerticalAlignment="Center" />
+                      <TextBlock Classes="fort" Text="{Binding AccountName}" FontSize="{DynamicResource T21}" Foreground="{DynamicResource SurFluo}" VerticalAlignment="Center" />
                     </StackPanel>
                   </Border>
                 </StackPanel>
               </Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                <TextBlock Classes="fort" Text="L'écran de connexion va s'afficher." FontSize="20" />
-                <TextBlock Text="{Binding AccountName, StringFormat='Cliquer sur « {0} ».'}" FontSize="20" />
-                <TextBlock Text="Cette session reste ouverte, tout y sera encore après le contrôle." FontSize="20" Margin="0,22,0,0" />
+                <TextBlock Classes="fort" Text="L'écran de connexion va s'afficher." FontSize="{DynamicResource T20}" />
+                <TextBlock Text="{Binding AccountName, StringFormat='Cliquer sur « {0} ».'}" FontSize="{DynamicResource T20}" />
+                <TextBlock Text="Cette session reste ouverte, tout y sera encore après le contrôle." FontSize="{DynamicResource T20}" Margin="0,22,0,0" />
               </StackPanel>
             </Grid>
           </DockPanel>
           <DockPanel Margin="108,28,32,36" IsVisible="{Binding IsChangingLook}">
-            <TextBlock DockPanel.Dock="Top" Classes="fort" Text="Police et thème" FontSize="32" Margin="0,0,0,24" />
+            <TextBlock DockPanel.Dock="Top" Classes="fort" Text="Police et thème" FontSize="{DynamicResource T32}" Margin="0,0,0,24" />
             <Button DockPanel.Dock="Bottom" Classes="preau" Height="60" Content="Terminé" Command="{Binding GoBackCommand}" HorizontalAlignment="Left" />
             <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" Foreground="{DynamicResource RougeTexte}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <k:LookView DataContext="{Binding Look}" VerticalAlignment="Top" />

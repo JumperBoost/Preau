@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:e="using:Preau.App.Exam"
              x:Class="Preau.App.Exam.ExamView" x:DataType="e:ExamFlow"
-             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="20">
+             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T20}">
   <!-- Dessiné sur 1280 × 720, puis agrandi à la taille de l'écran. La feuille déborde en bas exprès. -->
   <Panel Background="{Binding Selected.Color}">
     <Viewbox Stretch="Uniform" ClipToBounds="False">
@@ -19,7 +19,9 @@
             <StackPanel>
               <StackPanel Margin="122,22,32,0">
                 <ContentControl Classes="entete" Content="{Binding Today}" />
-                <TextBlock Classes="titre" Text="Quel contrôle aujourd'hui ?" Margin="0,18,0,2" TextWrapping="NoWrap" />
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,18,0,2">
+                  <TextBlock Classes="titre" Text="Quel contrôle aujourd'hui ?" />
+                </Viewbox>
                 <TextBlock Text="Choisir un mode. En cas de doute, demander au professeur." Margin="0,0,0,22" />
               </StackPanel>
               <ScrollViewer Height="{Binding ModesHeight}" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
@@ -39,12 +41,14 @@
                               <d:Picture Source="coche-case" Width="66" Height="60" Margin="-6,-16,-16,0" IsVisible="{Binding IsSelected}"
                                          HorizontalAlignment="Left" VerticalAlignment="Top" />
                             </Panel>
-                            <StackPanel Spacing="4">
-                              <Border Classes="fluo" Classes.choisi="{Binding IsSelected}">
-                                <TextBlock Text="{Binding Name}" FontSize="30" FontWeight="Bold" />
-                              </Border>
-                              <TextBlock Text="{Binding Description}" FontSize="19" />
-                            </StackPanel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,3" ClipToBounds="False">
+                              <StackPanel Spacing="4" MaxWidth="560" ClipToBounds="False">
+                                <Border Classes="fluo" Classes.choisi="{Binding IsSelected}">
+                                  <TextBlock Text="{Binding Name}" FontSize="{DynamicResource T30}" FontWeight="Bold" />
+                                </Border>
+                                <TextBlock Text="{Binding Description}" FontSize="{DynamicResource T19}" />
+                              </StackPanel>
+                            </Viewbox>
                           </DockPanel>
                         </Panel>
                       </Button>
@@ -56,14 +60,14 @@
               <d:RuledPaper Line="{DynamicResource LigneFine}" Height="170" Margin="94,0,0,0" />
             </StackPanel>
             <DockPanel Margin="122,0,32,44" VerticalAlignment="Bottom">
-              <Button DockPanel.Dock="Right" Classes="preau" Height="64" Padding="44,0" FontSize="24" Content="Commencer"
+              <Button DockPanel.Dock="Right" Classes="preau" Height="64" Padding="44,0" FontSize="{DynamicResource T24}" Content="Commencer"
                       IsDefault="True" Command="{Binding BeginCommand}" x:Name="BeginButton" />
               <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center"
                           IsVisible="{Binding WarningTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <d:Picture Source="attention" Width="40" Height="40" />
                 <StackPanel MaxWidth="340">
-                  <TextBlock Classes="fort" FontSize="18" Text="{Binding WarningTitle}" />
-                  <TextBlock FontSize="17" Text="{Binding WarningText}" />
+                  <TextBlock Classes="fort" FontSize="{DynamicResource T18}" Text="{Binding WarningTitle}" />
+                  <TextBlock FontSize="{DynamicResource T17}" Text="{Binding WarningText}" />
                 </StackPanel>
               </StackPanel>
             </DockPanel>
@@ -73,14 +77,14 @@
           <StackPanel Margin="182,62,452,0" IsVisible="{Binding Page, Converter={x:Static e:PageIs.Preparing}}">
             <ContentControl Classes="entete" Content="{Binding Today}" />
             <TextBlock Classes="titre" Text="Le PC se prépare" Margin="0,30,0,8" />
-            <TextBlock FontSize="21" Text="Quelques secondes, sans rien toucher." Margin="0,0,0,38" />
+            <TextBlock FontSize="{DynamicResource T21}" Text="Quelques secondes, sans rien toucher." Margin="0,0,0,38" />
             <ItemsControl ItemsSource="{Binding Steps}" ClipToBounds="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="e:PreparationStep">
                   <Panel Height="74" ClipToBounds="False">
                     <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Ligne}" />
                     <d:Picture Source="{Binding Picture}" Width="40" Height="40" Margin="-84,0,0,0" HorizontalAlignment="Left" />
-                    <TextBlock Text="{Binding Text}" FontWeight="{Binding Weight}" FontSize="23" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Text}" FontWeight="{Binding Weight}" FontSize="{DynamicResource T23}" VerticalAlignment="Center" />
                   </Panel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -100,7 +104,7 @@
           <DockPanel Margin="508,150,128,152" LastChildFill="False">
             <TextBlock DockPanel.Dock="Top" Classes="titre" Text="{Binding Title}" />
             <Border DockPanel.Dock="Top" Classes="fluo choisi" Margin="-12,18,0,6">
-              <TextBlock Text="La copie est enregistrée" FontSize="25" FontWeight="Bold" />
+              <TextBlock Text="La copie est enregistrée" FontSize="{DynamicResource T25}" FontWeight="Bold" />
             </Border>
             <TextBlock DockPanel.Dock="Top" Text="{Binding Files}" />
             <Border DockPanel.Dock="Top" Margin="0,22,0,0" Padding="0,20" BorderThickness="0,2" BorderBrush="{DynamicResource Encre}">
@@ -137,12 +141,12 @@
                       <d:Picture Source="{Binding Picture}" Width="40" Height="40" VerticalAlignment="Top" HorizontalAlignment="Center" />
                     </Border>
                     <DockPanel Margin="24,22" LastChildFill="False">
-                      <TextBlock DockPanel.Dock="Top" Classes="fort" FontSize="23" Text="{Binding Title}" />
-                      <TextBlock DockPanel.Dock="Top" FontSize="19" Text="{Binding Text}" Margin="0,8,0,22" />
+                      <TextBlock DockPanel.Dock="Top" Classes="fort" FontSize="{DynamicResource T23}" Text="{Binding Title}" />
+                      <TextBlock DockPanel.Dock="Top" FontSize="{DynamicResource T19}" Text="{Binding Text}" Margin="0,8,0,22" />
                       <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12">
-                        <Button Classes="preau doux" Height="52" FontSize="19" Content="{Binding Secondary}" Command="{Binding SecondaryCommand}"
+                        <Button Classes="preau doux" Height="52" FontSize="{DynamicResource T19}" Content="{Binding Secondary}" Command="{Binding SecondaryCommand}"
                                 IsVisible="{Binding Secondary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                        <Button Classes="preau" Height="52" FontSize="19" Content="{Binding Primary}" Command="{Binding PrimaryCommand}" />
+                        <Button Classes="preau" Height="52" FontSize="{DynamicResource T19}" Content="{Binding Primary}" Command="{Binding PrimaryCommand}" />
                       </StackPanel>
                     </DockPanel>
                   </DockPanel>
@@ -161,8 +165,8 @@
         <DataTemplate x:DataType="x:String">
           <DockPanel>
             <d:Picture DockPanel.Dock="Left" Source="logo-petit" Width="26" Height="26" Margin="0,0,9,0" />
-            <TextBlock DockPanel.Dock="Left" Classes="fort" FontSize="18" Text="Préau" VerticalAlignment="Center" />
-            <TextBlock Classes="fort" FontSize="18" Text="{Binding}" TextAlignment="Right" VerticalAlignment="Center" />
+            <TextBlock DockPanel.Dock="Left" Classes="fort" FontSize="{DynamicResource T18}" Text="Préau" VerticalAlignment="Center" />
+            <TextBlock Classes="fort" FontSize="{DynamicResource T18}" Text="{Binding}" TextAlignment="Right" VerticalAlignment="Center" />
           </DockPanel>
         </DataTemplate>
       </Setter>

@@ -8,8 +8,8 @@
         <Panel ClipToBounds="False">
           <d:Picture Source="{Binding Picture}" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Classes="fort" Text="{Binding Title}" FontSize="21" />
-            <TextBlock Text="{Binding Text}" FontSize="18" />
+            <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T21}" />
+            <TextBlock Text="{Binding Text}" FontSize="{DynamicResource T18}" />
           </StackPanel>
         </Panel>
       </Border>
@@ -52,8 +52,8 @@
       </Button>
       <DockPanel Margin="124,20,40,0" ClipToBounds="False">
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
-          <TextBlock Classes="fort" Text="Préau, gestion" FontSize="17" />
-          <TextBlock Classes="fort" Text="{Binding Title}" FontSize="38" Margin="0,8,0,4" />
+          <TextBlock Classes="fort" Text="Préau, gestion" FontSize="{DynamicResource T17}" />
+          <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T38}" Margin="0,8,0,4" />
           <TextBlock Text="{Binding Text}" />
         </StackPanel>
         <ContentControl Content="{Binding}" ClipToBounds="False" />

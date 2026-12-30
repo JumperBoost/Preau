@@ -2,16 +2,18 @@
              xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.KeyMark" x:DataType="k:CopyCard">
   <!-- « Sur une clé », ou surligné si la copie n'y est pas encore. La couleur du texte vient de l'endroit. -->
-  <Panel HorizontalAlignment="Left">
+  <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+  <Panel>
     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsOnKey}">
       <Panel Width="18" Height="18" VerticalAlignment="Center">
         <d:Picture Source="coche-blanche" IsVisible="{Binding !$parent[k:KeyMark].IsOnPaper}" />
         <d:Picture Source="coche" IsVisible="{Binding $parent[k:KeyMark].IsOnPaper}" />
       </Panel>
-      <TextBlock Text="{Binding KeyText}" FontSize="17" />
+      <TextBlock Text="{Binding KeyText}" FontSize="{DynamicResource T17}" />
     </StackPanel>
     <Border Background="{DynamicResource Fluo}" Padding="8,2" IsVisible="{Binding !IsOnKey}">
-      <TextBlock Classes="fort" Text="{Binding KeyText}" FontSize="17" Foreground="{DynamicResource SurFluo}" />
+      <TextBlock Classes="fort" Text="{Binding KeyText}" FontSize="{DynamicResource T17}" Foreground="{DynamicResource SurFluo}" />
     </Border>
   </Panel>
+  </Viewbox>
 </UserControl>

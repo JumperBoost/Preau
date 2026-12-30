@@ -1,5 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="using:Preau.App.Drawing">
+        xmlns:d="using:Preau.App.Drawing" xmlns:a="using:Preau.App">
   <Styles.Resources>
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
@@ -48,10 +48,11 @@
     <Setter Property="ClipToBounds" Value="False" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="LineSpacing" Value="{DynamicResource Interligne}" />
+    <Setter Property="LineHeight" Value="{Binding $self.FontSize, Converter={x:Static a:Fonts.LineHeight}}" />
     <Setter Property="LetterSpacing" Value="{DynamicResource Interlettre}" />
   </Style>
   <Style Selector="TextBlock.titre">
-    <Setter Property="FontSize" Value="44" />
+    <Setter Property="FontSize" Value="{DynamicResource T44}" />
     <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="TextBlock.fort">
@@ -73,7 +74,7 @@
   <Style Selector="Button.preau">
     <Setter Property="Height" Value="56" />
     <Setter Property="Padding" Value="24,0" />
-    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontSize" Value="{DynamicResource T20}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Background" Value="{DynamicResource Plein}" />
@@ -131,7 +132,7 @@
   <Style Selector="Button.choix, Button.choix:pointerover">
     <Setter Property="Height" Value="48" />
     <Setter Property="Padding" Value="18,0" />
-    <Setter Property="FontSize" Value="19" />
+    <Setter Property="FontSize" Value="{DynamicResource T19}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Bord}" />
   </Style>
   <Style Selector="Button.choix.retenu, Button.choix.retenu:pointerover">
@@ -209,7 +210,7 @@
   <Style Selector="TextBox.preau">
     <Setter Property="Height" Value="50" />
     <Setter Property="Padding" Value="14,0" />
-    <Setter Property="FontSize" Value="19" />
+    <Setter Property="FontSize" Value="{DynamicResource T19}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Background" Value="{DynamicResource Papier}" />
     <Setter Property="Foreground" Value="{DynamicResource Encre}" />

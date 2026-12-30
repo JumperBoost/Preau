@@ -1,18 +1,18 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:c="using:Preau.Core.Checks"
              x:Class="Preau.App.Notice.NoticeView" x:DataType="c:ProblemNotice"
-             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="17">
+             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T17}">
   <Border Background="{DynamicResource Papier}" BorderBrush="{DynamicResource Bord}" BorderThickness="1" Padding="20,18,20,20" Width="420">
     <StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="10">
         <d:Picture Source="logo-petit" Width="22" Height="22" />
-        <TextBlock Text="Préau" FontSize="15" VerticalAlignment="Center" />
+        <TextBlock Text="Préau" FontSize="{DynamicResource T15}" VerticalAlignment="Center" />
       </StackPanel>
-      <TextBlock Classes="fort" Text="{Binding Title}" FontSize="19" Margin="0,12,0,4" />
+      <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T19}" Margin="0,12,0,4" />
       <TextBlock Text="{Binding Text}" />
       <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,16,0,0">
-        <Button x:Name="Manage" Classes="preau" Height="44" FontSize="17" Content="Ouvrir Gestion" HorizontalAlignment="Stretch" />
-        <Button x:Name="Later" Grid.Column="1" Classes="preau contour choix" Height="44" FontSize="17" Content="Plus tard" HorizontalAlignment="Stretch" />
+        <Button x:Name="Manage" Classes="preau" Height="44" FontSize="{DynamicResource T17}" Content="Ouvrir Gestion" HorizontalAlignment="Stretch" />
+        <Button x:Name="Later" Grid.Column="1" Classes="preau contour choix" Height="44" FontSize="{DynamicResource T17}" Content="Plus tard" HorizontalAlignment="Stretch" />
       </Grid>
     </StackPanel>
   </Border>
