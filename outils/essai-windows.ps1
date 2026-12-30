@@ -7,13 +7,14 @@ $dotnet = (Get-Command dotnet).Source
 $sortie = Join-Path $env:RUNNER_TEMP 'essai-windows.txt'
 $resultat = Join-Path $env:RUNNER_TEMP 'essai-windows.code'
 $commande = Join-Path $env:RUNNER_TEMP 'essai-windows.cmd'
-$dossier = (Resolve-Path $Projet).Path
+$nom = Split-Path $Projet -Leaf
+$programme = (Resolve-Path "$Projet/bin/Release/net10.0/$nom.dll").Path
 Set-Content -LiteralPath $commande -Encoding ASCII -Value @"
 @echo off
 set PREAU_MACHINE_JETABLE=1
 set DOTNET_CLI_HOME=$env:RUNNER_TEMP
 set DOTNET_NOLOGO=1
-"$dotnet" test "$dossier" --no-build --configuration Release --logger "console;verbosity=detailed" > "$sortie" 2>&1
+"$dotnet" vstest "$programme" --logger:"console;verbosity=detailed" > "$sortie" 2>&1
 echo %ERRORLEVEL%> "$resultat"
 "@
 Remove-Item -LiteralPath $resultat, $sortie -ErrorAction SilentlyContinue
@@ -28,8 +29,10 @@ Start-ScheduledTask -TaskName 'PreauEssai'
 $limite = (Get-Date).AddMinutes($Minutes)
 while (-not (Test-Path -LiteralPath $resultat) -and (Get-Date) -lt $limite) { Start-Sleep -Seconds 1 }
 Unregister-ScheduledTask -TaskName 'PreauEssai' -Confirm:$false
-$texte = Get-Content -LiteralPath $sortie -Encoding UTF8 -Raw
+$texte = [IO.File]::ReadAllText($sortie)
 Write-Host $texte
 if (-not (Test-Path -LiteralPath $resultat)) { throw "Les essais ne se sont pas terminés en $Minutes minutes." }
-if ($texte -match 'Skipped:\s+[1-9]') { throw 'Des essais ont été ignorés.' }
-exit [int](Get-Content -LiteralPath $resultat)
+$code = (Get-Content -LiteralPath $resultat -Raw).Trim()
+if ($code -ne '0' -or $texte -notmatch 'Passed:\s+[1-9]' -or $texte -match 'Skipped:\s+[1-9]') {
+    throw "Essais en échec, ignorés ou absents (code « $code », $($texte.Length) caractères lus)."
+}
