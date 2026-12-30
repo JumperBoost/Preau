@@ -39,3 +39,16 @@ jobs:
       - run: dotnet build tests/Preau.Windows.Tests --configuration Release
       - run: ./outils/essai-windows.ps1
         shell: pwsh
+
+  service:
+    name: Service (Windows 11)
+    runs-on: windows-11-arm
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet publish src/Preau.Service --configuration Release --runtime win-arm64 --output sortie
+      - run: ./outils/essai-service.ps1 -Programme sortie
+        shell: pwsh

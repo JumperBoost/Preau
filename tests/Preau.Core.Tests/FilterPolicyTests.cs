@@ -69,12 +69,37 @@ public class FilterPolicyTests
         Assert.Distinct(Build("maths").Programs.Select(r => r.Id));
     }
 
-    [Fact]
-    public void Software_list_refuses_a_place_the_pupil_can_write_to()
+    [Theory]
+    [InlineData("C:/Users/Public/x.exe")]
+    [InlineData("%ProgramFiles%/*")]
+    [InlineData("%ProgramFiles%/X/../*")]
+    public void Software_list_refuses_a_place_the_pupil_can_write_to(string path)
     {
-        string json = """{ "version": 2, "allowed": [{ "name": "X", "paths": ["C:/Users/Public/x.exe"] }], "blockedPaths": [], "allowedPublishers": [] }""";
+        string json = $$"""{ "version": 2, "allowed": [{ "name": "X", "paths": ["{{path}}"] }], "blockedPaths": [], "allowedPublishers": [] }""";
         using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(json));
 
         Assert.Throws<InvalidDataException>(() => SoftwareList.Read(stream));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Windows\System32\svchost.exe", true)]
+    [InlineData(@"C:\Windows\System32\cmd.exe", false)]
+    [InlineData(@"C:\Windows\SysWOW64\cmd.exe", false)]
+    [InlineData(@"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", false)]
+    [InlineData(@"C:\Windows\System32\Magnify.exe", true)]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", true)]
+    [InlineData(@"C:\Program Files\LibreOffice\program\soffice.exe", true)]
+    [InlineData(@"C:\Program Files\LibreOffice\program\soffice.bin", true)]
+    [InlineData(@"C:\Program Files\LibreOffice\program\python.exe", false)]
+    [InlineData(@"C:\Program Files\Preau\Preau.exe", true)]
+    [InlineData(@"C:\Program Files\Mozilla Firefox\firefox.exe", false)]
+    [InlineData(@"C:\Program Files\WindowsApps\Microsoft.WindowsCalculator_11.2_x64__8wekyb3d8bbwe\CalculatorApp.exe", false)]
+    [InlineData(@"C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_525.1_x64__cw5n1h2txyewy\Dashboard\Widgets.exe", true)]
+    [InlineData(@"C:\Users\Examen\Desktop\jeu.exe", false)]
+    public void Already_open_programs_follow_the_same_rules(string program, bool allowed)
+    {
+        ProgramRules rules = new(Build("controle"), @"C:\Windows", [@"C:\Program Files", @"C:\Program Files (x86)"]);
+
+        Assert.Equal(allowed, rules.IsAllowed(program));
     }
 }

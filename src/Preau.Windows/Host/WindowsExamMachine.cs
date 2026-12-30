@@ -82,9 +82,9 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
     public FilterPolicy ApplyFilter(ExamMode mode)
     {
         FilterPolicy policy = BuildPolicy(mode);
-        Volatile.Write(ref _rules, CreateRules(policy));
         lock (_filterLock)
         {
+            Volatile.Write(ref _rules, CreateRules(policy));
             SoftwareFilter.Apply(policy, _journal);
         }
 

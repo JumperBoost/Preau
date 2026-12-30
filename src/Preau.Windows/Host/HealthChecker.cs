@@ -1,0 +1,155 @@
+using System.Reflection;
+using Microsoft.Win32;
+using Preau.Core;
+using Preau.Core.Aids;
+using Preau.Core.Checks;
+using Preau.Core.LibreOffice;
+using Preau.Core.Locking;
+using Preau.Core.Settings;
+using Preau.Windows.Filter;
+
+namespace Preau.Windows.Host;
+
+/// <summary>
+/// Vérifie en arrière-plan que chaque mode marche encore, avec les vrais droits du compte de contrôle.
+/// Rien ne s'affiche : Windows répond avant que les logiciels démarrent.
+/// </summary>
+internal static class HealthChecker
+{
+    // Assez d'outils pour savoir si le filtre est actif, sans tous les essayer.
+    private static readonly string[] MustBeBlocked =
+    [
+        @"%SYSTEM32%\cmd.exe", @"%SYSTEM32%\WindowsPowerShell\v1.0\powershell.exe", @"%WINDIR%\regedit.exe", @"%SYSTEM32%\mshta.exe",
+    ];
+
+    private static readonly TimeSpan FilterDelay = TimeSpan.FromSeconds(45);
+
+    public static HealthReport Run(PreauPaths paths, string accountName, PreauSettings settings, AidCatalog catalog, Func<ExamMode, FilterPolicy> apply)
+    {
+        SoftwareList software = WindowsExamMachine.LoadSoftware(paths);
+        Dictionary<string, CheckItem> items = [];
+        using FilterProbe probe = new(accountName);
+        foreach (ExamMode mode in settings.Modes)
+        {
+            FilterPolicy policy = apply(mode);
+            CheckMode(items, probe, policy, software, catalog, mode);
+        }
+
+        AddMissing(items, paths, software, catalog, settings);
+        return new HealthReport
+        {
+            Time = DateTimeOffset.Now,
+            WindowsVersion = ReadWindowsVersion(),
+            PreauVersion = PreauVersion,
+            SoftwareVersion = software.Version,
+            Items = [.. items.Values.OrderBy(i => i.State == CheckState.Ok).ThenBy(i => i.Name, StringComparer.CurrentCulture)],
+        };
+    }
+
+    public static string PreauVersion =>
+        typeof(HealthChecker).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "?";
+
+    /// <summary>Par exemple « 25H2, 26200.7462, Core ». « Core » est la famille « Famille ».</summary>
+    public static string ReadWindowsVersion()
+    {
+        using RegistryKey? key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        return $"{key?.GetValue("DisplayVersion")}, {key?.GetValue("CurrentBuildNumber")}.{key?.GetValue("UBR")}, {key?.GetValue("EditionID")}";
+    }
+
+    private static void CheckMode(
+        Dictionary<string, CheckItem> items, FilterProbe probe, FilterPolicy policy, SoftwareList software, AidCatalog catalog, ExamMode mode)
+    {
+        List<(string Id, string Name, string? AidId, string Path)> allowed = [];
+        foreach (AllowedSoftware item in software.Allowed)
+        {
+            if (FindProgram(item.Paths) is { } path)
+            {
+                allowed.Add((item.Name, item.Name, null, path));
+            }
+        }
+
+        foreach (Aid aid in mode.Aids.Select(catalog.Find).OfType<Aid>().Where(a => a.Kind == AidKind.Program))
+        {
+            if (FindProgram(aid.Paths) is { } path)
+            {
+                allowed.Add((aid.Id, aid.Name, aid.Id, path));
+            }
+        }
+
+        string[] blocked = [.. MustBeBlocked.Where(b => policy.BlockedPaths.Contains(b) || b.Contains("PowerShell", StringComparison.Ordinal)).Select(ExpandRule)];
+
+        // Windows met quelques secondes à relire les règles : on attend que tout soit comme prévu, ou que le délai passe.
+        long limit = Environment.TickCount64 + (long)FilterDelay.TotalMilliseconds;
+        while (Environment.TickCount64 < limit
+            && (allowed.Any(a => probe.Test(a.Path) == ProbeResult.Blocked) || blocked.Any(b => probe.Test(b) == ProbeResult.Allowed)))
+        {
+            Thread.Sleep(1000);
+        }
+
+        foreach ((string id, string name, string? aidId, string path) in allowed)
+        {
+            CheckState state = probe.Test(path) switch
+            {
+                ProbeResult.Allowed => CheckState.Ok,
+                ProbeResult.Blocked => CheckState.Blocked,
+                ProbeResult.Missing => CheckState.Missing,
+                _ => CheckState.Failed,
+            };
+            Merge(items, new CheckItem(id, name, state, aidId, state == CheckState.Failed ? $"erreur {probe.LastError}" : null));
+        }
+
+        foreach (string path in blocked)
+        {
+            string name = Path.GetFileName(path);
+            Merge(items, new CheckItem(name, name, probe.Test(path) == ProbeResult.Allowed ? CheckState.Open : CheckState.Ok, Detail: "doit rester fermé"));
+        }
+    }
+
+    private static void AddMissing(
+        Dictionary<string, CheckItem> items, PreauPaths paths, SoftwareList software, AidCatalog catalog, PreauSettings settings)
+    {
+        foreach (AllowedSoftware required in software.Allowed.Where(s => s.Required && FindProgram(s.Paths) is null))
+        {
+            Merge(items, new CheckItem(required.Name, required.Name, CheckState.Missing));
+        }
+
+        foreach (Aid aid in settings.Modes.SelectMany(m => m.Aids).Distinct().Select(catalog.Find).OfType<Aid>())
+        {
+            bool present = aid.Kind switch
+            {
+                AidKind.Program => FindProgram(aid.Paths) is not null,
+                AidKind.LibreOfficeExtension => ProfileBuilder.FindExtension(paths.Extensions, aid) is not null,
+                _ => true,
+            };
+            if (!present || aid.Kind != AidKind.Program)
+            {
+                Merge(items, new CheckItem(aid.Id, aid.Name, present ? CheckState.Ok : CheckState.Missing, aid.Id));
+            }
+        }
+    }
+
+    /// <summary>Un même logiciel sert à plusieurs modes : le pire résultat l'emporte.</summary>
+    private static void Merge(Dictionary<string, CheckItem> items, CheckItem item)
+    {
+        if (!items.TryGetValue(item.Id, out CheckItem? known) || known.State == CheckState.Ok)
+        {
+            items[item.Id] = item;
+        }
+    }
+
+    internal static string? FindProgram(IReadOnlyList<string> paths) =>
+        paths.Select(Expand).Select(p => p.EndsWith("\\*", StringComparison.Ordinal) ? FindMain(p) : p).FirstOrDefault(File.Exists);
+
+    /// <summary>« …\LibreOffice\program\* » : le programme principal est celui que Préau lance.</summary>
+    private static string FindMain(string folderPattern) => Path.Combine(Path.GetDirectoryName(folderPattern)!, "soffice.exe");
+
+    private static string Expand(string path) => Environment.ExpandEnvironmentVariables(path).Replace('/', '\\');
+
+    private static string ExpandRule(string rulePath)
+    {
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        return rulePath
+            .Replace("%SYSTEM32%", Path.Combine(windows, "System32"), StringComparison.Ordinal)
+            .Replace("%WINDIR%", windows, StringComparison.Ordinal);
+    }
+}

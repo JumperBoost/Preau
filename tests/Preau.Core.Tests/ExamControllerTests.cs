@@ -259,6 +259,8 @@ public sealed class ExamControllerTests : IDisposable
             Mode = mode.Id;
         }
 
+        public string? CloseForbidden(ExamSession session) => null;
+
         public WorkFolder OpenWorkFolder() => new(Desktop, _blank);
 
         public void LogOff(ExamSession session) => LoggedOff = true;
