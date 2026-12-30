@@ -1,13 +1,19 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Preau.Core.Aids;
+using Preau.Core.Changes;
 using Preau.Core.Copies;
+using Preau.Core.Locking;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
 using Preau.Core.Updates;
 
 namespace Preau.Core;
 
+/// <summary>
+/// Un champ absent d'un fichier garde sa valeur par défaut seulement si la propriété est en « set » :
+/// avec « init », le code généré le remet à zéro.
+/// </summary>
 [JsonSourceGenerationOptions(
     WriteIndented = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
@@ -20,4 +26,6 @@ namespace Preau.Core;
 [JsonSerializable(typeof(CopyRecord))]
 [JsonSerializable(typeof(UpdateManifest))]
 [JsonSerializable(typeof(IReadOnlyList<Aid>))]
+[JsonSerializable(typeof(List<SystemChange>))]
+[JsonSerializable(typeof(SoftwareList))]
 public sealed partial class PreauJsonContext : JsonSerializerContext;

@@ -7,24 +7,24 @@ public sealed record PreauSettings
 {
     public const int CurrentSchema = 1;
 
-    public int Schema { get; init; } = CurrentSchema;
+    public int Schema { get; set; } = CurrentSchema;
 
     /// <summary>Sert à nommer les copies déposées sur la clé.</summary>
-    public string StudentName { get; init; } = "";
+    public string StudentName { get; set; } = "";
 
-    public string AccountName { get; init; } = "Examen";
+    public string AccountName { get; set; } = "Examen";
 
-    public IReadOnlyList<ExamMode> Modes { get; init; } = DefaultModes;
+    public IReadOnlyList<ExamMode> Modes { get; set; } = DefaultModes;
 
     /// <summary>Logiciels ajoutés par l'administrateur, en plus du catalogue livré.</summary>
-    public IReadOnlyList<Aid> CustomAids { get; init; } = [];
+    public IReadOnlyList<Aid> CustomAids { get; set; } = [];
 
     /// <summary>Durée pendant laquelle l'élève peut reprendre une copie déjà rendue.</summary>
-    public int ResumeMinutes { get; init; } = 30;
+    public int ResumeMinutes { get; set; } = 30;
 
-    public int LowBatteryPercent { get; init; } = 15;
+    public int LowBatteryPercent { get; set; } = 15;
 
-    public bool AutomaticUpdates { get; init; } = true;
+    public bool AutomaticUpdates { get; set; } = true;
 
     public static IReadOnlyList<ExamMode> DefaultModes { get; } =
     [
@@ -33,7 +33,7 @@ public sealed record PreauSettings
             Id = "controle",
             Name = "Contrôle",
             Description = "Correcteur, syllabes en couleur, lecture à voix haute",
-            Color = "#1F6F63",
+            Color = "#0E7C66",
             Aids = [AidIds.SpellChecker, AidIds.Grammalecte, AidIds.LireCouleur, AidIds.PdfReader, AidIds.ReadAloud],
         },
         new()
@@ -41,14 +41,14 @@ public sealed record PreauSettings
             Id = "sans-correcteur",
             Name = "Sans correcteur",
             Description = "Pour une dictée, ou si l'orthographe est notée",
-            Color = "#9A3B2E",
+            Color = "#B4530A",
         },
         new()
         {
             Id = "maths",
             Name = "Maths",
             Description = "Fractions, opérations posées, tableaux, sans calculatrice",
-            Color = "#2F4FA0",
+            Color = "#2A4FC4",
             Aids =
             [
                 AidIds.SpellChecker, AidIds.Grammalecte, AidIds.LireCouleur, AidIds.PdfReader, AidIds.ReadAloud,

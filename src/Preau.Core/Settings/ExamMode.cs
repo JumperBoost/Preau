@@ -9,12 +9,12 @@ public sealed record ExamMode
 
     public required string Name { get; init; }
 
-    public string Description { get; init; } = "";
+    public string Description { get; set; } = "";
 
     /// <summary>Couleur de l'étiquette dans le bandeau, sous la forme #RRGGBB.</summary>
-    public string Color { get; init; } = "#1F6F63";
+    public string Color { get; set; } = "#0E7C66";
 
-    public IReadOnlyList<string> Aids { get; init; } = [];
+    public IReadOnlyList<string> Aids { get; set; } = [];
 
     public bool Allows(string aidId) => Aids.Contains(aidId, StringComparer.Ordinal);
 

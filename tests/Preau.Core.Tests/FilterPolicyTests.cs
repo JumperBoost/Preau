@@ -1,0 +1,80 @@
+using System.Xml.Linq;
+using Preau.Core.Aids;
+using Preau.Core.Locking;
+using Preau.Core.Settings;
+
+namespace Preau.Core.Tests;
+
+public class FilterPolicyTests
+{
+    private const string Sid = "S-1-5-21-1-2-3-1001";
+    private static readonly AidCatalog Catalog = AidCatalog.LoadBuiltin();
+    private static readonly SoftwareList Software = SoftwareList.LoadBuiltin();
+
+    private static FilterPolicy Build(string modeId) =>
+        FilterPolicy.Build(Sid, Software, Catalog, PreauSettings.DefaultModes.Single(m => m.Id == modeId).Aids);
+
+    private static XElement[] Rules(IEnumerable<FilterRule> rules, string who, string action) =>
+        [.. rules.Select(r => XElement.Parse(r.Xml)).Where(r => (string?)r.Attribute("UserOrGroupSid") == who && (string?)r.Attribute("Action") == action)];
+
+    private static string[] DeniedPaths(FilterPolicy policy) =>
+        [.. Rules(policy.Programs, Sid, "Deny").Select(r => (string)r.Element("Conditions")!.Element("FilePathCondition")!.Attribute("Path")!)];
+
+    private static string[] Exceptions(FilterPolicy policy) =>
+        [.. Rules(policy.Programs, Sid, "Deny").Single(r => r.Element("Exceptions") is not null)
+            .Descendants("Exceptions").Elements().Select(e => (string)e.Attribute("Path")!)];
+
+    [Fact]
+    public void Other_accounts_keep_everything()
+    {
+        FilterPolicy policy = Build("controle");
+
+        Assert.Equal("*", (string)Rules(policy.Programs, "S-1-1-0", "Allow").Single().Descendants("FilePathCondition").Single().Attribute("Path")!);
+        Assert.Single(Rules(policy.StoreApps, "S-1-1-0", "Allow"));
+        Assert.All(policy.Programs.Concat(policy.StoreApps), r => Assert.Contains((string)XElement.Parse(r.Xml).Attribute("UserOrGroupSid")!, new[] { Sid, "S-1-1-0" }));
+    }
+
+    [Fact]
+    public void Edge_opens_only_when_the_mode_has_the_pdf_aid()
+    {
+        const string edge = @"%PROGRAMFILES%\Microsoft\Edge\Application\msedge.exe";
+
+        Assert.Contains(edge, Exceptions(Build("controle")));
+        Assert.DoesNotContain(edge, Exceptions(Build("sans-correcteur")));
+    }
+
+    [Fact]
+    public void Windows_aid_is_blocked_when_the_mode_does_not_have_it()
+    {
+        const string magnifier = @"%SYSTEM32%\Magnify.exe";
+
+        Assert.DoesNotContain(magnifier, DeniedPaths(Build("controle")));
+        Assert.Contains(magnifier, DeniedPaths(Build("sans-correcteur")));
+    }
+
+    [Fact]
+    public void Calculator_is_blocked_everywhere_until_a_mode_allows_it()
+    {
+        Assert.All(PreauSettings.DefaultModes, m => Assert.Contains(@"%SYSTEM32%\calc.exe", DeniedPaths(Build(m.Id))));
+
+        FilterPolicy allowed = FilterPolicy.Build(Sid, Software, Catalog, [AidIds.Calculator]);
+        Assert.DoesNotContain(@"%SYSTEM32%\calc.exe", DeniedPaths(allowed));
+        Assert.Contains(allowed.StoreApps, r => r.Xml.Contains("MICROSOFT.WINDOWSCALCULATOR", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Same_mode_gives_the_same_rules()
+    {
+        Assert.Equal(Build("maths").Programs, Build("maths").Programs);
+        Assert.Distinct(Build("maths").Programs.Select(r => r.Id));
+    }
+
+    [Fact]
+    public void Software_list_refuses_a_place_the_pupil_can_write_to()
+    {
+        string json = """{ "version": 2, "allowed": [{ "name": "X", "paths": ["C:/Users/Public/x.exe"] }], "blockedPaths": [], "allowedPublishers": [] }""";
+        using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(json));
+
+        Assert.Throws<InvalidDataException>(() => SoftwareList.Read(stream));
+    }
+}

@@ -51,7 +51,8 @@
     "name": "Calculatrice",
     "description": "Celle de Windows",
     "kind": "Program",
-    "paths": ["%windir%/System32/calc.exe"]
+    "paths": ["%windir%/System32/calc.exe"],
+    "packages": ["Microsoft.WindowsCalculator"]
   },
   {
     "id": "geogebra",

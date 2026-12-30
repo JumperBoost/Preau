@@ -9,5 +9,6 @@
   <ItemGroup>
     <EmbeddedResource Include="LibreOffice/Extension/**" LogicalName="oxt/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
     <EmbeddedResource Include="Aids/catalog.json" LogicalName="aids/catalog.json" />
+    <EmbeddedResource Include="Locking/software.json" LogicalName="locking/software.json" />
   </ItemGroup>
 </Project>

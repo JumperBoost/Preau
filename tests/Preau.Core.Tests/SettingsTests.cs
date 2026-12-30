@@ -97,4 +97,15 @@ public sealed class SettingsTests : IDisposable
         using MemoryStream json = new(Encoding.UTF8.GetBytes("""[{ "id": "../x", "name": "", "description": "", "kind": "Builtin" }]"""));
         Assert.Throws<InvalidDataException>(() => new AidCatalog(AidCatalog.Read(json)));
     }
+
+    [Fact]
+    public void Missing_fields_keep_their_default_value()
+    {
+        PreauSettings settings = System.Text.Json.JsonSerializer.Deserialize("{}", PreauJsonContext.Default.PreauSettings)!;
+
+        Assert.Equal("Examen", settings.AccountName);
+        Assert.Equal(3, settings.Modes.Count);
+        Assert.True(settings.AutomaticUpdates);
+        Assert.All(AidCatalog.LoadBuiltin().All, a => Assert.NotNull(a.Paths));
+    }
 }

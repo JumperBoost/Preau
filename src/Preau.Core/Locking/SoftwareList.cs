@@ -1,0 +1,52 @@
+using System.Text.Json;
+
+namespace Preau.Core.Locking;
+
+/// <summary>Un logiciel que l'élève peut ouvrir dans tous les modes.</summary>
+public sealed record AllowedSoftware
+{
+    public required string Name { get; init; }
+
+    /// <summary>Fichiers à essayer, avec %ProgramFiles%, %ProgramFiles(x86)% ou %windir%. Le premier trouvé compte.</summary>
+    public required IReadOnlyList<string> Paths { get; init; }
+
+    /// <summary>Le contrôle est impossible sans lui.</summary>
+    public bool Required { get; init; }
+}
+
+/// <summary>
+/// Ce qui s'ouvre et ce qui est bloqué pendant un contrôle. Cette liste est séparée du programme :
+/// une version signée plus récente peut la remplacer quand Windows change.
+/// </summary>
+public sealed record SoftwareList
+{
+    public required int Version { get; init; }
+
+    public required IReadOnlyList<AllowedSoftware> Allowed { get; init; }
+
+    /// <summary>Outils de Windows interdits à l'élève, écrits comme dans AppLocker.</summary>
+    public required IReadOnlyList<string> BlockedPaths { get; init; }
+
+    /// <summary>Éditeurs d'applications du Store acceptés : Windows lui-même, pour le menu Démarrer et la recherche.</summary>
+    public required IReadOnlyList<string> AllowedPublishers { get; init; }
+
+    public static SoftwareList LoadBuiltin()
+    {
+        using Stream stream = typeof(SoftwareList).Assembly.GetManifestResourceStream("locking/software.json")
+            ?? throw new InvalidOperationException("La liste des logiciels manque dans le programme.");
+        return Read(stream);
+    }
+
+    public static SoftwareList Read(Stream json)
+    {
+        SoftwareList list = JsonSerializer.Deserialize(json, PreauJsonContext.Default.SoftwareList)
+            ?? throw new InvalidDataException("La liste des logiciels est vide.");
+        string? refused = list.Allowed.SelectMany(a => a.Paths).FirstOrDefault(p => !Aids.AidCatalog.IsProtectedPath(p));
+        if (refused is not null)
+        {
+            throw new InvalidDataException($"Emplacement refusé dans la liste des logiciels : « {refused} ».");
+        }
+
+        return list;
+    }
+}

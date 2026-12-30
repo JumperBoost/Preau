@@ -24,10 +24,13 @@ public sealed record Aid
     public required AidKind Kind { get; init; }
 
     /// <summary>Emplacements possibles du logiciel, avec %ProgramFiles%, %ProgramFiles(x86)% ou %windir%.</summary>
-    public IReadOnlyList<string> Paths { get; init; } = [];
+    public IReadOnlyList<string> Paths { get; set; } = [];
+
+    /// <summary>Applications du Store ouvertes par ce logiciel, sous leur nom de paquet.</summary>
+    public IReadOnlyList<string> Packages { get; set; } = [];
 
     /// <summary>Début du nom des fichiers .oxt reconnus.</summary>
-    public IReadOnlyList<string> ExtensionNames { get; init; } = [];
+    public IReadOnlyList<string> ExtensionNames { get; set; } = [];
 
     /// <summary>L'aide peut corriger l'orthographe : la gestion prévient si le correcteur du mode est coupé.</summary>
     public bool CanCorrectSpelling { get; init; }
