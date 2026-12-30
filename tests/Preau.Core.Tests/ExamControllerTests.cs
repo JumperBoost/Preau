@@ -133,6 +133,24 @@ public sealed class ExamControllerTests : IDisposable
     }
 
     [Fact]
+    public void After_a_power_cut_the_time_is_the_one_of_the_sheet_on_the_desktop()
+    {
+        OpenSession("a");
+        _controller.Start("controle", StartKind.New);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        Write("réponse");
+        _controller.Tick();
+        _clock.Advance(TimeSpan.FromSeconds(50));
+        Write("réponse complète");
+        DateTimeOffset written = _clock.GetUtcNow();
+
+        Restart();
+        OpenSession("b");
+        Assert.Equal(Opening.ContinueAfterFailure, _controller.Status.Opening);
+        Assert.Equal(written, _controller.Status.PreviousSave);
+    }
+
+    [Fact]
     public void The_time_of_the_last_save_is_the_one_of_the_file()
     {
         OpenSession("a");

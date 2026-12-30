@@ -321,7 +321,20 @@ public sealed class ExamController(
         if (_opening != Opening.ContinueAfterFailure)
         {
             Try("Remise à neuf du compte", ClearWork);
+            return;
         }
+
+        Try("Heure de la feuille retrouvée", () =>
+        {
+            // LibreOffice a pu enregistrer après le dernier passage du service.
+            DateTimeOffset? written = machine.OpenWorkFolder().ListEditedSince(_previous!.Start)
+                .Where(f => !CopyVault.IsDamaged(new FileInfo(f.FullPath)))
+                .Max(f => (DateTimeOffset?)f.Modified);
+            if (written > _previous.LastSave || _previous.LastSave is null)
+            {
+                _previous = _previous with { LastSave = written };
+            }
+        });
     }
 
     /// <summary>L'élève a fermé, ou bien le PC s'éteint.</summary>

@@ -113,7 +113,7 @@ public sealed class CopyVault(string root)
     }
 
     /// <summary>Une coupure pendant l'écriture laisse un fichier vide, ou de la bonne taille mais plein de zéros.</summary>
-    private static bool IsDamaged(FileInfo file)
+    internal static bool IsDamaged(FileInfo file)
     {
         Span<byte> start = stackalloc byte[16];
         using FileStream stream = FileHash.OpenShared(file.FullName);
