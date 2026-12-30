@@ -37,10 +37,15 @@ Regle Deny $sid '%SYSTEM32%\cmd.exe'
 Convertir; Attendre 'cmd.exe' 30 | Out-Null; Etat 'premier filtre'
 Start-Sleep 2
 Regle Deny $sid '%SYSTEM32%\whoami.exe'
-Convertir; $ok = Attendre 'whoami.exe'; Etat 'deuxième filtre, même méthode'
-if (-not $ok) { Convertir; $ok = Attendre 'whoami.exe'; Etat 'tâche relancée' }
-if (-not $ok) { & "$env:WINDIR\System32\appidpolicyconverter.exe"; Write-Host "    code $LASTEXITCODE"; $ok = Attendre 'whoami.exe'; Etat 'convertisseur lancé directement' }
-if (-not $ok) { & gpupdate.exe /target:computer /force | Out-Null; $ok = Attendre 'whoami.exe'; Etat 'gpupdate' }
-if (-not $ok) { Convertir; $ok = Attendre 'whoami.exe'; Etat 'tâche après gpupdate' }
-if (-not $ok) { & sc.exe stop AppIDSvc; Start-Sleep 2; & sc.exe start AppIDSvc; $ok = Attendre 'whoami.exe'; Etat 'service relancé' }
-Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Srp' -Recurse | ForEach-Object { Write-Host "    $($_.Name) $($_.Property -join ',')" }
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Srp\Gp' | Format-List | Out-String | Write-Host
+$r = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\SrpV2'
+Set-ItemProperty $r Essai 1 -Type DWord; Remove-ItemProperty $r Essai
+Convertir; $ok = Attendre 'whoami.exe'; Etat 'racine touchée'
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Srp\Gp' | Format-List | Out-String | Write-Host
+if (-not $ok) { Remove-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Srp\Gp' LastWriteTime; Convertir; $ok = Attendre 'whoami.exe'; Etat 'date oubliée' }
+Regle Deny $sid '%SYSTEM32%\hostname.exe'
+Set-ItemProperty $r Essai 1 -Type DWord; Remove-ItemProperty $r Essai
+Convertir; $ok = Attendre 'hostname.exe'; Etat 'troisième filtre'
+Remove-Item "$racine\*" -Recurse -Force; Remove-ItemProperty $racine EnforcementMode; Remove-Item $r -Recurse -Force
+Convertir; $t = Get-Date; while ((Bloque 'cmd.exe') -and ((Get-Date) - $t).TotalSeconds -lt 12) { Start-Sleep -Milliseconds 300 }
+Write-Host "    après retrait : cmd bloqué = $(Bloque 'cmd.exe'), $([int]((Get-Date) - $t).TotalMilliseconds) ms"; Etat 'retrait'
