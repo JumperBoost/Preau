@@ -52,16 +52,19 @@ try {
         Cliquer 'Retour à l''accueil'
         Attendre 'Vérifier maintenant'
     }
-    Get-Process Preau | ForEach-Object { Write-Host ("    mémoire de Gestion : {0:0} Mo" -f ($_.PrivateMemorySize64 / 1MB)); Stop-Process $_ }
+    (Start-Process "$cible\Preau.exe" '--gestion' -PassThru).WaitForExit(20000) | Out-Null
+    Verifier (@(Get-Process Preau).Count -eq 1) 'ouvrir Gestion deux fois montre la même fenêtre'
+    Get-Process Preau | ForEach-Object { Write-Host ("    mémoire de Gestion : {0:0} Mo" -f ($_.PrivateMemorySize64 / 1MB)) }
     Verifier (Test-Path "$cible\compte.png") 'l''image du compte est là'
     $raccourci = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Préau.lnk'
     Verifier ((New-Object -ComObject WScript.Shell).CreateShortcut($raccourci).TargetPath -eq "$cible\Preau.exe") 'Préau est dans le menu Démarrer'
 
-    # La même version par-dessus elle-même, comme le service le fait la nuit.
+    # La même version par-dessus elle-même, comme le service le fait la nuit. Gestion est encore ouverte.
     $avant = (Envoyer @{ kind = 'Status' }).accountName
     $code = Start-Process $Installation '--silencieux' -PassThru
     Mesurer 'mise à jour' { $code.WaitForExit() }
     Verifier ($code.ExitCode -eq 0) 'la mise à jour se fait sans écran'
+    Verifier ($null -eq (Get-Process Preau -ErrorAction SilentlyContinue)) 'Gestion s''est fermée'
     Verifier ((Envoyer @{ kind = 'Status' }).accountName -eq $avant) 'le service repart avec le même compte'
     Verifier (-not (Test-Path "$cible.ancien") -and -not (Test-Path "$cible.nouveau")) 'rien ne traîne à côté du programme'
 

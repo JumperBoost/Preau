@@ -65,6 +65,7 @@ internal static partial class Program
             throw new InvalidOperationException("Un contrôle est en cours. Fermer d'abord la session du compte Examen.");
         }
 
+        CloseScreens();
         Stop();
         try
         {
@@ -84,6 +85,21 @@ internal static partial class Program
         folder.Keep();
         new PreauInstaller(paths).Register();
         return status.Installed;
+    }
+
+    /// <summary>Gestion peut être ouverte pendant qu'on lance ce fichier à la main : Windows refuserait de remplacer le programme.</summary>
+    private static void CloseScreens()
+    {
+        foreach (Process screen in Process.GetProcessesByName("Preau"))
+        {
+            using (screen)
+            {
+                if (screen.CloseMainWindow())
+                {
+                    screen.WaitForExit(TimeSpan.FromSeconds(10));
+                }
+            }
+        }
     }
 
     private static void Stop()

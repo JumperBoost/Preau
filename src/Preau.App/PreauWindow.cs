@@ -62,7 +62,7 @@ internal static class PreauWindow
     {
         Window window = new()
         {
-            Title = "Préau",
+            Title = "Avis de Préau",
             WindowDecorations = WindowDecorations.None,
             SizeToContent = SizeToContent.WidthAndHeight,
             CanResize = false,

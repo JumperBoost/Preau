@@ -61,9 +61,7 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
                 break;
             case null when !IsAdministrator():
                 StudentFlow student = new(CreateDesk(), _settings, TimeProvider.System, app.Apply);
-                Window window = PreauWindow.Create("Préau", new StudentView { DataContext = student }, 980, 566);
-                Show(window);
-                window.KeepFresh(student.RefreshAsync);
+                ShowOnce(PreauWindow.Create("Préau", new StudentView { DataContext = student }, 980, 566), student.RefreshAsync);
                 break;
             case null when IsElevated(PreauInstaller.ManagementArgument):
                 OpenManagement();
@@ -77,9 +75,7 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
     private void OpenManagement()
     {
         DeskFlow flow = new(CreateDesk(), CreateKit(), _settings, TimeProvider.System, app.Apply);
-        Window window = PreauWindow.Create("Préau, gestion", new DeskView { DataContext = flow }, 1280, 720);
-        Show(window);
-        window.KeepFresh(flow.RefreshAsync);
+        ShowOnce(PreauWindow.Create("Préau, gestion", new DeskView { DataContext = flow }, 1280, 720), flow.RefreshAsync);
     }
 
     private async Task OpenNoticeAsync()
@@ -99,6 +95,18 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
     private WindowsDesk CreateDesk() => new(_paths, () => desktop.MainWindow);
 
     private WindowsKit CreateKit() => new(_paths, AidCatalog.LoadBuiltin().With(_settings.CustomAids), () => desktop.MainWindow);
+
+    private void ShowOnce(Window window, Func<Task> refresh)
+    {
+        if (RunningWindow.BringForward(window.Title!))
+        {
+            desktop.Shutdown();
+            return;
+        }
+
+        Show(window);
+        window.KeepFresh(refresh);
+    }
 
     private void Show(Window window)
     {
