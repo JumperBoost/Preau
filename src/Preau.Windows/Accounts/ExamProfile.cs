@@ -14,6 +14,8 @@ public static unsafe partial class ExamProfile
     private const string Policies = @"Software\Microsoft\Windows\CurrentVersion\Policies";
     private const string Advanced = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
 
+    private const string Edge = @"Software\Policies\Microsoft\Edge";
+
     private static readonly (string Key, string Name, int Value)[] Settings =
     [
         // Explorateur : le disque du PC est caché, la clé USB et le Bureau restent visibles.
@@ -27,8 +29,34 @@ public static unsafe partial class ExamProfile
         ($@"{Advanced}", "ShowTaskViewButton", 0),
         ($@"{Advanced}", "ShowCopilotButton", 0),
         ($@"{Advanced}", "LaunchTo", 1),
+        ($@"{Advanced}", "StartShownOnUpgrade", 1), // Sinon le menu Démarrer s'ouvre seul la première fois.
         (@"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 0),
         (@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1),
+
+        // Le contrôle d'avant ne laisse pas ses fichiers dans le menu Démarrer.
+        ($@"{Advanced}", "Start_TrackDocs", 0),
+        ($@"{Policies}\Explorer", "NoRecentDocsHistory", 1),
+
+        // Rien ne démarre avec la session, ni OneDrive ni les outils du fabricant : Windows afficherait un refus pour chacun.
+        ($@"{Policies}\Explorer", "DisableCurrentUserRun", 1),
+        ($@"{Policies}\Explorer", "DisableCurrentUserRunOnce", 1),
+        ($@"{Policies}\Explorer", "DisableLocalMachineRun", 1),
+        ($@"{Policies}\Explorer", "DisableLocalMachineRunOnce", 1),
+
+        // Edge ne sert qu'à lire un PDF : ni jeu, ni Copilot, ni correcteur.
+        (Edge, "HideFirstRunExperience", 1),
+        (Edge, "BrowserSignin", 0),
+        (Edge, "AllowSurfGame", 0),
+        (Edge, "HubsSidebarEnabled", 0),
+        (Edge, "Microsoft365CopilotChatIconEnabled", 0),
+        (Edge, "ComposeInlineEnabled", 0),
+        (Edge, "GenAILocalFoundationalModelSettings", 1),
+        (Edge, "BuiltInAIAPIsEnabled", 0),
+        (Edge, "SpellcheckEnabled", 0),
+        (Edge, "MicrosoftEditorProofingEnabled", 0),
+        (Edge, "TextPredictionEnabled", 0),
+        (Edge, "StartupBoostEnabled", 0),
+        (Edge, "BackgroundModeEnabled", 0),
 
         // Aucune aide à l'orthographe venue de Windows : c'est le mode qui décide.
         (@"Software\Microsoft\Input\Settings", "EnableHwkbTextPrediction", 0),

@@ -30,6 +30,24 @@ public sealed class CopyVault(string root)
 
     public void WriteRecord(string folder, CopyRecord record) => Store(folder).Write(record);
 
+    /// <summary>Une séance où rien n'a été écrit ne laisse pas de copie vide.</summary>
+    public bool DeleteIfEmpty(string folder)
+    {
+        string files = FilesPath(folder);
+        if (Directory.Exists(files) && Directory.EnumerateFiles(files, "*", SearchOption.AllDirectories).Any())
+        {
+            return false;
+        }
+
+        string copy = Path.GetDirectoryName(files)!;
+        if (Directory.Exists(copy))
+        {
+            Directory.Delete(copy, recursive: true);
+        }
+
+        return true;
+    }
+
     /// <summary>Met à l'abri ce qui a changé. Sans danger à appeler souvent, même fichier ouvert.</summary>
     public int Save(string folder, WorkFolder work) => FileCopier.CopyChanged(work.ListWork(), FilesPath(folder));
 

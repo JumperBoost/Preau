@@ -27,8 +27,11 @@ public interface IExamMachine
     void ApplyMode(ExamMode mode);
 
     /// <summary>Ferme ce qui est ouvert sans y être autorisé, si le filtre de Windows l'a laissé passer.</summary>
-    /// <returns>Le nom d'un programme fermé, ou null.</returns>
-    string? CloseForbidden(ExamSession session);
+    /// <returns>Les noms des programmes fermés.</returns>
+    IReadOnlyList<string> CloseForbidden(ExamSession session);
+
+    /// <summary>Remet les réglages du bureau, que l'élève ou Windows a pu changer.</summary>
+    void ResetDesktopSettings();
 
     /// <summary>Le Bureau et les autres dossiers du compte où l'élève peut écrire.</summary>
     WorkFolder OpenWorkFolder();
@@ -99,6 +102,7 @@ public sealed class ExamController(
     private static readonly TimeSpan StartupTime = TimeSpan.FromSeconds(30);
 
     private readonly Lock _lock = new();
+    private readonly HashSet<string> _closedNames = [];
     private ExamSession? _session;
     private SessionState? _state;
     private SessionState? _previous;
@@ -171,7 +175,8 @@ public sealed class ExamController(
                 Try("Ouverture des écrans", () => machine.ShowApp(session));
             }
 
-            if (machine.CloseForbidden(session) is { } name)
+            // Un programme qui se rouvre tout seul est refermé sans rien dire : un message sans fin empêcherait d'écrire.
+            foreach (string name in machine.CloseForbidden(session).Where(_closedNames.Add))
             {
                 log($"Logiciel fermé par Préau : {name}");
 
@@ -284,6 +289,7 @@ public sealed class ExamController(
 
     private void OnSessionOpened(ExamSession session)
     {
+        Try("Réglages du bureau", machine.ResetDesktopSettings);
         _previous = store.Read();
         if (_previous is { IsOpen: true } && _previous.WindowsSession == session.Key)
         {
@@ -292,6 +298,11 @@ public sealed class ExamController(
             _phase = ExamPhase.Working;
             log("Séance retrouvée après un arrêt du service.");
             return;
+        }
+
+        if (_previous is { IsOpen: false } && vault.ReadRecord(_previous.CopyFolder) is null)
+        {
+            _previous = null; // Rien n'avait été écrit, ou la copie a été effacée.
         }
 
         _state = null;
@@ -324,6 +335,7 @@ public sealed class ExamController(
         _lastSave = null;
         _saveFailing = false;
         _closed = null;
+        _closedNames.Clear();
     }
 
     /// <summary>N'efface que ce qui est déjà gardé à l'identique.</summary>
@@ -383,7 +395,7 @@ public sealed class ExamController(
         Try("Fermeture de la séance", () =>
         {
             store.Write(_state);
-            if (vault.ReadRecord(_state.CopyFolder) is { } record)
+            if (!vault.DeleteIfEmpty(_state.CopyFolder) && vault.ReadRecord(_state.CopyFolder) is { } record)
             {
                 vault.WriteRecord(_state.CopyFolder, record with { End = Now });
             }

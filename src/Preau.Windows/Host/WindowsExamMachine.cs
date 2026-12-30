@@ -96,8 +96,16 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.Windows),
         [Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)]);
 
-    public string? CloseForbidden(ExamSession session) =>
-        Volatile.Read(ref _rules) is { } rules ? SessionPrograms.CloseForbidden(session.Id, rules) : null;
+    public IReadOnlyList<string> CloseForbidden(ExamSession session) =>
+        Volatile.Read(ref _rules) is { } rules ? SessionPrograms.CloseForbidden(session.Id, _installation.AccountSid, rules) : [];
+
+    public void ResetDesktopSettings()
+    {
+        if (ExamProfile.Prepare(_installation.AccountSid) is { Count: > 0 } refused)
+        {
+            _log($"Réglages refusés par Windows : {string.Join(", ", refused)}");
+        }
+    }
 
     public WorkFolder OpenWorkFolder()
     {

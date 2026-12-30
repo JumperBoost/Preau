@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using Preau.Core.Locking;
 
 namespace Preau.Windows.Sessions;
@@ -9,13 +10,14 @@ internal static unsafe partial class SessionPrograms
 {
     public static bool IsRunning(uint session, string program) => List(session).Any(p => p.Path.Equals(program, StringComparison.OrdinalIgnoreCase));
 
-    /// <returns>Le nom du dernier programme fermé, ou null.</returns>
-    public static string? CloseForbidden(uint session, ProgramRules rules)
+    /// <summary>Ne touche qu'aux programmes du compte : dans sa session, Windows et les pilotes ont aussi les leurs.</summary>
+    /// <returns>Les noms des programmes fermés.</returns>
+    public static IReadOnlyList<string> CloseForbidden(uint session, string accountSid, ProgramRules rules)
     {
-        string? closed = null;
+        List<string> closed = [];
         foreach ((int id, string path) in List(session))
         {
-            if (rules.IsAllowed(path))
+            if (rules.IsAllowed(path) || ReadOwner(id) != accountSid)
             {
                 continue;
             }
@@ -24,7 +26,7 @@ internal static unsafe partial class SessionPrograms
             {
                 using Process process = Process.GetProcessById(id);
                 process.Kill();
-                closed = Path.GetFileNameWithoutExtension(path);
+                closed.Add(Path.GetFileNameWithoutExtension(path));
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
             {
@@ -52,6 +54,32 @@ internal static unsafe partial class SessionPrograms
         return programs;
     }
 
+    private static string? ReadOwner(int id)
+    {
+        nint handle = OpenProcess(0x1000, false, (uint)id);
+        if (handle == 0)
+        {
+            return null;
+        }
+
+        bool opened = OpenProcessToken(handle, 0x8, out nint token);
+        CloseHandle(handle);
+        if (!opened)
+        {
+            return null;
+        }
+
+        try
+        {
+            using WindowsIdentity owner = new(token);
+            return owner.User?.Value;
+        }
+        finally
+        {
+            CloseHandle(token);
+        }
+    }
+
     private static string? ReadPath(int id)
     {
         nint handle = OpenProcess(0x1000, false, (uint)id);
@@ -73,6 +101,10 @@ internal static unsafe partial class SessionPrograms
 
     [LibraryImport("kernel32.dll")]
     private static partial nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
+
+    [LibraryImport("advapi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool OpenProcessToken(nint process, uint access, out nint token);
 
     [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW")]
     [return: MarshalAs(UnmanagedType.Bool)]

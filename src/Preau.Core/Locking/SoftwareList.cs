@@ -36,6 +36,12 @@ public sealed record SoftwareList
     /// <summary>Applications de Windows interdites malgré leur éditeur, par exemple les widgets.</summary>
     public IReadOnlyList<string> BlockedPackages { get; set; } = [];
 
+    /// <summary>
+    /// Programmes que Windows ouvre pour lui-même, comme celui de la recherche. L'élève ne peut pas les lancer,
+    /// mais Préau ne les ferme pas : Windows les rouvrirait sans fin.
+    /// </summary>
+    public IReadOnlyList<string> OpenedByWindows { get; set; } = [];
+
     public static SoftwareList LoadBuiltin()
     {
         using Stream stream = typeof(SoftwareList).Assembly.GetManifestResourceStream("locking/software.json")
@@ -63,7 +69,7 @@ public sealed record SoftwareList
     {
         SoftwareList list = JsonSerializer.Deserialize(json, PreauJsonContext.Default.SoftwareList)
             ?? throw new InvalidDataException("La liste des logiciels est vide.");
-        string? refused = list.Allowed.SelectMany(a => a.Paths).FirstOrDefault(p => !IsProtected(p));
+        string? refused = list.Allowed.SelectMany(a => a.Paths).Concat(list.OpenedByWindows).FirstOrDefault(p => !IsProtected(p));
         if (refused is not null)
         {
             throw new InvalidDataException($"Emplacement refusé dans la liste des logiciels : « {refused} ».");

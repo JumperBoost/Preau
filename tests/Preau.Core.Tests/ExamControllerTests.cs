@@ -206,6 +206,36 @@ public sealed class ExamControllerTests : IDisposable
         Assert.Contains(_log, l => l.StartsWith("Réglage du filtre", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void A_program_that_reopens_by_itself_is_announced_once()
+    {
+        OpenSession("a");
+        _controller.Start("controle", StartKind.New);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        _machine.Forbidden = ["jeu"];
+        _controller.Tick();
+        ClosedProgram first = _controller.Status.Closed!;
+        Assert.Equal("jeu", first.Name);
+
+        _clock.Advance(TimeSpan.FromSeconds(2));
+        _controller.Tick();
+        Assert.Equal(first, _controller.Status.Closed);
+        Assert.Single(_log, l => l.Contains("jeu", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_exam_where_nothing_was_written_leaves_no_copy()
+    {
+        OpenSession("a");
+        _controller.Start("controle", StartKind.New);
+        Assert.True(_controller.Close());
+        CloseWindows();
+        Assert.Empty(_vault.List());
+
+        OpenSession("b");
+        Assert.Equal(Opening.New, _controller.Status.Opening);
+    }
+
     private sealed class Clock : TimeProvider
     {
         private DateTimeOffset _now = new(2026, 1, 5, 9, 0, 0, TimeSpan.Zero);
@@ -259,7 +289,13 @@ public sealed class ExamControllerTests : IDisposable
             Mode = mode.Id;
         }
 
-        public string? CloseForbidden(ExamSession session) => null;
+        public IReadOnlyList<string> Forbidden { get; set; } = [];
+
+        public IReadOnlyList<string> CloseForbidden(ExamSession session) => Forbidden;
+
+        public void ResetDesktopSettings()
+        {
+        }
 
         public WorkFolder OpenWorkFolder() => new(Desktop, _blank);
 

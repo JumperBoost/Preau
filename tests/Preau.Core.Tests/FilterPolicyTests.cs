@@ -81,6 +81,10 @@ public class FilterPolicyTests
         Assert.Throws<InvalidDataException>(() => SoftwareList.Read(stream));
     }
 
+    [Fact]
+    public void What_windows_opens_for_itself_is_not_offered_to_the_student() =>
+        Assert.DoesNotContain(Build("controle").Programs, r => r.Xml.Contains("EdgeWebView", StringComparison.OrdinalIgnoreCase));
+
     [Theory]
     [InlineData(@"C:\Windows\System32\svchost.exe", true)]
     [InlineData(@"C:\Windows\System32\cmd.exe", false)]
@@ -96,6 +100,7 @@ public class FilterPolicyTests
     [InlineData(@"C:\Program Files\WindowsApps\Microsoft.WindowsCalculator_11.2_x64__8wekyb3d8bbwe\CalculatorApp.exe", false)]
     [InlineData(@"C:\Program Files\WindowsApps\MicrosoftWindows.Client.CBS_1000.1_x64__cw5n1h2txyewy\SearchHost.exe", true)]
     [InlineData(@"C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_525.1_x64__cw5n1h2txyewy\Dashboard\Widgets.exe", false)]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\152.0.4191.66\msedgewebview2.exe", true)]
     [InlineData(@"C:\Users\Examen\Desktop\jeu.exe", false)]
     public void Already_open_programs_follow_the_same_rules(string program, bool allowed)
     {

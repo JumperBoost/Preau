@@ -63,6 +63,7 @@
     "%SYSTEM32%\\Microsoft\\Crypto\\RSA\\MachineKeys\\*"
   ],
   "blockedPackages": ["MicrosoftWindows.Client.WebExperience", "Microsoft.Windows.Ai.Copilot.Provider", "MicrosoftWindows.Client.AIX", "MicrosoftWindows.Client.CoreAI"],
+  "openedByWindows": ["%ProgramFiles(x86)%/Microsoft/EdgeWebView/Application/*"],
   "allowedPublishers": [
     "CN=MICROSOFT WINDOWS, O=MICROSOFT CORPORATION, L=REDMOND, S=WASHINGTON, C=US"
   ]
