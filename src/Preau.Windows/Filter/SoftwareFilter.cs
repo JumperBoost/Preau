@@ -71,11 +71,11 @@ public static class SoftwareFilter
     /// <summary>Windows relit le registre et prépare ses propres fichiers. Prend quelques secondes.</summary>
     private static void Reload()
     {
-        // Windows compare la date de la clé principale, et elle seule. Changer une règle ne suffit donc pas.
-        using (RegistryKey? root = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Root, writable: true))
+        // Windows garde une date de dernière lecture et ne relit rien si elle n'a pas changé.
+        // Nos règles n'en portent pas : l'effacer est la seule façon de faire prendre un changement de mode.
+        using (RegistryKey? state = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Srp\Gp", writable: true))
         {
-            root?.SetValue("Preau", 1, RegistryValueKind.DWord);
-            root?.DeleteValue("Preau", throwOnMissingValue: false);
+            state?.DeleteValue("LastWriteTime", throwOnMissingValue: false);
         }
 
         string system = Environment.GetFolderPath(Environment.SpecialFolder.System);

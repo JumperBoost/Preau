@@ -81,6 +81,9 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             output.WriteLine($"{change.Kind} {change.Target} {change.Name} avant : {change.Previous ?? "rien"}");
         }
 
+        // Sans le compte, plus personne à essayer : le filtre est donc retiré d'abord, seul.
+        SoftwareFilter.Remove();
+        Measure("filtre retiré", () => exam.WaitFor(Cmd, ProbeResult.Allowed, TimeSpan.FromSeconds(60)));
         IReadOnlyList<RevertFailure> failures = journal.Revert(new SystemReverter());
 
         Assert.True(failures.Count == 0, string.Join("\n", failures.Select(f => $"{f.Change.Kind} {f.Change.Target} : {f.Reason}")));
