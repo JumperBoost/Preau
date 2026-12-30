@@ -16,6 +16,11 @@ public static class SoftwareFilter
     private const string Root = @"SOFTWARE\Policies\Microsoft\Windows\SrpV2";
     private const string Service = "AppIDSvc";
     private const string OwnerMark = "Name=\"Préau : ";
+    private const string StateKey = @"SYSTEM\CurrentControlSet\Control\Srp\Gp";
+    private const string ReadDate = "LastWriteTime";
+
+    private static readonly TimeSpan StartingDelay = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan ReadingDelay = TimeSpan.FromSeconds(20);
 
     public static void Apply(FilterPolicy policy, ChangeJournal journal)
     {
@@ -72,15 +77,19 @@ public static class SoftwareFilter
         Reload();
     }
 
-    /// <summary>Windows relit le registre et prépare ses propres fichiers. Prend quelques secondes.</summary>
+    /// <summary>
+    /// Windows relit le registre et prépare ses propres fichiers. Revient quand c'est fini : changer le registre
+    /// pendant la lecture laisserait l'ancien filtre en place.
+    /// </summary>
     private static void Reload()
     {
+        // Une lecture déjà commencée n'a pas vu nos règles, et Windows n'en lance pas deux à la fois.
+        WaitWhile(IsReading, ReadingDelay);
+
         // Windows garde une date de dernière lecture et ne relit rien si elle n'a pas changé.
         // Nos règles n'en portent pas : l'effacer est la seule façon de faire prendre un changement de mode.
-        using (RegistryKey? state = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Srp\Gp", writable: true))
-        {
-            state?.DeleteValue("LastWriteTime", throwOnMissingValue: false);
-        }
+        using RegistryKey? state = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(StateKey, writable: true);
+        state?.DeleteValue(ReadDate, throwOnMissingValue: false);
 
         string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
         using Process process = Process.Start(new ProcessStartInfo(Path.Combine(system, "schtasks.exe"))
@@ -96,6 +105,29 @@ public static class SoftwareFilter
         if (process.ExitCode != 0)
         {
             throw new InvalidOperationException($"Windows n'a pas relu les règles du filtre : {error.Trim()}");
+        }
+
+        WaitWhile(() => !IsReading() && state?.GetValue(ReadDate) is null, StartingDelay);
+        WaitWhile(IsReading, ReadingDelay);
+    }
+
+    private static bool IsReading()
+    {
+        Process[] readers = Process.GetProcessesByName("appidpolicyconverter");
+        foreach (Process reader in readers)
+        {
+            reader.Dispose();
+        }
+
+        return readers.Length > 0;
+    }
+
+    private static void WaitWhile(Func<bool> condition, TimeSpan limit)
+    {
+        long end = Environment.TickCount64 + (long)limit.TotalMilliseconds;
+        while (condition() && Environment.TickCount64 < end)
+        {
+            Thread.Sleep(20);
         }
     }
 

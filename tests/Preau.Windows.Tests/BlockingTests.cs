@@ -76,6 +76,17 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(ProbeResult.Blocked, exam.Test(Edge));
         Assert.Equal(ProbeResult.Allowed, other.Test(Magnifier));
 
+        // Plusieurs fois de suite : Windows relit les règles de son côté, et une lecture pourrait en gêner une autre.
+        for (int i = 1; i <= 4; i++)
+        {
+            Apply(sid, "controle", journal);
+            Measure($"retour au premier mode {i}", () => exam.WaitFor(Magnifier, ProbeResult.Allowed, TimeSpan.FromSeconds(20)));
+            SoftwareFilter.Remove();
+            Measure($"filtre retiré {i}", () => exam.WaitFor(Cmd, ProbeResult.Allowed, TimeSpan.FromSeconds(20)));
+            Apply(sid, "sans-correcteur", journal);
+            Measure($"filtre reposé {i}", () => exam.WaitFor(Magnifier, ProbeResult.Blocked, TimeSpan.FromSeconds(20)));
+        }
+
         foreach (SystemChange change in journal.Changes)
         {
             output.WriteLine($"{change.Kind} {change.Target} {change.Name} avant : {change.Previous ?? "rien"}");
@@ -157,9 +168,14 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         Assert.Throws<InvalidOperationException>(() => ExamAccount.Create(ExamName, "Essai", journal));
     }
 
-    private static void Apply(string sid, string mode, ChangeJournal journal) => SoftwareFilter.Apply(
-        FilterPolicy.Build(sid, SoftwareList.LoadBuiltin(), AidCatalog.LoadBuiltin(), PreauSettings.DefaultModes.Single(m => m.Id == mode).Aids),
-        journal);
+    private void Apply(string sid, string mode, ChangeJournal journal)
+    {
+        long start = Environment.TickCount64;
+        SoftwareFilter.Apply(
+            FilterPolicy.Build(sid, SoftwareList.LoadBuiltin(), AidCatalog.LoadBuiltin(), PreauSettings.DefaultModes.Single(m => m.Id == mode).Aids),
+            journal);
+        output.WriteLine($"règles du mode {mode} relues en {(Environment.TickCount64 - start) / 1000.0:0.0} s");
+    }
 
     private void Measure(string what, Func<bool> action)
     {
