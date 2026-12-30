@@ -3,8 +3,13 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Preau.App.Exam;
+using Preau.App.Removal;
+using Preau.App.Setup;
+using Preau.App.Sheets;
 using Preau.Core.Copies;
+using Preau.Core.Link;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
 
@@ -60,6 +65,37 @@ public class ScreenshotTests
         Save(label, "eleve-2-etiquette-batterie");
     }
 
+    [AvaloniaFact]
+    public async Task Setup_screens()
+    {
+        SetupFlowTests.FakePc pc = new();
+        SetupFlow flow = new(pc, new SetupFlowTests.FakeKit());
+        Window window = Show(new SheetView { DataContext = flow });
+        await flow.StartAsync();
+        Save(window, "installation-1-windows");
+        await SetupFlowTests.Press(flow, "Continuer");
+        Save(window, "installation-2-compte");
+        await SetupFlowTests.Press(flow, "Créer le compte");
+        Save(window, "installation-3-trousse");
+        await SetupFlowTests.Press(flow, "Continuer");
+        Save(window, "installation-4-essai");
+    }
+
+    [AvaloniaFact]
+    public async Task Removal_screens()
+    {
+        RemovalFlowTests.FakeMachine machine = new() { Refused = UndoStep.Software };
+        RemovalFlow flow = new(machine);
+        Window window = Show(new SheetView { DataContext = flow });
+        flow.Start();
+        Save(window, "retrait-1-question");
+        await SetupFlowTests.Press(flow, "Retirer Préau");
+        Save(window, "retrait-2-echec");
+        machine.Refused = null;
+        await SetupFlowTests.Press(flow, "Réessayer");
+        Save(window, "retrait-3-fini");
+    }
+
     private static ExamFlow Create(FakeDesk desk) => new(desk, new PreauSettings(), new FakeDesk.Clock());
 
     private static Window Show(Control content)
@@ -71,6 +107,7 @@ public class ScreenshotTests
 
     private static void Save(Window window, string name)
     {
+        Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         Bitmap? frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);

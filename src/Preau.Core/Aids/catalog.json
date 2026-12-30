@@ -12,6 +12,10 @@
     "description": "Grammaire, dans LibreOffice",
     "kind": "LibreOfficeExtension",
     "extensionNames": ["grammalecte"],
+    "download": {
+      "address": "https://grammalecte.net/oxt/Grammalecte-fr-v2.3.0.oxt",
+      "sha256": "dc5dcff4211d56fe202b111b9a264901fbb8a9aca0a3ccf18f000b51ee551d95"
+    },
     "canCorrectSpelling": true
   },
   {
@@ -19,7 +23,11 @@
     "name": "Syllabes en couleur",
     "description": "LireCouleur, dans LibreOffice",
     "kind": "LibreOfficeExtension",
-    "extensionNames": ["lirecouleur"]
+    "extensionNames": ["lirecouleur"],
+    "download": {
+      "address": "https://extensions.libreoffice.org/assets/downloads/z/lirecouleur.oxt",
+      "sha256": "86ae354b8272455f90b7c855b03d0d08bb8593dbaec4f21f93ff2ce2a57676e5"
+    }
   },
   {
     "id": "pdf",

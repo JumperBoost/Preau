@@ -9,12 +9,16 @@ public static partial class OfficeDownload
     public static Uri Index { get; } = new("https://download.documentfoundation.org/libreoffice/stable/");
 
     /// <summary>
-    /// La page liste une ou deux versions. La plus ancienne des deux a déjà reçu plusieurs corrections :
-    /// c'est celle que la Document Foundation conseille quand la stabilité compte.
+    /// La page garde plusieurs générations, dont des anciennes qui ne sont plus corrigées. La bonne est
+    /// la plus récente qui a déjà reçu quelques corrections : jamais une génération qui vient de sortir.
     /// </summary>
-    public static Version ChooseVersion(string indexPage) =>
-        VersionLink().Matches(indexPage).Select(m => Version.Parse(m.Groups[1].Value)).Order().FirstOrDefault()
+    public static Version ChooseVersion(string indexPage)
+    {
+        const int settled = 3;
+        Version[] versions = [.. VersionLink().Matches(indexPage).Select(m => Version.Parse(m.Groups[1].Value)).OrderDescending()];
+        return versions.FirstOrDefault(v => v.Build >= settled) ?? versions.FirstOrDefault()
             ?? throw new InvalidDataException("La page de LibreOffice ne donne aucune version.");
+    }
 
     public static Uri InstallerOf(Version version, bool isArm)
     {

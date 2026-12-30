@@ -211,4 +211,15 @@ public sealed class CopyTests : IDisposable
     [InlineData("...", "Copie")]
     [InlineData("", "Copie")]
     public void Names_are_accepted_by_windows(string text, string expected) => Assert.Equal(expected, SafeName.From(text, "Copie"));
+
+    [Fact]
+    public void Leaving_the_pc_takes_every_copy_and_never_mixes_with_an_older_folder()
+    {
+        _folder.Write("travail/a.odt", "un");
+        _vault.Save(_session, _work);
+        string documents = _folder.Sub("documents");
+        string first = CopyExport.Run(_vault, documents);
+        Assert.Equal("un", File.ReadAllText(Path.Combine(first, _session, "a.odt")));
+        Assert.NotEqual(first, CopyExport.Run(_vault, documents));
+    }
 }

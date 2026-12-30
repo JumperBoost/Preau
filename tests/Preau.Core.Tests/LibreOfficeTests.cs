@@ -102,4 +102,16 @@ public sealed class LibreOfficeTests
         Assert.Equal(1, report.Saved);
         Assert.Equal(["b.odt : disque plein"], report.Failures);
     }
+
+    [Theory]
+    [InlineData("26.8.4", "25.8.7 26.2.7 26.8.3 26.8.4")]
+    [InlineData("26.8.6", "26.8.6 27.2.0 27.2.1")]
+    [InlineData("27.2.0", "27.2.0")]
+    public void The_download_is_recent_but_settled(string expected, string listed)
+    {
+        string page = string.Concat(listed.Split(' ').Select(v => $"<a href=\"{v}/\">{v}/</a> <a href=\"/libreoffice/\">Parent</a>"));
+        Version version = OfficeDownload.ChooseVersion(page);
+        Assert.Equal(expected, version.ToString());
+        Assert.EndsWith($"/stable/{expected}/win/x86_64/LibreOffice_{expected}_Win_x86-64.msi", OfficeDownload.InstallerOf(version, isArm: false).ToString(), StringComparison.Ordinal);
+    }
 }

@@ -1,0 +1,60 @@
+# Installe Préau par ses écrans, avec LibreOffice et les extensions, l'essaie, puis le retire.
+# À utiliser seulement sur une machine jetable.
+param([Parameter(Mandatory)] [string] $Installation)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/canal.ps1"
+. "$PSScriptRoot/ecran.ps1"
+$cible = Join-Path $env:ProgramFiles 'Preau'
+$donnees = Join-Path $env:ProgramData 'Preau'
+$retrait = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Preau'
+
+function Mesurer([string] $Quoi, [scriptblock] $Action) {
+    $debut = Get-Date
+    & $Action
+    Write-Host ("    {0} : {1:0.0} s" -f $Quoi, ((Get-Date) - $debut).TotalSeconds)
+}
+
+try {
+    Mesurer 'ouverture' { Start-Process $Installation -Wait; Attendre 'Ce PC convient' 60 }
+    Write-Host "    $((Textes) -join ' | ')"
+    Cliquer 'Continuer'
+    Attendre 'Le compte Examen'
+    Cliquer 'Créer le compte'
+    Mesurer 'compte' { Attendre 'Remplir la trousse' 90 }
+    Verifier ($null -ne (Get-LocalUser 'Examen' -ErrorAction SilentlyContinue)) 'le compte Examen existe'
+    Verifier ((Get-ItemProperty $retrait).UninstallString -like '*--retrait') 'Préau est dans les applications installées'
+
+    foreach ($aide in 'LibreOffice', 'Grammalecte', 'Syllabes en couleur') {
+        if ((Textes) -contains $aide) {
+            Cliquer 'Installer' $aide
+            Mesurer $aide { Attendre 'Continuer' 420 }
+            Write-Host "    $((Textes) -join ' | ')"
+        }
+    }
+    Verifier (Test-Path "$env:ProgramFiles\LibreOffice\program\soffice.exe") 'LibreOffice est installé'
+    Verifier (@(Get-ChildItem "$donnees\Aides" -Filter *.oxt).Count -eq 2) 'les deux extensions sont rangées'
+
+    Cliquer 'Continuer'
+    Mesurer 'essai' { Attendre 'Terminer' 420 }
+    Write-Host "    $((Textes) -join ' | ')"
+    (Envoyer @{ kind = 'Status' }).report.items | ForEach-Object { Write-Host ("    {0,-8} {1} {2}" -f $_.state, $_.name, $_.detail) }
+    foreach ($mode in 'controle', 'sans-correcteur', 'maths') {
+        Verifier (Test-Path "$donnees\Modeles\$mode\preau.txt") "LibreOffice est prêt pour le mode $mode"
+    }
+    Cliquer 'Terminer'
+
+    Start-Process "$cible\Preau.exe" '--retrait'
+    Attendre 'Retirer Préau de ce PC ?'
+    Cliquer 'Retirer Préau'
+    Mesurer 'retrait' { Attendre 'Préau est retiré' 120 }
+    Verifier (-not (Test-Path $cible)) 'le programme est effacé'
+    Verifier (-not (Test-Path $donnees)) 'les réglages sont effacés'
+    Verifier (-not (Test-Path $retrait)) 'Préau n''est plus dans les applications installées'
+    Verifier ($null -eq (Get-LocalUser 'Examen' -ErrorAction SilentlyContinue)) 'le compte est supprimé'
+    Verifier ($null -eq (Get-Service Preau -ErrorAction SilentlyContinue)) 'le service est supprimé'
+    Verifier (-not (Test-Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\SrpV2')) 'plus aucune règle de blocage'
+    Cliquer 'Fermer'
+}
+finally {
+    Get-Content "$donnees\Service\journal.txt" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "journal  $_" }
+}

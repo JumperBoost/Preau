@@ -40,10 +40,10 @@
           <DockPanel Margin="126,34,44,40">
             <TextBlock DockPanel.Dock="Top" Classes="titre" FontSize="40" Text="{Binding Title}" />
             <TextBlock DockPanel.Dock="Top" Text="{Binding Text}" Margin="0,8,0,22" />
-            <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Buttons}" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Buttons}" Margin="0,16,0,0">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="14" />
+                  <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Right" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
@@ -65,7 +65,11 @@
                         <Panel ClipToBounds="False">
                           <d:Picture Source="{Binding Picture}" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
                           <DockPanel Margin="0,8" VerticalAlignment="Center">
-                            <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Buttons}" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <TextBox DockPanel.Dock="Right" Classes="preau" Width="220" Margin="16,0,0,0" PasswordChar="•" PlaceholderText="Aucun"
+                                     IsVisible="{Binding HasPassword}" AutomationProperties.Name="Mot de passe du compte Examen"
+                                     Text="{Binding $parent[UserControl].((s:SheetFlow)DataContext).Password}" />
+                            <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Buttons}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                          IsVisible="{Binding Buttons.Count}">
                               <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                   <StackPanel Orientation="Horizontal" Spacing="10" />
@@ -78,9 +82,6 @@
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBox DockPanel.Dock="Right" Classes="preau" Width="220" Margin="16,0,0,0" PasswordChar="•" PlaceholderText="Aucun"
-                                     IsVisible="{Binding HasPassword}" AutomationProperties.Name="Mot de passe du compte Examen"
-                                     Text="{Binding $parent[UserControl].((s:SheetFlow)DataContext).Password}" />
                             <StackPanel VerticalAlignment="Center">
                               <TextBlock Classes="fort" FontSize="21" Text="{Binding Title}" />
                               <TextBlock FontSize="18" Text="{Binding Text}" IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
