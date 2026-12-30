@@ -77,6 +77,8 @@ internal sealed partial class ModesPage(Func<PreauSettings> settings, Action<Pre
     [ObservableProperty]
     public partial bool CanAdd { get; private set; }
 
+    public static string Limit => "Quatre modes au maximum.\nPour en ajouter un, en supprimer un autre.";
+
     /// <summary>À quatre modes, il n'y a plus la place d'expliquer chaque aide.</summary>
     public bool HasRoom => Columns.Count < MaximumModes;
 

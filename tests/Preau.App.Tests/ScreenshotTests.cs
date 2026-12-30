@@ -72,6 +72,8 @@ public class ScreenshotTests
         window = Show(new DeskView { DataContext = desk });
         await desk.RefreshAsync();
         Save(window, $"gestion-0-accueil-{count}-modes");
+        await desk.OpenModesCommand.ExecuteAsync(null);
+        Save(window, $"gestion-2-modes-{count}");
         await desk.OpenCopiesCommand.ExecuteAsync(null);
         CopiesPage copies = (CopiesPage)desk.Page!;
         await copies.DeliverCommand.ExecuteAsync(null);
