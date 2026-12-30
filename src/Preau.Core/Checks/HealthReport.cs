@@ -19,6 +19,13 @@ public enum CheckState
     Failed,
 }
 
+/// <summary>Les vérifications qui ne portent pas sur un logiciel.</summary>
+public static class CheckIds
+{
+    public const string Internet = "internet";
+    public const string Copies = "copies";
+}
+
 /// <param name="Id">Nom stable : l'aide, le logiciel ou la partie de Préau.</param>
 /// <param name="AidId">L'aide concernée, s'il y en a une.</param>
 public sealed record CheckItem(string Id, string Name, CheckState State, string? AidId = null, string? Detail = null);

@@ -258,7 +258,7 @@ public sealed class PreauHost : IDisposable
             RequestKind.CreateAccount => await Task.Run(() => CreateAccount(request.Password)).ConfigureAwait(false),
             RequestKind.ReloadSettings => Reload(),
             RequestKind.Check => await Task.Run(() => new Reply { Ok = true, Report = Check() }).ConfigureAwait(false),
-            RequestKind.Undo => await Task.Run(Undo).ConfigureAwait(false),
+            RequestKind.Undo => await Task.Run(() => Undo(request.Step)).ConfigureAwait(false),
             _ => Reply.Failure("Demande inconnue."),
         };
     }
@@ -324,55 +324,57 @@ public sealed class PreauHost : IDisposable
         return Describe();
     }
 
-    /// <summary>Remet Windows comme avant. Chaque étape est essayée même si une autre échoue.</summary>
-    private Reply Undo()
+    /// <summary>Remet une partie de Windows comme avant. Peut être redemandé sans danger.</summary>
+    private Reply Undo(UndoStep step)
     {
         lock (_maintenance)
         {
-            _controller = null;
-            List<UndoResult> results = [];
-            ChangeJournal journal = new(_paths.Journal);
-            SystemReverter reverter = new();
-            results.Add(Try(UndoStep.Internet, () =>
+            if (_controller is not null && !IsIdle)
             {
-                _machine?.Dispose();
-                _machine = null;
-                return null;
-            }));
-            results.Add(Try(UndoStep.Software, () => Explain(journal.Revert(reverter, c => c.Kind != ChangeKind.Account))));
-            results.Add(Try(UndoStep.Account, () => Explain(journal.Revert(reverter, c => c.Kind == ChangeKind.Account))));
-            if (results.All(r => r.Failure is null))
-            {
-                File.Delete(_paths.Installation);
-                File.Delete(_paths.Installation + ".bak");
-                _installation = null;
-                _log.Write("Windows est revenu comme avant.");
+                return Reply.Failure("Un contrôle est en cours. Fermer d'abord sa session.");
             }
 
-            return new Reply { Ok = results.All(r => r.Failure is null), Undone = results };
+            _controller = null;
+            string? failure;
+            try
+            {
+                failure = step switch
+                {
+                    UndoStep.Internet => RestoreInternet(),
+                    UndoStep.Software => Revert(c => c.Kind != ChangeKind.Account),
+                    _ => Revert(c => c.Kind == ChangeKind.Account) ?? ForgetAccount(),
+                };
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                failure = e.Message;
+            }
+
+            _log.Write($"Retrait, {step} : {failure ?? "rétabli"}");
+            return failure is null ? Reply.Success : Reply.Failure(failure);
         }
     }
 
-    private UndoResult Try(UndoStep step, Func<string?> action)
+    private string? RestoreInternet()
     {
-        string? failure;
-        try
-        {
-            failure = action();
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            failure = e.Message;
-        }
-
-        if (failure is not null)
-        {
-            _log.Write($"Retrait, {step} : {failure}");
-        }
-
-        return new UndoResult(step, failure);
+        _machine?.Dispose();
+        _machine = null;
+        return null;
     }
 
-    private static string? Explain(IReadOnlyList<RevertFailure> failures) =>
-        failures.Count == 0 ? null : string.Join("\r\n", failures.Select(f => $"{f.Change.Kind} {f.Change.Target} {f.Change.Name} : {f.Reason}"));
+    private string? Revert(Func<SystemChange, bool> filter)
+    {
+        IReadOnlyList<RevertFailure> failures = new ChangeJournal(_paths.Journal).Revert(new SystemReverter(), filter);
+        return failures.Count == 0
+            ? null
+            : string.Join(Environment.NewLine, failures.Select(f => $"{f.Change.Kind} {f.Change.Target} {f.Change.Name} : {f.Reason}"));
+    }
+
+    private string? ForgetAccount()
+    {
+        File.Delete(_paths.Installation);
+        File.Delete(_paths.Installation + ".bak");
+        _installation = null;
+        return null;
+    }
 }

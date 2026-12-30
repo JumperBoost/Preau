@@ -13,6 +13,7 @@
           <SolidColorBrush x:Key="Doux" Color="#D3DAEE" />
           <SolidColorBrush x:Key="Ligne" Color="#A9B8EA" />
           <SolidColorBrush x:Key="LigneFine" Color="#C9D3F3" />
+          <SolidColorBrush x:Key="Bord" Color="#6B7690" />
           <SolidColorBrush x:Key="Plein" Color="#17203D" />
           <SolidColorBrush x:Key="PleinSurvol" Color="#2B3654" />
           <SolidColorBrush x:Key="SurPlein" Color="#FFFFFF" />
@@ -30,6 +31,7 @@
           <SolidColorBrush x:Key="Doux" Color="#3A4668" />
           <SolidColorBrush x:Key="Ligne" Color="#4A5780" />
           <SolidColorBrush x:Key="LigneFine" Color="#343F60" />
+          <SolidColorBrush x:Key="Bord" Color="#8C98BC" />
           <SolidColorBrush x:Key="Plein" Color="#F2F4FA" />
           <SolidColorBrush x:Key="PleinSurvol" Color="#D3DAEE" />
           <SolidColorBrush x:Key="SurPlein" Color="#17203D" />
@@ -107,6 +109,22 @@
   </Style>
   <Style Selector="Button.contour:pointerover">
     <Setter Property="Background" Value="{DynamicResource Doux}" />
+  </Style>
+  <Style Selector="Button.retenu, Button.retenu:pointerover">
+    <Setter Property="Background" Value="{DynamicResource Fluo}" />
+    <Setter Property="Foreground" Value="{DynamicResource SurFluo}" />
+  </Style>
+  <Style Selector="TextBox.preau">
+    <Setter Property="Height" Value="50" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="FontSize" Value="19" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource Papier}" />
+    <Setter Property="Foreground" Value="{DynamicResource Encre}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Encre}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Bord}" />
+    <Setter Property="BorderThickness" Value="3" />
+    <Setter Property="CornerRadius" Value="6" />
   </Style>
   <Style Selector="Button.lien">
     <Setter Property="Height" Value="NaN" />

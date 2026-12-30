@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Preau-Installation</AssemblyName>
+    <RootNamespace>Preau.Setup</RootNamespace>
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ApplicationIcon>../Preau.App/Assets/preau.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Installation de Préau</AssemblyTitle>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <!-- Le programme à installer, en .zip : outils/publier.ps1 le prépare et le donne ici. -->
+    <Contenu></Contenu>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(Contenu)" LogicalName="contenu.zip" Condition="'$(Contenu)' != ''" />
+    <ProjectReference Include="../Preau.Windows/Preau.Windows.csproj" />
+  </ItemGroup>
+</Project>

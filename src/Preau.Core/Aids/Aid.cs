@@ -32,6 +32,12 @@ public sealed record Aid
     /// <summary>Début du nom des fichiers .oxt reconnus.</summary>
     public IReadOnlyList<string> ExtensionNames { get; set; } = [];
 
+    /// <summary>D'où Préau peut télécharger l'extension. Absent : l'administrateur fournit le fichier.</summary>
+    public AidDownload? Download { get; init; }
+
     /// <summary>L'aide peut corriger l'orthographe : la gestion prévient si le correcteur du mode est coupé.</summary>
     public bool CanCorrectSpelling { get; init; }
 }
+
+/// <param name="Sha256">Empreinte du fichier attendu : un autre fichier est refusé.</param>
+public sealed record AidDownload(Uri Address, string Sha256);

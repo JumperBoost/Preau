@@ -1,0 +1,61 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Preau.App.Sheets;
+
+/// <summary>Un bouton d'une ligne ou du bas de la feuille.</summary>
+internal sealed partial class SheetButton(string label, Func<Task> action, ButtonLook look = ButtonLook.Plain) : ObservableObject
+{
+    public string Label { get; } = label;
+
+    public IAsyncRelayCommand Command { get; } = new AsyncRelayCommand(action);
+
+    public bool IsSoft => look == ButtonLook.Soft;
+
+    public bool IsOutlined => look is ButtonLook.Outlined or ButtonLook.Choice;
+
+    /// <summary>Pour un choix entre plusieurs boutons : celui-ci est surligné.</summary>
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+}
+
+internal enum ButtonLook
+{
+    Plain,
+    Soft,
+    Outlined,
+    Choice,
+}
+
+/// <summary>Une ligne de la feuille : un signe dans la marge, un nom, une phrase, et parfois des boutons.</summary>
+internal sealed partial class SheetRow(string title, string text, string? picture = null) : ObservableObject
+{
+    [ObservableProperty]
+    public partial string? Picture { get; set; } = picture;
+
+    [ObservableProperty]
+    public partial string Title { get; set; } = title;
+
+    [ObservableProperty]
+    public partial string Text { get; set; } = text;
+
+    [ObservableProperty]
+    public partial IReadOnlyList<SheetButton> Buttons { get; set; } = [];
+
+    /// <summary>La ligne contient la case du mot de passe.</summary>
+    public bool HasPassword { get; init; }
+}
+
+/// <summary>Une étape de la colonne de gauche.</summary>
+internal sealed partial class SheetStep(int number, string name) : ObservableObject
+{
+    public string Number { get; } = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    public string Name { get; } = name;
+
+    [ObservableProperty]
+    public partial bool IsDone { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsCurrent { get; set; }
+}

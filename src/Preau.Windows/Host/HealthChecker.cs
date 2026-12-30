@@ -1,11 +1,18 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Security.Principal;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using Preau.Core;
 using Preau.Core.Aids;
 using Preau.Core.Checks;
 using Preau.Core.LibreOffice;
 using Preau.Core.Locking;
 using Preau.Core.Settings;
+using Preau.Core.Storage;
+using Preau.Windows.Accounts;
 using Preau.Windows.Filter;
 
 namespace Preau.Windows.Host;
@@ -36,6 +43,8 @@ internal static class HealthChecker
         }
 
         AddMissing(items, paths, software, catalog, settings);
+        Merge(items, CheckInternet(accountName));
+        Merge(items, CheckCopies(paths));
         return new HealthReport
         {
             Time = DateTimeOffset.Now,
@@ -102,6 +111,52 @@ internal static class HealthChecker
         {
             string name = Path.GetFileName(path);
             Merge(items, new CheckItem(name, name, probe.Test(path) == ProbeResult.Allowed ? CheckState.Open : CheckState.Ok, Detail: "doit rester fermé"));
+        }
+    }
+
+    /// <summary>
+    /// Un programme du compte de contrôle essaie de sortir. L'adresse est réservée aux exemples :
+    /// même sans blocage, rien n'arriverait à personne.
+    /// </summary>
+    private static CheckItem CheckInternet(string accountName)
+    {
+        using SafeAccessTokenHandle token = AccountToken.Open(accountName);
+        CheckState state = WindowsIdentity.RunImpersonated(token, () =>
+        {
+            using Socket socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            using CancellationTokenSource stop = new(TimeSpan.FromSeconds(3));
+            try
+            {
+                socket.ConnectAsync(IPAddress.Parse("192.0.2.1"), 443, stop.Token).AsTask().GetAwaiter().GetResult();
+                return CheckState.Open;
+            }
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.AccessDenied or SocketError.NetworkUnreachable or SocketError.NetworkDown)
+            {
+                return CheckState.Ok;
+            }
+            catch (Exception e) when (e is SocketException or OperationCanceledException)
+            {
+                return CheckState.Open;
+            }
+        });
+        return new CheckItem(CheckIds.Internet, "Internet", state, Detail: "coupé pendant un contrôle");
+    }
+
+    /// <summary>Écrit une copie d'essai là où vont les vraies, la relit, puis l'efface.</summary>
+    private static CheckItem CheckCopies(PreauPaths paths)
+    {
+        string file = Path.Combine(paths.Copies, "essai.tmp");
+        byte[] written = RandomNumberGenerator.GetBytes(4096);
+        try
+        {
+            AtomicFile.Write(file, stream => stream.Write(written));
+            bool same = File.ReadAllBytes(file).AsSpan().SequenceEqual(written);
+            File.Delete(file);
+            return new CheckItem(CheckIds.Copies, "Copies", same ? CheckState.Ok : CheckState.Failed);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return new CheckItem(CheckIds.Copies, "Copies", CheckState.Failed, Detail: e.Message);
         }
     }
 

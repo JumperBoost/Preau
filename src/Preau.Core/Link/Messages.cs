@@ -31,16 +31,18 @@ public sealed record Request
     public StartKind Start { get; init; }
 
     public string? Password { get; init; }
+
+    /// <summary>L'étape du retrait à faire. Les écrans les demandent une par une, pour montrer où on en est.</summary>
+    public UndoStep Step { get; init; }
 }
 
+/// <summary>Le retrait, dans l'ordre. Le compte vient en dernier : lui seul ne peut pas être refait à l'identique.</summary>
 public enum UndoStep
 {
     Internet,
     Software,
     Account,
 }
-
-public sealed record UndoResult(UndoStep Step, string? Failure);
 
 public sealed record Reply
 {
@@ -57,8 +59,6 @@ public sealed record Reply
     public string? AccountName { get; init; }
 
     public HealthReport? Report { get; init; }
-
-    public IReadOnlyList<UndoResult>? Undone { get; init; }
 
     public static Reply Success { get; } = new() { Ok = true };
 

@@ -37,9 +37,10 @@ try {
     Start-Service 'Preau'
     Verifier (Envoyer @{ kind = 'Status' }).installed 'le service retrouve le compte après une panne'
 
-    $retrait = Envoyer @{ kind = 'Undo' }
-    $retrait.undone | ForEach-Object { Write-Host "    $($_.step) : $(if ($_.failure) { $_.failure } else { 'rétabli' })" }
-    Verifier $retrait.ok 'Windows est remis comme avant'
+    foreach ($etape in 'Internet', 'Software', 'Account') {
+        $retrait = Envoyer @{ kind = 'Undo'; step = $etape }
+        Verifier $retrait.ok "retrait, $etape $($retrait.message)"
+    }
     Verifier ($null -eq (Get-LocalUser 'Examen' -ErrorAction SilentlyContinue)) 'le compte est supprimé'
     Verifier (-not (Test-Path $politiques)) 'plus aucune règle de blocage'
     Verifier (-not (Get-ChildItem 'C:\Users' -Filter 'Examen*')) 'le dossier du compte est supprimé'
