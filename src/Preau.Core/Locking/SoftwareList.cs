@@ -33,6 +33,9 @@ public sealed record SoftwareList
     /// <summary>Éditeurs d'applications du Store acceptés : Windows lui-même, pour le menu Démarrer et la recherche.</summary>
     public required IReadOnlyList<string> AllowedPublishers { get; init; }
 
+    /// <summary>Applications de Windows interdites malgré leur éditeur, par exemple les widgets.</summary>
+    public IReadOnlyList<string> BlockedPackages { get; set; } = [];
+
     public static SoftwareList LoadBuiltin()
     {
         using Stream stream = typeof(SoftwareList).Assembly.GetManifestResourceStream("locking/software.json")

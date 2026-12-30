@@ -62,6 +62,7 @@
     "%SYSTEM32%\\spool\\SERVERS\\*",
     "%SYSTEM32%\\Microsoft\\Crypto\\RSA\\MachineKeys\\*"
   ],
+  "blockedPackages": ["MicrosoftWindows.Client.WebExperience", "Microsoft.Windows.Ai.Copilot.Provider", "MicrosoftWindows.Client.AIX", "MicrosoftWindows.Client.CoreAI"],
   "allowedPublishers": [
     "CN=MICROSOFT WINDOWS, O=MICROSOFT CORPORATION, L=REDMOND, S=WASHINGTON, C=US"
   ]

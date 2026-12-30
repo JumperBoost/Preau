@@ -21,6 +21,8 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
 
     public IReadOnlyList<string> BlockedPaths { get; private init; } = [];
 
+    public IReadOnlyList<string> BlockedPackages { get; private init; } = [];
+
     private const string Everyone = "S-1-1-0";
     private const string MicrosoftPublisher = "CN=MICROSOFT CORPORATION, O=MICROSOFT CORPORATION, L=REDMOND, S=WASHINGTON, C=US";
     private const string WindowsRoot = "%WINDIR%\\";
@@ -71,8 +73,10 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
         ];
         List<FilterRule> storeRules =
         [
-            PublisherRule("Préau : les autres comptes ne changent pas", Everyone, "Allow"),
-            PublisherRule("Préau : seulement les applications de Windows", accountSid, "Deny", storeExceptions),
+            Rule("FilePublisherRule", "Préau : les autres comptes ne changent pas", Everyone, "Allow", PublisherCondition("*", "*"), []),
+            Rule("FilePublisherRule", "Préau : seulement les applications de Windows", accountSid, "Deny", PublisherCondition("*", "*"), storeExceptions),
+            .. software.BlockedPackages.Select(p =>
+                Rule("FilePublisherRule", $"Préau : {p}", accountSid, "Deny", PublisherCondition("*", p.ToUpperInvariant()), [])),
         ];
 
         return new FilterPolicy(programRules, storeRules)
@@ -80,6 +84,7 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
             AllowedPaths = allowedPaths,
             AllowedPackages = packages,
             BlockedPaths = blocked,
+            BlockedPackages = software.BlockedPackages,
         };
     }
 
@@ -112,9 +117,6 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
 
     private static FilterRule PathRule(string name, string who, string action, string path, params XElement[] exceptions) =>
         Rule("FilePathRule", name, who, action, PathCondition(path), exceptions);
-
-    private static FilterRule PublisherRule(string name, string who, string action, params XElement[] exceptions) =>
-        Rule("FilePublisherRule", name, who, action, PublisherCondition("*", "*"), exceptions);
 
     private static FilterRule Rule(string kind, string name, string who, string action, XElement condition, XElement[] exceptions)
     {

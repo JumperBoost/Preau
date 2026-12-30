@@ -307,7 +307,10 @@ public sealed class PreauHost : IDisposable
             Installation installation = new() { AccountName = name, AccountSid = sid };
             _installationStore.Write(installation);
             _installation = installation;
-            ExamProfile.Prepare(sid);
+            if (ExamProfile.Prepare(sid) is { Count: > 0 } refused)
+            {
+                _log.Write($"Réglages refusés par Windows : {string.Join(", ", refused)}");
+            }
 
             // Sans cela, la première ouverture montre une minute d'accueil et des questions sur la vie privée.
             RegistryEditor registry = new(journal);

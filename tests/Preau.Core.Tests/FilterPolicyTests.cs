@@ -94,7 +94,8 @@ public class FilterPolicyTests
     [InlineData(@"C:\Program Files\Preau\Preau.exe", true)]
     [InlineData(@"C:\Program Files\Mozilla Firefox\firefox.exe", false)]
     [InlineData(@"C:\Program Files\WindowsApps\Microsoft.WindowsCalculator_11.2_x64__8wekyb3d8bbwe\CalculatorApp.exe", false)]
-    [InlineData(@"C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_525.1_x64__cw5n1h2txyewy\Dashboard\Widgets.exe", true)]
+    [InlineData(@"C:\Program Files\WindowsApps\MicrosoftWindows.Client.CBS_1000.1_x64__cw5n1h2txyewy\SearchHost.exe", true)]
+    [InlineData(@"C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_525.1_x64__cw5n1h2txyewy\Dashboard\Widgets.exe", false)]
     [InlineData(@"C:\Users\Examen\Desktop\jeu.exe", false)]
     public void Already_open_programs_follow_the_same_rules(string program, bool allowed)
     {

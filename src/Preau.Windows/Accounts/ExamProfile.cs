@@ -23,7 +23,6 @@ public static unsafe partial class ExamProfile
         ($@"{Policies}\System", "DisableTaskMgr", 1),
         ($@"{Policies}\System", "DisableChangePassword", 1),
         ($@"{Advanced}", "HideFileExt", 0),
-        ($@"{Advanced}", "TaskbarDa", 0),
         ($@"{Advanced}", "TaskbarMn", 0),
         ($@"{Advanced}", "ShowTaskViewButton", 0),
         ($@"{Advanced}", "ShowCopilotButton", 0),
@@ -49,16 +48,15 @@ public static unsafe partial class ExamProfile
     ];
 
     /// <summary>À appeler avant que la session s'ouvre : Windows lit ces réglages à l'ouverture.</summary>
-    public static void Prepare(string sid)
+    /// <returns>Les réglages refusés. Windows en protège certains, et la liste change avec les versions.</returns>
+    public static IReadOnlyList<string> Prepare(string sid)
     {
         if (Microsoft.Win32.Registry.Users.OpenSubKey(sid) is { } loaded)
         {
             using (loaded)
             {
-                Write(sid);
+                return Write(sid);
             }
-
-            return;
         }
 
         string profile = ExamAccount.FindProfile(sid)
@@ -69,7 +67,7 @@ public static unsafe partial class ExamProfile
             "Ouverture des réglages du compte de contrôle");
         try
         {
-            Write(TemporaryName);
+            return Write(TemporaryName);
         }
         finally
         {
@@ -78,13 +76,23 @@ public static unsafe partial class ExamProfile
         }
     }
 
-    private static void Write(string hive)
+    private static List<string> Write(string hive)
     {
+        List<string> refused = [];
         foreach ((string key, string name, int value) in Settings)
         {
-            using RegistryKey opened = Microsoft.Win32.Registry.Users.CreateSubKey($@"{hive}\{key}");
-            opened.SetValue(name, value, RegistryValueKind.DWord);
+            try
+            {
+                using RegistryKey opened = Microsoft.Win32.Registry.Users.CreateSubKey($@"{hive}\{key}");
+                opened.SetValue(name, value, RegistryValueKind.DWord);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                refused.Add(name);
+            }
         }
+
+        return refused;
     }
 
     private static void EnablePrivileges(params ReadOnlySpan<string> names)

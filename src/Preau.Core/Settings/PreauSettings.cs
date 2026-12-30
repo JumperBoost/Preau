@@ -26,6 +26,8 @@ public sealed record PreauSettings
 
     public bool AutomaticUpdates { get; set; } = true;
 
+    public Appearance Appearance { get; set; } = new();
+
     public static IReadOnlyList<ExamMode> DefaultModes { get; } =
     [
         new()

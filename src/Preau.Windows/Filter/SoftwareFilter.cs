@@ -71,6 +71,13 @@ public static class SoftwareFilter
     /// <summary>Windows relit le registre et prépare ses propres fichiers. Prend quelques secondes.</summary>
     private static void Reload()
     {
+        // Windows compare la date de la clé principale, et elle seule. Changer une règle ne suffit donc pas.
+        using (RegistryKey? root = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Root, writable: true))
+        {
+            root?.SetValue("Preau", 1, RegistryValueKind.DWord);
+            root?.DeleteValue("Preau", throwOnMissingValue: false);
+        }
+
         string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
         using Process process = Process.Start(new ProcessStartInfo(Path.Combine(system, "schtasks.exe"))
         {

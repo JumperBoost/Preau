@@ -13,6 +13,7 @@ public sealed class ProgramRules
     private readonly HashSet<string> _allowed;
     private readonly string[] _allowedPackages;
     private readonly string[] _blocked;
+    private readonly string[] _blockedPackages;
 
     public ProgramRules(FilterPolicy policy, string windows, IEnumerable<string> programFiles)
     {
@@ -20,6 +21,7 @@ public sealed class ProgramRules
         string[] roots = [.. programFiles.Select(p => p.TrimEnd('\\') + "\\").Distinct(StringComparer.OrdinalIgnoreCase)];
         _allowed = new HashSet<string>(policy.AllowedPaths.SelectMany(p => Expand(p, roots)), StringComparer.OrdinalIgnoreCase);
         _blocked = [.. policy.BlockedPaths.SelectMany(p => Expand(p, roots))];
+        _blockedPackages = [.. policy.BlockedPackages.Select(p => $"\\{p}_")];
         _allowedPackages = [.. policy.AllowedPackages.Select(p => $@"\WindowsApps\{p}_")];
     }
 
@@ -30,7 +32,7 @@ public sealed class ProgramRules
             return true;
         }
 
-        if (_blocked.Any(b => Matches(program, b)))
+        if (_blocked.Any(b => Matches(program, b)) || _blockedPackages.Any(p => program.Contains(p, StringComparison.OrdinalIgnoreCase)))
         {
             return false;
         }
