@@ -7,6 +7,7 @@
 Const Asynchronous = 1
 Const StopPrevious = 2
 Const PlainText = 16
+Const CreateForWrite = 3
 Const French = "Language=40C"
 
 Private voice
@@ -33,21 +34,26 @@ Sub StopReading()
     If isReady Then voice.Speak("", Asynchronous + StopPrevious)
 End Sub
 
-' Essai fait par Préau : écrit le nom de la voix qui lira.
-Sub WriteVoice(url As String)
-    Dim label As String, file As Integer
+' Essai sans haut-parleur : lit words dans essai.wav, puis écrit dans voix.txt ce qui a marché.
+Sub TestVoice(folderUrl As String, words As String)
+    Dim report As String, stream, file As Integer
     On Error GoTo Failed
     PrepareVoice()
-    label = voice.Voice.GetDescription()
-    voice.Speak("", Asynchronous + StopPrevious)
+    report = "voix françaises : " &amp; CountFrenchVoices() &amp; Chr(10)
+    stream = CreateUnoService("com.sun.star.bridge.oleautomation.Factory").createInstance("SAPI.SpFileStream")
+    stream.Open(ConvertFromURL(folderUrl &amp; "/essai.wav"), CreateForWrite, False)
+    voice.AudioOutputStream = stream
+    voice.Speak(words, PlainText)
+    stream.Close()
+    report = report &amp; "LU"
 Finish:
     file = FreeFile()
-    Open url For Output As #file
-    Print #file, label
+    Open folderUrl &amp; "/voix.txt" For Output As #file
+    Print #file, report
     Close #file
     Exit Sub
 Failed:
-    label = "ERREUR " &amp; Error$
+    report = report &amp; "ERREUR ligne " &amp; Erl &amp; " : " &amp; Error$
     Resume Finish
 End Sub
 
@@ -68,6 +74,10 @@ Sub ChooseFrenchVoice()
     If voices.Count &gt; 0 Then voice.Voice = voices.Item(0)
 Failed:
 End Sub
+
+Function CountFrenchVoices() As Integer
+    CountFrenchVoices = voice.GetVoices(French, "").Count
+End Function
 
 Function FindWords(document) As String
     Dim selection, cursor, viewCursor, i As Integer

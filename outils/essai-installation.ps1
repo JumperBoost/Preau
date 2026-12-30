@@ -48,12 +48,15 @@ try {
     Copy-Item "$donnees\Modeles\controle" $essai -Recurse
     $adresse = ([Uri] $essai).AbsoluteUri
     $lecture = Start-Process "$env:ProgramFiles\LibreOffice\program\soffice.exe" -PassThru -ArgumentList '--headless', "-env:UserInstallation=$adresse",
-        "`"macro:///Preau.Lecture.WriteVoice(\`"$adresse/voix.txt\`")`""
+        "`"macro:///Preau.Lecture.TestVoice(\`"$adresse\`",\`"The children were playing in the yard.\`")`""
     $limite = (Get-Date).AddSeconds(60)
     while (-not (Test-Path "$essai\voix.txt") -and (Get-Date) -lt $limite) { Start-Sleep 1 }
-    $voix = Get-Content "$essai\voix.txt" -ErrorAction SilentlyContinue
+    Start-Sleep 1
+    $voix = (Get-Content "$essai\voix.txt" -Raw -ErrorAction SilentlyContinue)?.Trim()
+    $son = (Get-Item "$essai\essai.wav" -ErrorAction SilentlyContinue).Length
+    Write-Host "    $voix ($son octets)"
     Get-Process soffice.bin, soffice -ErrorAction SilentlyContinue | Stop-Process -Force
-    Verifier ($voix -and $voix -notlike 'ERREUR*') "une voix de Windows lit dans LibreOffice : $voix"
+    Verifier ($voix -like '*LU' -and $son -gt 20000) 'une voix de Windows lit dans LibreOffice'
     $env:PREAU_LIBREOFFICE = "$env:ProgramFiles\LibreOffice\program"
     dotnet test "$PSScriptRoot/../tests/Preau.Core.Tests" --configuration Release --filter 'FullyQualifiedName~LibreOfficeEndToEndTests' --logger 'console;verbosity=normal' | Out-Host
     Verifier ($LASTEXITCODE -eq 0) 'LibreOffice enregistre la feuille et crée son PDF'
@@ -77,14 +80,16 @@ try {
 
     # La même version par-dessus elle-même, comme le service le fait la nuit. Gestion est encore ouverte,
     # et Préau l'est aussi dans une autre session.
-    schtasks /create /tn Preau-essai /tr "\`"$cible\Preau.exe\`" --gestion" /sc once /st 00:00 /ru SYSTEM /f | Out-Null
-    schtasks /run /tn Preau-essai | Out-Null
+    $ailleurs = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask 'Preau-essai' -Action (New-ScheduledTaskAction "$cible\Preau.exe" '--gestion') -Principal $ailleurs -Force | Out-Null
+    Start-ScheduledTask 'Preau-essai'
     Start-Sleep 5
-    schtasks /delete /tn Preau-essai /f | Out-Null
+    Write-Host "    résultat de la tâche : $((Get-ScheduledTaskInfo 'Preau-essai').LastTaskResult), sessions : $((Get-Process Preau).SessionId -join ', ')"
     Verifier ([bool](Get-Process Preau | Where-Object SessionId -eq 0)) 'Préau est ouvert dans une autre session'
     $avant = (Envoyer @{ kind = 'Status' }).accountName
     $code = Start-Process $Installation '--silencieux' -PassThru
     Mesurer 'mise à jour' { $code.WaitForExit() }
+    Unregister-ScheduledTask 'Preau-essai' -Confirm:$false
     Verifier ($code.ExitCode -eq 0) 'la mise à jour se fait sans écran'
     Verifier ($null -eq (Get-Process Preau -ErrorAction SilentlyContinue)) 'Gestion s''est fermée, même dans l''autre session'
     Verifier ((Envoyer @{ kind = 'Status' }).accountName -eq $avant) 'le service repart avec le même compte'
