@@ -7,10 +7,12 @@ jobs:
     steps:
       - run: |
           set +e
-          for u in https://grammalecte.net/oxt/Grammalecte-fr-v2.3.0.oxt https://extensions.libreoffice.org/assets/downloads/50/Grammalecte-fr-v2.1.2.oxt https://extensions.libreoffice.org/assets/downloads/z/lirecouleur.oxt; do
-            c=$(curl -sL -m 40 -o f.oxt -w '%{http_code} %{content_type} %{url_effective}' "$u"); echo "$u => $c $(stat -c %s f.oxt) $(sha256sum f.oxt | cut -c1-64)"; unzip -p f.oxt description.xml 2>/dev/null | grep -iE '<version|LibreOffice-minimal|OpenOffice.org-min' ; rm -f f.oxt
-          done
-          curl -sL https://grammalecte.net/ | grep -oE '[^"]*\.oxt' | sort -u | head
-          curl -sL https://extensions.libreoffice.org/en/extensions/show/lirecouleur | grep -oE '[^"]*\.oxt' | sort -u | head
-          curl -sL https://download.documentfoundation.org/libreoffice/stable/ | grep -oE 'href="[^"]*"' | head -20
-          for v in $(curl -sL https://download.documentfoundation.org/libreoffice/stable/ | grep -oE 'href="[0-9.]+/"' | tr -d '"/' | cut -d= -f2); do curl -sL "https://download.documentfoundation.org/libreoffice/stable/$v/win/x86_64/" | grep -oE 'href="[^"]*msi"' | head -4; curl -sIL "https://download.documentfoundation.org/libreoffice/stable/$v/win/x86_64/LibreOffice_${v}_Win_x86-64.msi" | grep -iE '^(HTTP|location|content-length)'; done
+          mkdir oxt; cd oxt
+          curl -sL -o grammalecte.oxt https://grammalecte.net/oxt/Grammalecte-fr-v2.3.0.oxt
+          curl -sL -o lirecouleur.oxt https://extensions.libreoffice.org/assets/downloads/z/lirecouleur.oxt
+          curl -sL -o lirecouleur-c1.oxt https://extensions.libreoffice.org/assets/downloads/z/c1f4fc67_lirecouleur.oxt
+          sha256sum *; for f in *.oxt; do unzip -p $f description.xml | grep -iE "<version|minimal"; unzip -l $f | tail -1; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oxt
+          path: oxt
