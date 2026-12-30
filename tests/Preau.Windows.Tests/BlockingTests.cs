@@ -1,0 +1,184 @@
+using System.ComponentModel;
+using System.Net.Sockets;
+using System.Security.Principal;
+using Microsoft.Win32;
+using Preau.Core.Aids;
+using Preau.Core.Changes;
+using Preau.Core.Locking;
+using Preau.Core.Settings;
+using Preau.Windows.Accounts;
+using Preau.Windows.Filter;
+using Preau.Windows.Network;
+using Preau.Windows.Services;
+
+namespace Preau.Windows.Tests;
+
+/// <summary>
+/// Change vraiment Windows : à lancer sur une machine jetable, avec les droits du système (voir outils/essai-windows.ps1).
+/// </summary>
+public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
+{
+    private const string ExamName = "PreauEssai";
+    private const string OtherName = "PreauAutre";
+    private const string FilterKey = @"SOFTWARE\Policies\Microsoft\Windows\SrpV2";
+
+    private static readonly string System32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+    private static readonly string Cmd = Path.Combine(System32, "cmd.exe");
+    private static readonly string Magnifier = Path.Combine(System32, "Magnify.exe");
+    private static readonly string Edge =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("preau-").FullName;
+
+    public void Dispose()
+    {
+        if (File.Exists(JournalPath))
+        {
+            new ChangeJournal(JournalPath).Revert(new SystemReverter());
+        }
+
+        Directory.Delete(_folder, recursive: true);
+    }
+
+    private string JournalPath => Path.Combine(_folder, "windows.json");
+
+    [WindowsFact]
+    public void Filter_applies_to_the_exam_account_only_and_leaves_nothing_behind()
+    {
+        uint serviceStart = WindowsServices.GetStart("AppIDSvc");
+        ChangeJournal journal = new(JournalPath);
+        string sid = ExamAccount.Create(ExamName, "Essai", journal);
+        ExamAccount.Create(OtherName, "Essai", journal);
+        ExamProfile.Prepare(sid);
+        string profile = ExamAccount.FindProfile(sid)!;
+        Assert.True(Directory.Exists(profile));
+
+        string downloaded = Path.Combine(Environment.GetEnvironmentVariable("PUBLIC")!, "outil.exe");
+        File.Copy(Path.Combine(System32, "whoami.exe"), downloaded, overwrite: true);
+        using FilterProbe exam = new(ExamName);
+        using FilterProbe other = new(OtherName);
+        Assert.Equal(ProbeResult.Allowed, exam.Test(Cmd));
+
+        Apply(sid, "controle", journal);
+        Measure("filtre posé", () => exam.WaitFor(Cmd, ProbeResult.Blocked, TimeSpan.FromSeconds(60)));
+
+        Assert.Equal(ProbeResult.Blocked, exam.Test(downloaded));
+        Assert.Equal(ProbeResult.Blocked, exam.Test(Path.Combine(System32, @"WindowsPowerShell\v1.0\powershell.exe")));
+        Assert.Equal(ProbeResult.Allowed, exam.Test(Path.Combine(System32, "osk.exe")));
+        Assert.Equal(ProbeResult.Allowed, exam.Test(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")));
+        Assert.Equal(ProbeResult.Allowed, exam.Test(Magnifier));
+        Assert.Equal(ProbeResult.Allowed, exam.Test(Edge));
+        Assert.Equal(ProbeResult.Allowed, other.Test(Cmd));
+        Assert.Equal(ProbeResult.Allowed, other.Test(downloaded));
+
+        Apply(sid, "sans-correcteur", journal);
+        Measure("changement de mode", () => exam.WaitFor(Magnifier, ProbeResult.Blocked, TimeSpan.FromSeconds(60)));
+        Assert.Equal(ProbeResult.Blocked, exam.Test(Edge));
+        Assert.Equal(ProbeResult.Allowed, other.Test(Magnifier));
+
+        foreach (SystemChange change in journal.Changes)
+        {
+            output.WriteLine($"{change.Kind} {change.Target} {change.Name} avant : {change.Previous ?? "rien"}");
+        }
+
+        IReadOnlyList<RevertFailure> failures = journal.Revert(new SystemReverter());
+
+        Assert.True(failures.Count == 0, string.Join("\n", failures.Select(f => $"{f.Change.Kind} {f.Change.Target} : {f.Reason}")));
+        Assert.False(ExamAccount.Exists(ExamName));
+        Assert.False(ExamAccount.Exists(OtherName));
+        Assert.False(Directory.Exists(profile));
+        Assert.Equal(serviceStart, WindowsServices.GetStart("AppIDSvc"));
+        using RegistryKey? key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(FilterKey);
+        Assert.Null(key);
+        File.Delete(downloaded);
+    }
+
+    [WindowsFact]
+    public void Exam_account_has_no_internet_and_other_accounts_do()
+    {
+        ChangeJournal journal = new(JournalPath);
+        string sid = ExamAccount.Create(ExamName, "Essai", journal);
+        using var token = AccountToken.Open(ExamName);
+        SocketError Exam(string host, int port) => WindowsIdentity.RunImpersonated(token, () => Connect(host, port));
+
+        Assert.Equal(SocketError.Success, Exam("github.com", 443));
+        using TcpListener local = new(System.Net.IPAddress.Loopback, 0);
+        local.Start();
+        int localPort = ((System.Net.IPEndPoint)local.LocalEndpoint).Port;
+
+        using (new UserTrafficBlock(sid))
+        {
+            Assert.Equal(SocketError.AccessDenied, Exam("github.com", 443));
+            Assert.Equal(SocketError.Success, Exam("127.0.0.1", localPort));
+            Assert.Equal(SocketError.Success, Connect("github.com", 443));
+        }
+
+        Assert.Equal(SocketError.Success, Exam("github.com", 443));
+    }
+
+    [WindowsFact]
+    public void Network_adapters_go_off_and_come_back()
+    {
+        string state = Path.Combine(_folder, "reseau.json");
+        string[] before = [.. NetworkAdapters.List().Where(NetworkAdapters.IsEnabled)];
+        output.WriteLine(string.Join("\n", before));
+        Assert.NotEmpty(before);
+        NetworkAdapters adapters = new(state);
+        IReadOnlyList<string> refused;
+        string[] during;
+        try
+        {
+            refused = adapters.Cut();
+            during = [.. before.Where(NetworkAdapters.IsEnabled)];
+            Assert.True(adapters.IsCut);
+        }
+        finally
+        {
+            // Une nouvelle instance : comme après une panne du service, seul le fichier sait quoi rallumer.
+            Assert.Empty(new NetworkAdapters(state).Restore());
+        }
+
+        Assert.Empty(refused);
+        Assert.Empty(during);
+        Assert.All(before, d => Assert.True(NetworkAdapters.IsEnabled(d)));
+        Assert.False(adapters.IsCut);
+    }
+
+    [WindowsFact]
+    public void Existing_account_is_never_taken_over()
+    {
+        ChangeJournal journal = new(JournalPath);
+        ExamAccount.Create(ExamName, "Essai", journal);
+
+        Assert.Throws<InvalidOperationException>(() => ExamAccount.Create(ExamName, "Essai", journal));
+    }
+
+    private static void Apply(string sid, string mode, ChangeJournal journal) => SoftwareFilter.Apply(
+        FilterPolicy.Build(sid, SoftwareList.LoadBuiltin(), AidCatalog.LoadBuiltin(), PreauSettings.DefaultModes.Single(m => m.Id == mode).Aids),
+        journal);
+
+    private void Measure(string what, Func<bool> action)
+    {
+        long start = Environment.TickCount64;
+        bool success = action();
+        output.WriteLine($"{what} : {(success ? "oui" : "non")} après {(Environment.TickCount64 - start) / 1000.0:0.0} s");
+        Assert.True(success, what);
+    }
+
+    private static SocketError Connect(string host, int port)
+    {
+        try
+        {
+            using TcpClient client = new();
+            return client.ConnectAsync(host, port).Wait(TimeSpan.FromSeconds(10)) ? SocketError.Success : SocketError.TimedOut;
+        }
+        catch (AggregateException e) when (e.InnerException is SocketException socket)
+        {
+            return socket.SocketErrorCode;
+        }
+        catch (Win32Exception e)
+        {
+            return (SocketError)e.NativeErrorCode;
+        }
+    }
+}

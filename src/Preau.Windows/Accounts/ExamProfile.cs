@@ -1,0 +1,130 @@
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
+
+namespace Preau.Windows.Accounts;
+
+/// <summary>
+/// Règle le bureau du compte de contrôle. Tout est écrit dans le registre du compte lui-même :
+/// ces réglages disparaissent avec lui, sans rien changer aux autres comptes.
+/// </summary>
+public static unsafe partial class ExamProfile
+{
+    private const string TemporaryName = "Preau-Reglages";
+    private const string Policies = @"Software\Microsoft\Windows\CurrentVersion\Policies";
+    private const string Advanced = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+
+    private static readonly (string Key, string Name, int Value)[] Settings =
+    [
+        // Explorateur : le disque du PC est caché, la clé USB et le Bureau restent visibles.
+        ($@"{Policies}\Explorer", "NoDrives", 4),
+        ($@"{Policies}\Explorer", "NoRun", 1),
+        ($@"{Policies}\System", "DisableRegistryTools", 1),
+        ($@"{Policies}\System", "DisableTaskMgr", 1),
+        ($@"{Policies}\System", "DisableChangePassword", 1),
+        ($@"{Advanced}", "HideFileExt", 0),
+        ($@"{Advanced}", "TaskbarDa", 0),
+        ($@"{Advanced}", "TaskbarMn", 0),
+        ($@"{Advanced}", "ShowTaskViewButton", 0),
+        ($@"{Advanced}", "ShowCopilotButton", 0),
+        ($@"{Advanced}", "LaunchTo", 1),
+        (@"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 0),
+        (@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1),
+
+        // Aucune aide à l'orthographe venue de Windows : c'est le mode qui décide.
+        (@"Software\Microsoft\Input\Settings", "EnableHwkbTextPrediction", 0),
+        (@"Software\Microsoft\Input\Settings", "EnableHwkbAutocorrection", 0),
+        (@"Software\Microsoft\Input\Settings", "MultilingualEnabled", 0),
+        (@"Software\Microsoft\TabletTip\1.7", "EnableAutocorrection", 0),
+        (@"Software\Microsoft\TabletTip\1.7", "EnableSpellchecking", 0),
+        (@"Software\Microsoft\TabletTip\1.7", "EnableTextPrediction", 0),
+
+        // Ni accueil, ni publicité, ni notification pendant un contrôle.
+        (@"Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", 0),
+        (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-310093Enabled", 0),
+        (@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SilentInstalledAppsEnabled", 0),
+        (@"Software\Microsoft\Windows\CurrentVersion\PushNotifications", "ToastEnabled", 0),
+        (@"Software\Microsoft\GameBar", "ShowStartupPanel", 0),
+        (@"System\GameConfigStore", "GameDVR_Enabled", 0),
+    ];
+
+    /// <summary>À appeler avant que la session s'ouvre : Windows lit ces réglages à l'ouverture.</summary>
+    public static void Prepare(string sid)
+    {
+        if (Microsoft.Win32.Registry.Users.OpenSubKey(sid) is { } loaded)
+        {
+            using (loaded)
+            {
+                Write(sid);
+            }
+
+            return;
+        }
+
+        string profile = ExamAccount.FindProfile(sid)
+            ?? throw new InvalidOperationException("Le dossier du compte de contrôle n'existe pas encore.");
+        EnablePrivileges("SeBackupPrivilege", "SeRestorePrivilege");
+        WindowsError.ThrowIfError(
+            RegLoadKey(unchecked((nint)0x80000003), TemporaryName, Path.Combine(profile, "NTUSER.DAT")),
+            "Ouverture des réglages du compte de contrôle");
+        try
+        {
+            Write(TemporaryName);
+        }
+        finally
+        {
+            WindowsError.ThrowIfError(
+                RegUnLoadKey(unchecked((nint)0x80000003), TemporaryName), "Fermeture des réglages du compte de contrôle");
+        }
+    }
+
+    private static void Write(string hive)
+    {
+        foreach ((string key, string name, int value) in Settings)
+        {
+            using RegistryKey opened = Microsoft.Win32.Registry.Users.CreateSubKey($@"{hive}\{key}");
+            opened.SetValue(name, value, RegistryValueKind.DWord);
+        }
+    }
+
+    private static void EnablePrivileges(params ReadOnlySpan<string> names)
+    {
+        WindowsError.ThrowIfFalse(OpenProcessToken(-1, 0x20 | 0x8, out SafeAccessTokenHandle token), "Lecture des droits de Préau");
+        using (token)
+        {
+            foreach (string name in names)
+            {
+                TokenPrivilege privilege = new() { Count = 1, Attributes = 2 };
+                WindowsError.ThrowIfFalse(LookupPrivilegeValue(null, name, out privilege.Id), $"Droit {name}");
+                WindowsError.ThrowIfFalse(AdjustTokenPrivileges(token, false, &privilege, 0, 0, 0), $"Droit {name}");
+            }
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    private struct TokenPrivilege
+    {
+        public uint Count;
+        public long Id;
+        public uint Attributes;
+    }
+
+    [LibraryImport("advapi32.dll", EntryPoint = "RegLoadKeyW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint RegLoadKey(nint root, string name, string file);
+
+    [LibraryImport("advapi32.dll", EntryPoint = "RegUnLoadKeyW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint RegUnLoadKey(nint root, string name);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool OpenProcessToken(nint process, uint access, out SafeAccessTokenHandle token);
+
+    [LibraryImport("advapi32.dll", EntryPoint = "LookupPrivilegeValueW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool LookupPrivilegeValue(string? system, string name, out long id);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AdjustTokenPrivileges(
+        SafeAccessTokenHandle token, [MarshalAs(UnmanagedType.Bool)] bool disableAll, TokenPrivilege* state, uint size, nint previous, nint needed);
+}

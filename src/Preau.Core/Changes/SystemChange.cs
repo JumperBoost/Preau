@@ -11,8 +11,9 @@ public enum ChangeKind
     /// <summary>Le démarrage d'un service de Windows.</summary>
     ServiceStart,
 
-    /// <summary>Une règle du pare-feu créée par Préau.</summary>
-    FirewallRule,
+    /// <summary>Les règles AppLocker.</summary>
+    SoftwareFilter,
+
 
     /// <summary>Le compte de contrôle, avec son dossier.</summary>
     Account,
@@ -23,7 +24,7 @@ public sealed record SystemChange
 {
     public required ChangeKind Kind { get; init; }
 
-    /// <summary>Clé du registre, service, règle ou compte.</summary>
+    /// <summary>Clé du registre, service, ou SID du compte.</summary>
     public required string Target { get; init; }
 
     /// <summary>Nom de la valeur dans la clé du registre.</summary>

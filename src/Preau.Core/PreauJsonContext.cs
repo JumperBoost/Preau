@@ -28,4 +28,5 @@ namespace Preau.Core;
 [JsonSerializable(typeof(IReadOnlyList<Aid>))]
 [JsonSerializable(typeof(List<SystemChange>))]
 [JsonSerializable(typeof(SoftwareList))]
+[JsonSerializable(typeof(List<string>))]
 public sealed partial class PreauJsonContext : JsonSerializerContext;
