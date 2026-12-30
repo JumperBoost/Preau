@@ -101,6 +101,7 @@ public class FilterPolicyTests
     [InlineData(@"C:\Program Files\WindowsApps\MicrosoftWindows.Client.CBS_1000.1_x64__cw5n1h2txyewy\SearchHost.exe", true)]
     [InlineData(@"C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_525.1_x64__cw5n1h2txyewy\Dashboard\Widgets.exe", false)]
     [InlineData(@"C:\Program Files (x86)\Microsoft\EdgeWebView\Application\152.0.4191.66\msedgewebview2.exe", true)]
+    [InlineData(@"C:\Windows\System32\fsquirt.exe", false)]
     [InlineData(@"C:\Users\Examen\Desktop\jeu.exe", false)]
     public void Already_open_programs_follow_the_same_rules(string program, bool allowed)
     {
@@ -108,4 +109,8 @@ public class FilterPolicyTests
 
         Assert.Equal(allowed, rules.IsAllowed(program));
     }
+
+    [Fact]
+    public void A_tool_that_Windows_starts_by_itself_is_closed_instead_of_refused() =>
+        Assert.DoesNotContain(Build("controle").BlockedPaths, p => p.Contains("fsquirt", StringComparison.OrdinalIgnoreCase));
 }

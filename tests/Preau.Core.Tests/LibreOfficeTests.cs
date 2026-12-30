@@ -72,15 +72,20 @@ public sealed class LibreOfficeTests
     [InlineData("/home/é/a#b", "file:///home/%C3%A9/a%23b")]
     public void Paths_become_urls(string path, string url) => Assert.Equal(url, ProfileSettings.ToFileUrl(path));
 
-    [Fact]
-    public void The_extension_holds_all_its_files()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Only_a_mode_with_the_voice_gets_its_buttons(bool readAloud)
     {
-        using MemoryStream stream = new();
-        PreauExtension.Write(stream);
+        using MemoryStream stream = new(PreauExtension.Build(readAloud));
         using ZipArchive archive = new(stream);
+        string[] always = ["META-INF/manifest.xml", "Preau/Copies.xba", "Preau/Lecture.xba", "Preau/dialog.xlb", "Preau/script.xlb", "description.xml"];
         Assert.Equal(
-            ["META-INF/manifest.xml", "Preau/Copies.xba", "Preau/dialog.xlb", "Preau/script.xlb", "description.xml"],
+            readAloud ? ["Addons.xcu", .. always[..5], "WriterWindowState.xcu", always[5]] : always,
             archive.Entries.Select(e => e.FullName).Order(StringComparer.Ordinal));
+        using StreamReader manifest = new(archive.GetEntry("META-INF/manifest.xml")!.Open());
+        Assert.Equal(readAloud, manifest.ReadToEnd().Contains(".xcu", StringComparison.Ordinal));
+        Assert.Equal(PreauExtension.Build(readAloud), PreauExtension.Build(readAloud));
     }
 
     [Fact]

@@ -43,7 +43,7 @@ public static unsafe partial class ExamProfile
         ($@"{Policies}\Explorer", "DisableLocalMachineRun", 1),
         ($@"{Policies}\Explorer", "DisableLocalMachineRunOnce", 1),
 
-        // Edge ne sert qu'à lire un PDF : ni jeu, ni Copilot, ni correcteur.
+        // Edge ne sert qu'à lire un PDF : ni jeu, ni Copilot, ni correcteur, ni page du contrôle d'avant.
         (Edge, "HideFirstRunExperience", 1),
         (Edge, "BrowserSignin", 0),
         (Edge, "AllowSurfGame", 0),
@@ -57,6 +57,8 @@ public static unsafe partial class ExamProfile
         (Edge, "TextPredictionEnabled", 0),
         (Edge, "StartupBoostEnabled", 0),
         (Edge, "BackgroundModeEnabled", 0),
+        (Edge, "HideRestoreDialogEnabled", 1),
+        (Edge, "SavingBrowserHistoryDisabled", 1),
 
         // Aucune aide à l'orthographe venue de Windows : c'est le mode qui décide.
         (@"Software\Microsoft\Input\Settings", "EnableHwkbTextPrediction", 0),

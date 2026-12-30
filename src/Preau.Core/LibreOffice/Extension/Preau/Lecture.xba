@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">
+<script:module xmlns:script="http://openoffice.org/2000/script" script:name="Lecture" script:language="StarBasic">Option Explicit
+
+' Lit à voix haute avec les voix de Windows, sans Internet. La Loupe de Windows ne sait pas lire dans LibreOffice.
+
+Const Asynchronous = 1
+Const StopPrevious = 2
+Const PlainText = 16
+Const French = "Language=40C"
+
+Private voice
+Private isReady As Boolean
+
+' Lit la sélection. Sans sélection, lit à partir du paragraphe où se trouve le curseur.
+Sub ReadAloud()
+    Dim words As String
+    On Error GoTo Failed
+    words = FindWords(ThisComponent)
+    If Trim(words) = "" Then
+        MsgBox "Cliquer dans le texte à lire, puis recommencer.", 64, "Lire"
+        Exit Sub
+    End If
+    PrepareVoice()
+    voice.Speak(words, Asynchronous + StopPrevious + PlainText)
+    Exit Sub
+Failed:
+    MsgBox "Aucune voix ne répond sur ce PC.", 48, "Lire"
+End Sub
+
+Sub StopReading()
+    On Error Resume Next
+    If isReady Then voice.Speak("", Asynchronous + StopPrevious)
+End Sub
+
+' Essai fait par Préau : écrit le nom de la voix qui lira.
+Sub WriteVoice(url As String)
+    Dim label As String, file As Integer
+    On Error GoTo Failed
+    PrepareVoice()
+    label = voice.Voice.GetDescription()
+    voice.Speak("", Asynchronous + StopPrevious)
+Finish:
+    file = FreeFile()
+    Open url For Output As #file
+    Print #file, label
+    Close #file
+    Exit Sub
+Failed:
+    label = "ERREUR " &amp; Error$
+    Resume Finish
+End Sub
+
+Sub PrepareVoice()
+    Dim factory
+    If isReady Then Exit Sub
+    factory = CreateUnoService("com.sun.star.bridge.oleautomation.Factory")
+    voice = factory.createInstance("SAPI.SpVoice")
+    isReady = True
+    ChooseFrenchVoice()
+End Sub
+
+' Sans voix française, celle de Windows par défaut lit quand même.
+Sub ChooseFrenchVoice()
+    Dim voices
+    On Error GoTo Failed
+    voices = voice.GetVoices(French, "")
+    If voices.Count &gt; 0 Then voice.Voice = voices.Item(0)
+Failed:
+End Sub
+
+Function FindWords(document) As String
+    Dim selection, cursor, viewCursor, i As Integer
+    selection = document.getCurrentSelection()
+    If IsNull(selection) Or IsEmpty(selection) Then Exit Function
+    If HasUnoInterfaces(selection, "com.sun.star.container.XIndexAccess") And Not HasUnoInterfaces(selection, "com.sun.star.text.XTextRange") Then
+        For i = 0 To selection.getCount() - 1
+            If HasUnoInterfaces(selection.getByIndex(i), "com.sun.star.text.XTextRange") Then
+                FindWords = FindWords &amp; selection.getByIndex(i).getString() &amp; Chr(10)
+            End If
+        Next i
+    ElseIf HasUnoInterfaces(selection, "com.sun.star.text.XTextRange") Then
+        FindWords = selection.getString()
+    End If
+    If Trim(Join(Split(FindWords, Chr(10)), "")) &lt;&gt; "" Then Exit Function
+
+    If Not document.supportsService("com.sun.star.text.TextDocument") Then Exit Function
+    viewCursor = document.getCurrentController().getViewCursor()
+    cursor = viewCursor.getText().createTextCursorByRange(viewCursor.getStart())
+    cursor.gotoStartOfParagraph(False)
+    cursor.gotoEnd(True)
+    FindWords = cursor.getString()
+End Function
+</script:module>

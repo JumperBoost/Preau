@@ -26,6 +26,9 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
     /// <summary>Absents du filtre : seulement laissés ouverts par <see cref="ProgramRules"/>.</summary>
     public IReadOnlyList<string> PathsOpenedByWindows { get; private init; } = [];
 
+    /// <summary>Absents du filtre : fermés par <see cref="ProgramRules"/>.</summary>
+    public IReadOnlyList<string> PathsClosedByPreau { get; private init; } = [];
+
     private const string Everyone = "S-1-1-0";
     private const string MicrosoftPublisher = "CN=MICROSOFT CORPORATION, O=MICROSOFT CORPORATION, L=REDMOND, S=WASHINGTON, C=US";
     private const string WindowsRoot = "%WINDIR%\\";
@@ -89,6 +92,7 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
             BlockedPaths = blocked,
             BlockedPackages = software.BlockedPackages,
             PathsOpenedByWindows = [.. software.OpenedByWindows.Select(ToRulePath)],
+            PathsClosedByPreau = [.. software.ClosedByPreau.Select(ToRulePath)],
         };
     }
 

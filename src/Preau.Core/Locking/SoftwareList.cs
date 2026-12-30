@@ -42,6 +42,12 @@ public sealed record SoftwareList
     /// </summary>
     public IReadOnlyList<string> OpenedByWindows { get; set; } = [];
 
+    /// <summary>
+    /// Outils interdits que Windows lance un instant à chaque ouverture, comme l'envoi par Bluetooth. Le filtre
+    /// les laisse passer, sinon Windows peut afficher un refus. Préau ferme ceux qui restent ouverts.
+    /// </summary>
+    public IReadOnlyList<string> ClosedByPreau { get; set; } = [];
+
     public static SoftwareList LoadBuiltin()
     {
         using Stream stream = typeof(SoftwareList).Assembly.GetManifestResourceStream("locking/software.json")
@@ -69,7 +75,7 @@ public sealed record SoftwareList
     {
         SoftwareList list = JsonSerializer.Deserialize(json, PreauJsonContext.Default.SoftwareList)
             ?? throw new InvalidDataException("La liste des logiciels est vide.");
-        string? refused = list.Allowed.SelectMany(a => a.Paths).Concat(list.OpenedByWindows).FirstOrDefault(p => !IsProtected(p));
+        string? refused = list.Allowed.SelectMany(a => a.Paths).Concat(list.OpenedByWindows).Concat(list.ClosedByPreau).FirstOrDefault(p => !IsProtected(p));
         if (refused is not null)
         {
             throw new InvalidDataException($"Emplacement refusé dans la liste des logiciels : « {refused} ».");

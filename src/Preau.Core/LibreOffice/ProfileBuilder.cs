@@ -53,7 +53,8 @@ public sealed class ProfileBuilder(OfficeInstallation office, string profilesFol
             WorkFolder = workFolder,
         });
         string target = FolderOf(mode);
-        string stamp = ComputeStamp(settings + string.Join('\n', hidden), extensions);
+        byte[] ownExtension = PreauExtension.Build(readAloud: mode.Allows(AidIds.ReadAloud));
+        string stamp = ComputeStamp(settings + string.Join('\n', hidden) + Convert.ToHexString(SHA256.HashData(ownExtension)), extensions);
         string stampFile = Path.Combine(target, StampName);
         if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp)
         {
@@ -67,11 +68,7 @@ public sealed class ProfileBuilder(OfficeInstallation office, string profilesFol
         string settingsFile = Path.Combine(building, "user", ProfileSettings.FileName);
         File.WriteAllText(settingsFile, settings);
         string own = Path.Combine(building, PreauExtension.FileName);
-        using (FileStream stream = File.Create(own))
-        {
-            PreauExtension.Write(stream);
-        }
-
+        File.WriteAllBytes(own, ownExtension);
         foreach (string extension in extensions.Prepend(own))
         {
             Install(building, extension);
@@ -118,7 +115,6 @@ public sealed class ProfileBuilder(OfficeInstallation office, string profilesFol
     private string ComputeStamp(string settings, string[] extensions)
     {
         StringBuilder text = new(settings);
-        text.AppendLine(typeof(ProfileBuilder).Assembly.GetName().Version?.ToString());
         foreach (string file in extensions.Append(office.Soffice))
         {
             FileInfo info = new(file);

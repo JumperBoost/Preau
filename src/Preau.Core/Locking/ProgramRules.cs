@@ -20,7 +20,7 @@ public sealed class ProgramRules
         _windows = windows.TrimEnd('\\') + "\\";
         string[] roots = [.. programFiles.Select(p => p.TrimEnd('\\') + "\\").Distinct(StringComparer.OrdinalIgnoreCase)];
         _allowed = new HashSet<string>(policy.AllowedPaths.Concat(policy.PathsOpenedByWindows).SelectMany(p => Expand(p, roots)), StringComparer.OrdinalIgnoreCase);
-        _blocked = [.. policy.BlockedPaths.SelectMany(p => Expand(p, roots))];
+        _blocked = [.. policy.BlockedPaths.Concat(policy.PathsClosedByPreau).SelectMany(p => Expand(p, roots))];
         _blockedPackages = [.. policy.BlockedPackages.Select(p => $"\\{p}_")];
         _allowedPackages = [.. policy.AllowedPackages.Select(p => $@"\WindowsApps\{p}_")];
     }

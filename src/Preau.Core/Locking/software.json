@@ -37,7 +37,6 @@
     "%SYSTEM32%\\certutil.exe",
     "%SYSTEM32%\\mstsc.exe",
     "%SYSTEM32%\\msra.exe",
-    "%SYSTEM32%\\fsquirt.exe",
     "%SYSTEM32%\\runas.exe",
     "%SYSTEM32%\\schtasks.exe",
     "%SYSTEM32%\\net.exe",
@@ -63,6 +62,7 @@
     "%SYSTEM32%\\Microsoft\\Crypto\\RSA\\MachineKeys\\*"
   ],
   "blockedPackages": ["MicrosoftWindows.Client.WebExperience", "Microsoft.Windows.Ai.Copilot.Provider", "MicrosoftWindows.Client.AIX", "MicrosoftWindows.Client.CoreAI"],
+  "closedByPreau": ["%windir%/System32/fsquirt.exe"],
   "openedByWindows": ["%ProgramFiles(x86)%/Microsoft/EdgeWebView/Application/*"],
   "allowedPublishers": [
     "CN=MICROSOFT WINDOWS, O=MICROSOFT CORPORATION, L=REDMOND, S=WASHINGTON, C=US"

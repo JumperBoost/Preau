@@ -42,7 +42,7 @@
   {
     "id": "lecture-vocale",
     "name": "Lecture à voix haute",
-    "description": "Loupe de Windows, hors ligne",
+    "description": "Bouton « Lire » dans LibreOffice, Loupe ailleurs",
     "kind": "Program",
     "paths": ["%windir%/System32/Magnify.exe"]
   },

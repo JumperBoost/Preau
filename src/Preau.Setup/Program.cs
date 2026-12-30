@@ -15,7 +15,8 @@ namespace Preau.Setup;
 /// </summary>
 internal static partial class Program
 {
-    private const uint ErrorIcon = 0x10;
+    // Une erreur, devant les autres fenêtres : MB_ICONERROR, MB_SETFOREGROUND et MB_TOPMOST.
+    private const uint ErrorInFront = 0x10 | 0x10000 | 0x40000;
 
     public static async Task<int> Main(string[] args)
     {
@@ -26,8 +27,7 @@ internal static partial class Program
             bool isReady = await InstallAsync(paths).ConfigureAwait(false);
             if (!isSilent)
             {
-                string screens = isReady ? PreauInstaller.ManagementArgument : PreauInstaller.SetupArgument;
-                Process.Start(new ProcessStartInfo(paths.App, screens) { UseShellExecute = false })?.Dispose();
+                Open(paths, isReady ? PreauInstaller.ManagementArgument : PreauInstaller.SetupArgument);
             }
 
             return 0;
@@ -40,7 +40,11 @@ internal static partial class Program
             }
             else
             {
-                _ = MessageBox(0, $"Préau n'a pas pu s'installer.\n\n{e.Message}", "Préau", ErrorIcon);
+                _ = MessageBox(0, $"Préau n'a pas pu s'installer.\n\n{Explain(e)}", "Préau", ErrorInFront);
+                if (WindowsServices.Exists(PreauHost.ServiceName) && File.Exists(paths.App))
+                {
+                    Open(paths, PreauInstaller.ManagementArgument);
+                }
             }
 
             return 1;
@@ -87,20 +91,40 @@ internal static partial class Program
         return status.Installed;
     }
 
-    /// <summary>Gestion peut être ouverte pendant qu'on lance ce fichier à la main : Windows refuserait de remplacer le programme.</summary>
+    /// <summary>
+    /// Préau peut être ouvert pendant qu'on lance ce fichier à la main, même dans la session d'une autre personne :
+    /// Windows refuserait de remplacer le programme. Aucun contrôle n'est en cours, c'est déjà vérifié.
+    /// </summary>
     private static void CloseScreens()
     {
         foreach (Process screen in Process.GetProcessesByName("Preau"))
         {
             using (screen)
             {
-                if (screen.CloseMainWindow())
+                try
                 {
-                    screen.WaitForExit(TimeSpan.FromSeconds(10));
+                    // Une fenêtre d'une autre session ne reçoit pas cette demande.
+                    if (!screen.CloseMainWindow() || !screen.WaitForExit(TimeSpan.FromSeconds(10)))
+                    {
+                        screen.Kill();
+                        screen.WaitForExit(TimeSpan.FromSeconds(10));
+                    }
+                }
+                catch (InvalidOperationException)
+                {
+                    // Fermé entre-temps.
                 }
             }
         }
     }
+
+    private static void Open(PreauPaths paths, string screens) =>
+        Process.Start(new ProcessStartInfo(paths.App, screens) { UseShellExecute = false })?.Dispose();
+
+    /// <summary>Windows répond en anglais quand un fichier est encore utilisé.</summary>
+    private static string Explain(Exception problem) => problem is IOException or UnauthorizedAccessException
+        ? $"Un fichier de Préau est encore ouvert. Redémarrer le PC, puis relancer ce fichier.\n\n({problem.Message})"
+        : problem.Message;
 
     private static void Stop()
     {
