@@ -42,6 +42,6 @@ jobs:
         env:
           PREAU_PUBLICATION: ${{ github.workspace }}/publication
       - if: github.ref_type == 'tag'
-        run: gh release create $env:VERSION (Get-ChildItem publication).FullName --draft --generate-notes --title "Préau $($env:VERSION.Substring(1))"
+        run: gh release create $env:VERSION (Get-ChildItem publication).FullName --draft --notes-file "docs/versions/$env:VERSION.md" --title "Préau $($env:VERSION.Substring(1))"
         env:
           GH_TOKEN: ${{ github.token }}

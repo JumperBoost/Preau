@@ -56,7 +56,7 @@ dotnet test tests/Preau.App.Tests
 | `src/Preau.Setup` | Le fichier d'installation. |
 | `outils` | Fabriquer, signer et essayer une version. |
 
-Pour préparer une version, pousser une étiquette `v0.1.0`. GitHub crée un brouillon signé, qu'une personne relit et publie.
+Pour préparer une version, écrire ses nouveautés dans `docs/versions/v0.1.0.md`, puis pousser l'étiquette `v0.1.0`. GitHub crée un brouillon signé, qu'une personne relit et publie.
 
 ## Licences
 
