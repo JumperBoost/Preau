@@ -27,6 +27,9 @@ public sealed class PreauPaths(string data, string program)
 
     public string Software => Path.Combine(Data, "logiciels.json");
 
+    /// <summary>La feuille vierge posée sur le Bureau. L'administrateur peut la remplacer par la sienne.</summary>
+    public string BlankSheet => Path.Combine(Data, "Feuille vierge.odt");
+
     /// <summary>Ce que seul le service lit et écrit.</summary>
     public string Internal => Path.Combine(Data, "Service");
 

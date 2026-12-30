@@ -1,0 +1,15 @@
+namespace Preau.Core.Sessions;
+
+/// <summary>Ce que le service retient du compte de contrôle.</summary>
+public sealed record Installation
+{
+    public required string AccountName { get; init; }
+
+    public required string AccountSid { get; init; }
+
+    /// <summary>Dernier mode réglé dans le filtre : c'est souvent le prochain.</summary>
+    public string? LastModeId { get; init; }
+
+    /// <summary>Version de Windows à la dernière vérification.</summary>
+    public string? CheckedWindows { get; init; }
+}

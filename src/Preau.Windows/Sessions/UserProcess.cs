@@ -32,6 +32,15 @@ internal static unsafe partial class UserProcess
         WindowsError.ThrowIfFalse(DuplicateTokenEx(token, 0x02000000, 0, 2, 1, out SafeAccessTokenHandle primary), "Préparation de la session");
         using (primary)
         {
+            if (desktop == Desktop.Probe)
+            {
+                // La Loupe et le clavier visuel exigent ce droit. Sans lui, Windows répond « élévation requise »
+                // avant même de regarder le filtre.
+                const int uiAccess = 26;
+                uint enabled = 1;
+                WindowsError.ThrowIfFalse(SetTokenInformation(primary, uiAccess, &enabled, sizeof(uint)), "Préparation de la vérification");
+            }
+
             CreateEnvironmentBlock(out nint environment, primary, false);
             try
             {
@@ -104,6 +113,10 @@ internal static unsafe partial class UserProcess
     [LibraryImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool DuplicateTokenEx(SafeAccessTokenHandle token, uint access, nint attributes, int level, int type, out SafeAccessTokenHandle copy);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetTokenInformation(SafeAccessTokenHandle token, int kind, void* value, uint size);
 
     [LibraryImport("advapi32.dll", EntryPoint = "CreateProcessAsUserW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     [return: MarshalAs(UnmanagedType.Bool)]

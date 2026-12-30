@@ -1,0 +1,67 @@
+namespace Preau.Core.Locking;
+
+/// <summary>
+/// Dit si un programme déjà ouvert a le droit d'y être. Sert de filet si Windows laisse passer
+/// un logiciel que le filtre devait bloquer.
+/// </summary>
+public sealed class ProgramRules
+{
+    // Applications signées par Windows, rangées avec celles du Store : widgets, saisie, menu Démarrer.
+    private const string WindowsPackageMark = "_cw5n1h2txyewy";
+
+    private readonly string _windows;
+    private readonly HashSet<string> _allowed;
+    private readonly string[] _allowedPackages;
+    private readonly string[] _blocked;
+
+    public ProgramRules(FilterPolicy policy, string windows, IEnumerable<string> programFiles)
+    {
+        _windows = windows.TrimEnd('\\') + "\\";
+        string[] roots = [.. programFiles.Select(p => p.TrimEnd('\\') + "\\").Distinct(StringComparer.OrdinalIgnoreCase)];
+        _allowed = new HashSet<string>(policy.AllowedPaths.SelectMany(p => Expand(p, roots)), StringComparer.OrdinalIgnoreCase);
+        _blocked = [.. policy.BlockedPaths.SelectMany(p => Expand(p, roots))];
+        _allowedPackages = [.. policy.AllowedPackages.Select(p => $@"\WindowsApps\{p}_")];
+    }
+
+    public bool IsAllowed(string program)
+    {
+        if (_allowed.Contains(program))
+        {
+            return true;
+        }
+
+        if (_blocked.Any(b => Matches(program, b)))
+        {
+            return false;
+        }
+
+        return _allowed.Any(a => Matches(program, a))
+            || program.StartsWith(_windows, StringComparison.OrdinalIgnoreCase)
+            || program.Contains(WindowsPackageMark, StringComparison.OrdinalIgnoreCase)
+            || _allowedPackages.Any(p => program.Contains(p, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private IEnumerable<string> Expand(string rulePath, string[] programFiles)
+    {
+        const string program = "%PROGRAMFILES%\\";
+        const string system = "%SYSTEM32%\\";
+        const string windows = "%WINDIR%\\";
+        if (rulePath.StartsWith(program, StringComparison.OrdinalIgnoreCase))
+        {
+            return programFiles.Select(r => r + rulePath[program.Length..]);
+        }
+
+        if (rulePath.StartsWith(system, StringComparison.OrdinalIgnoreCase))
+        {
+            string rest = rulePath[system.Length..];
+            return [_windows + "System32\\" + rest, _windows + "SysWOW64\\" + rest];
+        }
+
+        return rulePath.StartsWith(windows, StringComparison.OrdinalIgnoreCase) ? [_windows + rulePath[windows.Length..]] : [rulePath];
+    }
+
+    /// <summary>Une étoile, seulement à la fin.</summary>
+    private static bool Matches(string program, string pattern) => pattern.EndsWith('*')
+        ? program.StartsWith(pattern[..^1], StringComparison.OrdinalIgnoreCase)
+        : program.Equals(pattern, StringComparison.OrdinalIgnoreCase);
+}

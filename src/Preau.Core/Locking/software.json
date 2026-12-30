@@ -1,7 +1,7 @@
 {
   "version": 1,
   "allowed": [
-    { "name": "LibreOffice", "paths": ["%ProgramFiles%/LibreOffice/program/soffice.exe", "%ProgramFiles(x86)%/LibreOffice/program/soffice.exe"], "required": true },
+    { "name": "LibreOffice", "paths": ["%ProgramFiles%/LibreOffice/program/*", "%ProgramFiles(x86)%/LibreOffice/program/*"], "required": true },
     { "name": "Préau", "paths": ["%ProgramFiles%/Preau/Preau.exe"], "required": true },
     { "name": "Mes fichiers", "paths": ["%windir%/explorer.exe"], "required": true },
     { "name": "Clavier visuel", "paths": ["%windir%/System32/osk.exe"] },

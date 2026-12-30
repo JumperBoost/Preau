@@ -14,6 +14,13 @@ public sealed record FilterRule(string Id, string Xml);
 /// </summary>
 public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyList<FilterRule> StoreApps)
 {
+    /// <summary>Logiciels permis, écrits comme dans AppLocker.</summary>
+    public IReadOnlyList<string> AllowedPaths { get; private init; } = [];
+
+    public IReadOnlyList<string> AllowedPackages { get; private init; } = [];
+
+    public IReadOnlyList<string> BlockedPaths { get; private init; } = [];
+
     private const string Everyone = "S-1-1-0";
     private const string MicrosoftPublisher = "CN=MICROSOFT CORPORATION, O=MICROSOFT CORPORATION, L=REDMOND, S=WASHINGTON, C=US";
     private const string WindowsRoot = "%WINDIR%\\";
@@ -55,11 +62,12 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
             .. blocked.Select(p => PathRule($"Préau : {p}", accountSid, "Deny", p)),
         ];
 
+        string[] packages =
+            [.. programs.Where(a => allowed.Contains(a.Id)).SelectMany(a => a.Packages).Distinct(StringComparer.OrdinalIgnoreCase)];
         XElement[] storeExceptions =
         [
             .. software.AllowedPublishers.Select(p => PublisherCondition(p, "*")),
-            .. programs.Where(a => allowed.Contains(a.Id)).SelectMany(a => a.Packages).Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(p => PublisherCondition(MicrosoftPublisher, p.ToUpperInvariant())),
+            .. packages.Select(p => PublisherCondition(MicrosoftPublisher, p.ToUpperInvariant())),
         ];
         List<FilterRule> storeRules =
         [
@@ -67,7 +75,12 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
             PublisherRule("Préau : seulement les applications de Windows", accountSid, "Deny", storeExceptions),
         ];
 
-        return new FilterPolicy(programRules, storeRules);
+        return new FilterPolicy(programRules, storeRules)
+        {
+            AllowedPaths = allowedPaths,
+            AllowedPackages = packages,
+            BlockedPaths = blocked,
+        };
     }
 
     /// <summary>« %ProgramFiles(x86)%/X/y.exe » devient « %PROGRAMFILES%\X\y.exe » : AppLocker n'a qu'un nom pour les deux dossiers.</summary>

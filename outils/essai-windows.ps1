@@ -15,7 +15,7 @@ set PREAU_MACHINE_JETABLE=1
 set DOTNET_CLI_HOME=$env:RUNNER_TEMP
 set DOTNET_NOLOGO=1
 "$dotnet" vstest "$programme" --logger:"console;verbosity=detailed" > "$sortie" 2>&1
-echo %ERRORLEVEL%> "$resultat"
+> "$resultat" echo %ERRORLEVEL%
 "@
 Remove-Item -LiteralPath $resultat, $sortie -ErrorAction SilentlyContinue
 

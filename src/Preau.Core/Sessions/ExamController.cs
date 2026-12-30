@@ -26,6 +26,10 @@ public interface IExamMachine
     /// <summary>Règle le filtre des logiciels sur un mode, sans attendre.</summary>
     void ApplyMode(ExamMode mode);
 
+    /// <summary>Ferme ce qui est ouvert sans y être autorisé, si le filtre de Windows l'a laissé passer.</summary>
+    /// <returns>Le nom d'un programme fermé, ou null.</returns>
+    string? CloseForbidden(ExamSession session);
+
     /// <summary>Le Bureau et les autres dossiers du compte où l'élève peut écrire.</summary>
     WorkFolder OpenWorkFolder();
 
@@ -57,6 +61,9 @@ public enum StartKind
     AfterFailure,
 }
 
+/// <summary>Un logiciel que Préau a dû fermer lui-même.</summary>
+public sealed record ClosedProgram(string Name, DateTimeOffset Time);
+
 /// <summary>Ce que les écrans affichent. Une photo prise à un instant donné.</summary>
 public sealed record ExamStatus
 {
@@ -77,6 +84,8 @@ public sealed record ExamStatus
     public bool SaveFailing { get; init; }
 
     public bool InternetCut { get; init; }
+
+    public ClosedProgram? Closed { get; init; }
 }
 
 /// <summary>
@@ -87,6 +96,7 @@ public sealed class ExamController(
     IExamMachine machine, CopyVault vault, JsonStore<SessionState> store, Func<PreauSettings> settings, TimeProvider clock, Action<string> log)
 {
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan StartupTime = TimeSpan.FromSeconds(30);
 
     private readonly Lock _lock = new();
     private ExamSession? _session;
@@ -97,6 +107,8 @@ public sealed class ExamController(
     private DateTimeOffset? _lastSave;
     private bool _saveFailing;
     private bool _internetCut;
+    private ClosedProgram? _closed;
+    private DateTimeOffset _startedAt;
 
     private DateTimeOffset Now => clock.GetLocalNow();
 
@@ -116,6 +128,7 @@ public sealed class ExamController(
                     LastSave = _lastSave,
                     SaveFailing = _saveFailing,
                     InternetCut = _internetCut,
+                    Closed = _closed,
                 };
             }
         }
@@ -156,6 +169,17 @@ public sealed class ExamController(
             if (_phase != ExamPhase.Closing)
             {
                 Try("Ouverture des écrans", () => machine.ShowApp(session));
+            }
+
+            if (machine.CloseForbidden(session) is { } name)
+            {
+                log($"Logiciel fermé par Préau : {name}");
+
+                // Au début, ce sont des programmes lancés par Windows : l'élève n'y est pour rien.
+                if (_phase == ExamPhase.Working && Now - _startedAt > StartupTime)
+                {
+                    _closed = new ClosedProgram(name, Now);
+                }
             }
 
             if (_phase == ExamPhase.Working && Now - (_lastSave ?? DateTimeOffset.MinValue) >= SaveInterval)
@@ -206,6 +230,8 @@ public sealed class ExamController(
 
             store.Write(_state);
             _phase = ExamPhase.Working;
+            _startedAt = Now;
+            _closed = null;
             _lastSave = null;
             _saveFailing = false;
             Try("Réglage du filtre", () => machine.ApplyMode(mode));
@@ -297,6 +323,7 @@ public sealed class ExamController(
         _opening = Opening.New;
         _lastSave = null;
         _saveFailing = false;
+        _closed = null;
     }
 
     /// <summary>N'efface que ce qui est déjà gardé à l'identique.</summary>

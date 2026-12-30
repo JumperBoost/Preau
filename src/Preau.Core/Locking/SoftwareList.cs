@@ -7,7 +7,10 @@ public sealed record AllowedSoftware
 {
     public required string Name { get; init; }
 
-    /// <summary>Fichiers à essayer, avec %ProgramFiles%, %ProgramFiles(x86)% ou %windir%. Le premier trouvé compte.</summary>
+    /// <summary>
+    /// Fichiers à essayer, avec %ProgramFiles%, %ProgramFiles(x86)% ou %windir%. Le premier trouvé compte.
+    /// « dossier/* » permet tout un dossier, pour un logiciel fait de plusieurs programmes.
+    /// </summary>
     public required IReadOnlyList<string> Paths { get; init; }
 
     /// <summary>Le contrôle est impossible sans lui.</summary>
@@ -41,7 +44,7 @@ public sealed record SoftwareList
     {
         SoftwareList list = JsonSerializer.Deserialize(json, PreauJsonContext.Default.SoftwareList)
             ?? throw new InvalidDataException("La liste des logiciels est vide.");
-        string? refused = list.Allowed.SelectMany(a => a.Paths).FirstOrDefault(p => !Aids.AidCatalog.IsProtectedPath(p));
+        string? refused = list.Allowed.SelectMany(a => a.Paths).FirstOrDefault(p => !IsProtected(p));
         if (refused is not null)
         {
             throw new InvalidDataException($"Emplacement refusé dans la liste des logiciels : « {refused} ».");
@@ -49,4 +52,8 @@ public sealed record SoftwareList
 
         return list;
     }
+
+    private static bool IsProtected(string path) =>
+        Aids.AidCatalog.IsProtectedPath(path)
+        || path.EndsWith("/*", StringComparison.Ordinal) && path.Count(c => c == '/') >= 2 && Aids.AidCatalog.IsProtectedPath(path[..^1] + "x.exe");
 }

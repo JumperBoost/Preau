@@ -19,6 +19,9 @@ public sealed class FilterProbe(string accountName) : IDisposable
 
     private readonly SafeAccessTokenHandle _token = AccountToken.Open(accountName);
 
+    /// <summary>Code d'erreur de Windows au dernier essai, pour le rapport.</summary>
+    public int LastError { get; private set; }
+
     public ProbeResult Test(string program)
     {
         if (!File.Exists(program))
@@ -26,7 +29,8 @@ public sealed class FilterProbe(string accountName) : IDisposable
             return ProbeResult.Missing;
         }
 
-        return UserProcess.TryStart(_token, program, "", UserProcess.Desktop.Probe).Error switch
+        LastError = UserProcess.TryStart(_token, program, "", UserProcess.Desktop.Probe).Error;
+        return LastError switch
         {
             0 => ProbeResult.Allowed,
             BlockedByPolicy => ProbeResult.Blocked,

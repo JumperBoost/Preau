@@ -4,6 +4,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Host/feuille-vierge.odt" LogicalName="feuille-vierge.odt" />
     <ProjectReference Include="../Preau.Core/Preau.Core.csproj" />
     <InternalsVisibleTo Include="Preau.Windows.Tests" />
     <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform">

@@ -2,7 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Preau.Core.Aids;
 using Preau.Core.Changes;
+using Preau.Core.Checks;
 using Preau.Core.Copies;
+using Preau.Core.Link;
 using Preau.Core.Locking;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
@@ -29,4 +31,8 @@ namespace Preau.Core;
 [JsonSerializable(typeof(List<SystemChange>))]
 [JsonSerializable(typeof(SoftwareList))]
 [JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(HealthReport))]
+[JsonSerializable(typeof(Installation))]
+[JsonSerializable(typeof(Request))]
+[JsonSerializable(typeof(Reply))]
 public sealed partial class PreauJsonContext : JsonSerializerContext;

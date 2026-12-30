@@ -4,7 +4,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Preau.Windows.Sessions;
 
-public sealed record UserSession(uint Id, string Sid, bool IsInFront);
+/// <param name="LogonTime">Avec le numéro, désigne une ouverture de session et une seule.</param>
+public sealed record UserSession(uint Id, string Sid, bool IsInFront, long LogonTime);
 
 /// <summary>Les sessions Windows ouvertes. Demande les droits du service (LocalSystem).</summary>
 public static unsafe partial class WindowsSessions
@@ -24,7 +25,7 @@ public static unsafe partial class WindowsSessions
                 {
                     using SafeAccessTokenHandle token = new(raw);
                     using WindowsIdentity identity = new(token.DangerousGetHandle());
-                    sessions.Add(new UserSession(infos[i].Id, identity.User!.Value, infos[i].State == Active));
+                    sessions.Add(new UserSession(infos[i].Id, identity.User!.Value, infos[i].State == Active, ReadLogonTime(infos[i].Id)));
                 }
             }
 
@@ -63,6 +64,25 @@ public static unsafe partial class WindowsSessions
         return UserProcess.Start(token, program, arguments, UserProcess.Desktop.Visible).Id;
     }
 
+    private static long ReadLogonTime(uint session)
+    {
+        const int sessionInfo = 24;
+        const int logonTimeOffset = 200; // Place de LogonTime dans la structure WTSINFOW.
+        if (!WTSQuerySessionInformation(0, session, sessionInfo, out byte* data, out uint size))
+        {
+            return 0;
+        }
+
+        try
+        {
+            return size >= logonTimeOffset + sizeof(long) ? *(long*)(data + logonTimeOffset) : 0;
+        }
+        finally
+        {
+            WTSFreeMemory(data);
+        }
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct SessionInfo
     {
@@ -74,6 +94,10 @@ public static unsafe partial class WindowsSessions
     [LibraryImport("wtsapi32.dll", EntryPoint = "WTSEnumerateSessionsW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool WTSEnumerateSessions(nint server, uint reserved, uint version, out SessionInfo* infos, out int count);
+
+    [LibraryImport("wtsapi32.dll", EntryPoint = "WTSQuerySessionInformationW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool WTSQuerySessionInformation(nint server, uint session, int info, out byte* data, out uint size);
 
     [LibraryImport("wtsapi32.dll")]
     private static partial void WTSFreeMemory(void* memory);

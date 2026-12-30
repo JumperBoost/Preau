@@ -64,7 +64,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
 
         Assert.Equal(ProbeResult.Blocked, exam.Test(downloaded));
         Assert.Equal(ProbeResult.Blocked, exam.Test(Path.Combine(System32, @"WindowsPowerShell\v1.0\powershell.exe")));
-        Assert.Equal(ProbeResult.Allowed, exam.Test(Path.Combine(System32, "osk.exe")));
+        Assert.True(exam.Test(Path.Combine(System32, "osk.exe")) == ProbeResult.Allowed, $"Clavier visuel : erreur {exam.LastError}");
         Assert.Equal(ProbeResult.Allowed, exam.Test(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe")));
         Assert.Equal(ProbeResult.Allowed, exam.Test(Magnifier));
         Assert.Equal(ProbeResult.Allowed, exam.Test(Edge));
