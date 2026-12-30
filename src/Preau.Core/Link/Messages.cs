@@ -1,5 +1,6 @@
 using Preau.Core.Checks;
 using Preau.Core.Sessions;
+using Preau.Core.Settings;
 
 namespace Preau.Core.Link;
 
@@ -7,6 +8,12 @@ public enum RequestKind
 {
     /// <summary>Où en est la séance. Ouvert à tous les comptes du PC.</summary>
     Status,
+
+    /// <summary>Montre le compte de contrôle sur l'écran de connexion, le temps de l'ouvrir. Ouvert à tous les comptes.</summary>
+    ShowAccount,
+
+    /// <summary>Police, espacement et thème des écrans de Préau. Ouvert à tous les comptes, sauf pendant un contrôle.</summary>
+    SetAppearance,
 
     // Réservé au compte de contrôle.
     Start,
@@ -16,6 +23,7 @@ public enum RequestKind
 
     // Réservé à un administrateur.
     CreateAccount,
+    SetPassword,
     ReloadSettings,
     Check,
     Undo,
@@ -31,6 +39,8 @@ public sealed record Request
     public StartKind Start { get; init; }
 
     public string? Password { get; init; }
+
+    public Appearance? Appearance { get; init; }
 
     /// <summary>L'étape du retrait à faire. Les écrans les demandent une par une, pour montrer où on en est.</summary>
     public UndoStep Step { get; init; }

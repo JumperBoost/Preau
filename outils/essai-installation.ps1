@@ -41,12 +41,26 @@ try {
     foreach ($mode in 'controle', 'sans-correcteur', 'maths') {
         Verifier (Test-Path "$donnees\Modeles\$mode\preau.txt") "LibreOffice est prêt pour le mode $mode"
     }
-    Cliquer 'Terminer'
+    Cliquer 'Ouvrir Gestion'
+    Mesurer 'Gestion' { Attendre 'Vérifier maintenant' 60 }
+    Write-Host "    $((Textes) -join ' | ')"
+    Verifier ([bool]((Textes) -match '^Prêt')) 'Gestion dit que le PC est prêt'
+    foreach ($page in 'Modes', 'Logiciels', 'Internet', 'Réglages') {
+        Cliquer $page
+        Attendre 'Préau, gestion'
+        Cliquer 'Retour à l''accueil'
+        Attendre 'Vérifier maintenant'
+    }
+    Get-Process Preau | ForEach-Object { Write-Host ("    mémoire de Gestion : {0:0} Mo" -f ($_.PrivateMemorySize64 / 1MB)); Stop-Process $_ }
+    Verifier (Test-Path "$cible\compte.png") 'l''image du compte est là'
+    $raccourci = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Préau.lnk'
+    Verifier ((New-Object -ComObject WScript.Shell).CreateShortcut($raccourci).TargetPath -eq "$cible\Preau.exe") 'Préau est dans le menu Démarrer'
 
     Start-Process "$cible\Preau.exe" '--retrait'
     Attendre 'Retirer Préau de ce PC ?'
     Cliquer 'Retirer Préau'
     Mesurer 'retrait' { Attendre 'Préau est retiré' 120 }
+    Verifier (-not (Test-Path $raccourci)) 'Préau n''est plus dans le menu Démarrer'
     Verifier (-not (Test-Path $cible)) 'le programme est effacé'
     Verifier (-not (Test-Path $donnees)) 'les réglages sont effacés'
     Verifier (-not (Test-Path $retrait)) 'Préau n''est plus dans les applications installées'

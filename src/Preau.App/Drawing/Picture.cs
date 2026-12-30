@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
+using Avalonia.Styling;
 
 namespace Preau.App.Drawing;
 
@@ -10,7 +11,16 @@ public sealed class Picture : Control
 {
     public static readonly StyledProperty<string?> SourceProperty = AvaloniaProperty.Register<Picture, string?>(nameof(Source));
 
-    private static readonly Dictionary<string, (DrawingGroup Drawing, Size Size)> Cache = [];
+    private static readonly Dictionary<(string Name, ThemeVariant Theme), (DrawingGroup Drawing, Size Size)> Cache = [];
+
+    private static readonly Dictionary<string, string> ThemeColors = new()
+    {
+        ["encre"] = "Encre",
+        ["stylo"] = "Stylo",
+        ["rouge"] = "Rouge",
+        ["rougetexte"] = "RougeTexte",
+        ["surplein"] = "SurPlein",
+    };
 
     static Picture()
     {
@@ -22,6 +32,15 @@ public sealed class Picture : Control
     {
         get => GetValue(SourceProperty);
         set => SetValue(SourceProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ThemeVariantScope.ActualThemeVariantProperty)
+        {
+            InvalidateVisual();
+        }
     }
 
     public override void Render(DrawingContext context)
@@ -47,12 +66,18 @@ public sealed class Picture : Control
             return null;
         }
 
-        if (!Cache.TryGetValue(name, out (DrawingGroup, Size) picture))
+        if (!Cache.TryGetValue((name, ActualThemeVariant), out (DrawingGroup, Size) picture))
         {
             using Stream stream = AssetLoader.Open(new Uri($"avares://Preau/Assets/Dessins/{name}.svg"));
-            Cache[name] = picture = SvgReader.Read(stream);
+            Cache[(name, ActualThemeVariant)] = picture = SvgReader.Read(stream, FindColor);
         }
 
         return picture;
     }
+
+    /// <summary>Les signes posés sur le papier suivent le thème : une encre foncée ne se verrait pas sur un papier foncé.</summary>
+    private Color FindColor(string name) =>
+        ThemeColors.TryGetValue(name, out string? key) && this.TryFindResource(key, ActualThemeVariant, out object? found) && found is ISolidColorBrush brush
+            ? brush.Color
+            : throw new ArgumentException($"Couleur inconnue : {name}");
 }

@@ -15,6 +15,8 @@ public sealed class PreauPaths(string data, string program)
 
     public string Service => Path.Combine(Program, "PreauService.exe");
 
+    public string AccountPicture => Path.Combine(Program, "compte.png");
+
     public string Settings => Path.Combine(Data, "reglages.json");
 
     public string Copies => Path.Combine(Data, "Copies");

@@ -18,6 +18,7 @@ public sealed class ChangeJournal
 {
     private readonly JsonStore<List<SystemChange>> _store;
     private readonly List<SystemChange> _changes;
+    private readonly Lock _lock = new();
 
     public ChangeJournal(string path)
     {
@@ -37,13 +38,16 @@ public sealed class ChangeJournal
     /// <summary>À appeler avant de changer Windows. La première valeur notée est la bonne : elle date d'avant Préau.</summary>
     public void Record(SystemChange change)
     {
-        if (_changes.Any(change.ConcernsSameAs))
+        lock (_lock)
         {
-            return;
-        }
+            if (_changes.Any(change.ConcernsSameAs))
+            {
+                return;
+            }
 
-        _changes.Add(change);
-        _store.Write(_changes);
+            _changes.Add(change);
+            _store.Write(_changes);
+        }
     }
 
     public bool IsRecorded(ChangeKind kind, string target) =>

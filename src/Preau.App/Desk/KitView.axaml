@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+             x:Class="Preau.App.Desk.KitView" x:DataType="k:KitPage" ClipToBounds="False">
+  <UserControl.Resources>
+    <!-- La lettre d'un mode : pleine si l'aide y est permise, en pointillés sinon. -->
+    <DataTemplate x:Key="Lettre" x:DataType="k:ModeChip">
+      <Panel Width="30" Height="30" ToolTip.Tip="{Binding Name}">
+        <Border Background="{Binding Color}" IsVisible="{Binding IsAllowed}">
+          <TextBlock Classes="fort" Text="{Binding Initial}" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <Panel IsVisible="{Binding !IsAllowed}">
+          <Rectangle Stroke="#6B7690" StrokeThickness="2" StrokeDashArray="2,2" />
+          <TextBlock Classes="fort" Text="{Binding Initial}" FontSize="17" Foreground="#4A5470" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+      </Panel>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Panel ClipToBounds="False">
+    <DockPanel Margin="56,28,56,0" VerticalAlignment="Top" TextElement.Foreground="White">
+      <Button DockPanel.Dock="Left" Classes="preau table" Width="50" Height="50" Padding="0" Margin="0,0,22,0" VerticalAlignment="Center"
+              Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" AutomationProperties.Name="Retour à l'accueil">
+        <ThemeVariantScope RequestedThemeVariant="Light">
+          <d:Picture Source="retour" Width="24" Height="24" />
+        </ThemeVariantScope>
+      </Button>
+      <Button DockPanel.Dock="Right" Classes="preau table" Height="50" FontSize="18" Content="Ajouter une aide" Command="{Binding AddCommand}" VerticalAlignment="Center" />
+      <StackPanel>
+        <TextBlock Classes="fort" Text="{Binding Title}" FontSize="38" />
+        <TextBlock Text="{Binding Text}" />
+      </StackPanel>
+    </DockPanel>
+
+    <!-- La pochette garde ses couleurs dans les deux thèmes, comme les vrais objets. -->
+    <ThemeVariantScope RequestedThemeVariant="Light" Margin="56,124,56,0">
+      <Panel ClipToBounds="False" TextElement.Foreground="#17203D">
+        <Border Background="#61080E22" CornerRadius="18" Margin="13,13,-13,-600" />
+        <Border Background="#C9D6FA" CornerRadius="18" Margin="0,0,0,-600" />
+        <Border Background="#17203D" CornerRadius="18,18,0,0" Height="26" VerticalAlignment="Top" />
+        <d:Picture Source="trousse-fermeture" Width="1168" Height="26" VerticalAlignment="Top" />
+        <DockPanel Margin="36,44,36,0">
+          <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Legend}" Margin="0,0,0,16">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="28" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="k:ModeChip">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Lettre}" />
+                  <TextBlock Text="{Binding Name}" FontSize="17" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border DockPanel.Dock="Top" Background="{DynamicResource Fluo}" Padding="16,8" Margin="0,0,0,14" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Note}" FontSize="18" />
+          </Border>
+
+          <Border DockPanel.Dock="Top" Background="White" CornerRadius="10" Padding="24,18" Margin="0,0,0,16" DataContext="{Binding Editor}"
+                  IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}" x:DataType="k:AidEditor">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="fort" Text="{Binding FileName, StringFormat='Ajouter {0}'}" FontSize="21" />
+              <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="14">
+                <TextBox Classes="preau" MaxLength="30" Text="{Binding Name}" PlaceholderText="Nom de l'aide" AutomationProperties.Name="Nom de l'aide" />
+                <TextBox Grid.Column="1" Classes="preau" MaxLength="50" Text="{Binding Description}" PlaceholderText="À quoi elle sert" AutomationProperties.Name="À quoi elle sert" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+                  <Button Classes="preau doux" Height="50" FontSize="18" Content="Annuler" Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).CancelCommand}" />
+                  <Button Classes="preau" Height="50" FontSize="18" Content="Ajouter" Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Text="Elle sera coupée dans tous les modes. La page Modes permet ensuite de la cocher." FontSize="17" />
+            </StackPanel>
+          </Border>
+
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-24,0">
+            <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,24,24">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="2" ColumnSpacing="48" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="k:KitItem">
+                  <Panel Height="104">
+                    <Line StartPoint="0,1" EndPoint="524,1" Stroke="#8FA6EC" StrokeThickness="2" StrokeDashArray="4,3" />
+                    <DockPanel>
+                      <d:Picture DockPanel.Dock="Left" Source="{Binding Picture}" Width="130" Height="38" Margin="0,0,18,0" VerticalAlignment="Center" />
+                      <Button DockPanel.Dock="Right" Classes="preau" Height="46" FontSize="18" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ActionLabel}"
+                              Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsMissing}" IsEnabled="{Binding !IsBusy}" />
+                      <Button DockPanel.Dock="Right" Classes="preau lien" FontSize="17" Margin="14,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsCustom}"
+                              Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).RemoveCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Enlever {0}'}">
+                        <TextBlock Text="Enlever" TextDecorations="Underline" />
+                      </Button>
+                      <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource Lettre}" VerticalAlignment="Center" IsVisible="{Binding !IsMissing}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="6" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                      </ItemsControl>
+                      <StackPanel VerticalAlignment="Center">
+                        <Border Classes.surligne="{Binding IsMissing}" HorizontalAlignment="Left" Padding="6,1" Margin="-6,0,0,0">
+                          <TextBlock Classes="fort" Text="{Binding Name}" FontSize="20" />
+                        </Border>
+                        <TextBlock Text="{Binding Description}" FontSize="17" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Panel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Panel>
+    </ThemeVariantScope>
+  </Panel>
+</UserControl>

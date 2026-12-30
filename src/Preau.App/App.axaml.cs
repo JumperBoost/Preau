@@ -22,7 +22,7 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            AppStart.Open(this, desktop);
+            new AppStart(this, desktop).Open();
         }
 
         base.OnFrameworkInitializationCompleted();

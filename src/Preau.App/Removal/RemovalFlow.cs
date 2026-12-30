@@ -75,7 +75,8 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
         {
             await machine.EnsureServiceAsync();
             await UndoAsync(UndoStep.Internet);
-        }));
+        }
+        ));
         steps.Add((new("Les logiciels sont débloqués", ""), () => UndoAsync(UndoStep.Software)));
         steps.Add((new("Suppression du compte Examen", ""), () => UndoAsync(UndoStep.Account)));
         steps.Add((new("Suppression du programme", ""), machine.RemoveProgramAsync));

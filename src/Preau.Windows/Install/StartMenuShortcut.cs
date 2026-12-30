@@ -1,0 +1,96 @@
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
+
+namespace Preau.Windows.Install;
+
+/// <summary>« Préau » dans le menu Démarrer de tous les comptes.</summary>
+public static partial class StartMenuShortcut
+{
+    private static readonly Guid ShellLink = new("00021401-0000-0000-C000-000000000046");
+
+    private static string Location => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "Préau.lnk");
+
+    public static void Create(string program)
+    {
+        const uint inProcess = 1;
+        Guid wanted = typeof(IShellLink).GUID;
+        Marshal.ThrowExceptionForHR(CoCreateInstance(ShellLink, 0, inProcess, wanted, out nint pointer));
+        try
+        {
+            IShellLink link = (IShellLink)new StrategyBasedComWrappers().GetOrCreateObjectForComInstance(pointer, CreateObjectFlags.None);
+            link.SetPath(program);
+            link.SetWorkingDirectory(Path.GetDirectoryName(program)!);
+            link.SetDescription("Contrôles sur l'ordinateur");
+            ((IPersistFile)link).Save(Location, true);
+        }
+        finally
+        {
+            Marshal.Release(pointer);
+        }
+    }
+
+    public static void Delete() => File.Delete(Location);
+
+    [LibraryImport("ole32.dll")]
+    private static partial int CoCreateInstance(in Guid classId, nint outer, uint context, in Guid interfaceId, out nint instance);
+
+    /// <summary>L'ordre des méthodes est celui de Windows. Celles qui ne servent pas gardent seulement leur place.</summary>
+    [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+    [Guid("000214F9-0000-0000-C000-000000000046")]
+    internal partial interface IShellLink
+    {
+        void GetPath(nint file, int size, nint data, uint flags);
+
+        void GetIdList(out nint list);
+
+        void SetIdList(nint list);
+
+        void GetDescription(nint text, int size);
+
+        void SetDescription(string text);
+
+        void GetWorkingDirectory(nint folder, int size);
+
+        void SetWorkingDirectory(string folder);
+
+        void GetArguments(nint arguments, int size);
+
+        void SetArguments(string arguments);
+
+        void GetHotkey(out ushort key);
+
+        void SetHotkey(ushort key);
+
+        void GetShowCommand(out int command);
+
+        void SetShowCommand(int command);
+
+        void GetIconLocation(nint file, int size, out int index);
+
+        void SetIconLocation(string file, int index);
+
+        void SetRelativePath(string path, uint reserved);
+
+        void Resolve(nint window, uint flags);
+
+        void SetPath(string file);
+    }
+
+    [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
+    [Guid("0000010B-0000-0000-C000-000000000046")]
+    internal partial interface IPersistFile
+    {
+        void GetClassId(out Guid classId);
+
+        [PreserveSig]
+        int IsDirty();
+
+        void Load(string file, uint mode);
+
+        void Save(string? file, [MarshalAs(UnmanagedType.Bool)] bool remember);
+
+        void SaveCompleted(string file);
+
+        void GetCurrentFile(out nint file);
+    }
+}

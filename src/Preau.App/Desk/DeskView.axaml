@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+             x:Class="Preau.App.Desk.DeskView" x:DataType="k:DeskFlow"
+             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="19">
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="k:KitPage">
+      <k:KitView />
+    </DataTemplate>
+    <DataTemplate x:DataType="k:DeskPage">
+      <k:PageView />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <Panel Background="{DynamicResource Table}">
+    <Viewbox Stretch="Uniform" ClipToBounds="False">
+      <Panel Width="1280" Height="720" ClipToBounds="False">
+        <k:HomeView IsVisible="{Binding IsHome}" />
+        <ContentControl Content="{Binding Page}" ClipToBounds="False" />
+      </Panel>
+    </Viewbox>
+  </Panel>
+</UserControl>

@@ -11,6 +11,7 @@ public sealed record UserSession(uint Id, string Sid, bool IsInFront, long Logon
 public static unsafe partial class WindowsSessions
 {
     private const int Active = 0;
+    private const uint CurrentSession = 0xFFFFFFFF;
 
     public static IReadOnlyList<UserSession> List()
     {
@@ -55,6 +56,12 @@ public static unsafe partial class WindowsSessions
             Thread.Sleep(1000);
         }
     }
+
+    /// <summary>
+    /// Quitte l'écran de la session en cours sans la fermer : Windows montre alors l'écran de connexion
+    /// et tous les comptes. N'importe quel compte peut le faire pour lui-même.
+    /// </summary>
+    public static void ShowSignIn() => WindowsError.ThrowIfFalse(WTSDisconnectSession(0, CurrentSession, false), "Passage à l'écran de connexion");
 
     /// <summary>Ouvre un programme à l'écran, dans la session de l'élève et avec ses droits.</summary>
     public static int Launch(uint session, string program, string arguments)
@@ -109,4 +116,8 @@ public static unsafe partial class WindowsSessions
     [LibraryImport("wtsapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool WTSLogoffSession(nint server, uint session, [MarshalAs(UnmanagedType.Bool)] bool wait);
+
+    [LibraryImport("wtsapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool WTSDisconnectSession(nint server, uint session, [MarshalAs(UnmanagedType.Bool)] bool wait);
 }

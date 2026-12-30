@@ -12,4 +12,7 @@ public sealed record Installation
 
     /// <summary>Version de Windows à la dernière vérification.</summary>
     public string? CheckedWindows { get; init; }
+
+    /// <summary>Le dernier problème montré. Le même n'est pas annoncé deux fois.</summary>
+    public string? LastNotice { get; init; }
 }

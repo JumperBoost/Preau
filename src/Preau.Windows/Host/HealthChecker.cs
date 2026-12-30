@@ -21,7 +21,7 @@ namespace Preau.Windows.Host;
 /// Vérifie en arrière-plan que chaque mode marche encore, avec les vrais droits du compte de contrôle.
 /// Rien ne s'affiche : Windows répond avant que les logiciels démarrent.
 /// </summary>
-internal static class HealthChecker
+public static class HealthChecker
 {
     // Assez d'outils pour savoir si le filtre est actif, sans tous les essayer.
     private static readonly string[] MustBeBlocked =
@@ -31,7 +31,7 @@ internal static class HealthChecker
 
     private static readonly TimeSpan FilterDelay = TimeSpan.FromSeconds(45);
 
-    public static HealthReport Run(PreauPaths paths, string accountName, PreauSettings settings, AidCatalog catalog, Func<ExamMode, FilterPolicy> apply)
+    internal static HealthReport Run(PreauPaths paths, string accountName, PreauSettings settings, AidCatalog catalog, Func<ExamMode, FilterPolicy> apply)
     {
         SoftwareList software = WindowsExamMachine.LoadSoftware(paths);
         Dictionary<string, CheckItem> items = [];
@@ -192,7 +192,7 @@ internal static class HealthChecker
         }
     }
 
-    internal static string? FindProgram(IReadOnlyList<string> paths) =>
+    public static string? FindProgram(IReadOnlyList<string> paths) =>
         paths.Select(Expand).Select(p => p.EndsWith("\\*", StringComparison.Ordinal) ? FindMain(p) : p).FirstOrDefault(File.Exists);
 
     /// <summary>« …\LibreOffice\program\* » : le programme principal est celui que Préau lance.</summary>

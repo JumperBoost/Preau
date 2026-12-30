@@ -12,6 +12,7 @@ using Preau.Core.Storage;
 using Preau.Windows.Accounts;
 using Preau.Windows.Link;
 using Preau.Windows.Registry;
+using Preau.Windows.Sessions;
 
 namespace Preau.Windows.Host;
 
@@ -20,9 +21,14 @@ public sealed class PreauHost : IDisposable
 {
     public const string ServiceName = "Preau";
 
+    /// <summary>Montre un problème dans la session de la personne qui utilise le PC.</summary>
+    public const string NoticeArgument = "--avis";
+
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan FirstCheck = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(20);
+
+    private static readonly int[] AccountPictureSizes = [32, 40, 48, 64, 96, 192, 208, 240, 424, 448, 1080];
 
     private readonly PreauPaths _paths;
     private readonly ServiceLog _log;
@@ -37,15 +43,18 @@ public sealed class PreauHost : IDisposable
     private Installation? _installation;
     private WindowsExamMachine? _machine;
     private ExamController? _controller;
+    private AccountVisibility? _visibility;
+    private volatile ProblemNotice? _notice;
     private volatile PreauSettings _settings = new();
 
     public PreauHost(PreauPaths paths)
     {
         _paths = paths;
-        DataFolders.Ensure(paths);
+        _installationStore = new JsonStore<Installation>(paths.Installation, PreauJsonContext.Default.Installation);
+        _installation = _installationStore.Read();
+        DataFolders.Ensure(paths, _installation?.AccountSid);
         _log = new ServiceLog(paths.Log);
         _settingsStore = new JsonStore<PreauSettings>(paths.Settings, PreauJsonContext.Default.PreauSettings);
-        _installationStore = new JsonStore<Installation>(paths.Installation, PreauJsonContext.Default.Installation);
         _reportStore = new JsonStore<HealthReport>(paths.Report, PreauJsonContext.Default.HealthReport);
     }
 
@@ -53,7 +62,6 @@ public sealed class PreauHost : IDisposable
     {
         _log.Write($"Préau {HealthChecker.PreauVersion} démarre, Windows {HealthChecker.ReadWindowsVersion()}");
         LoadSettings();
-        _installation = _installationStore.Read();
         if (_installation is not null)
         {
             StartWatching(_installation);
@@ -93,6 +101,8 @@ public sealed class PreauHost : IDisposable
             try
             {
                 _controller?.Tick();
+                _visibility?.Apply(_settings.HideAccount, isOpen: !IsIdle);
+                ShowNotice();
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
@@ -115,6 +125,8 @@ public sealed class PreauHost : IDisposable
             () => _settings,
             TimeProvider.System,
             _log.Write);
+
+        _visibility = new AccountVisibility(installation.AccountName, journal);
 
         // Le filtre est posé avant tout contrôle, sur le dernier mode utilisé.
         machine.ApplyMode(_settings.FindMode(installation.LastModeId) ?? _settings.Modes[0]);
@@ -158,7 +170,8 @@ public sealed class PreauHost : IDisposable
                 HealthReport? last = _reportStore.Read();
                 if (last is null || last.WindowsVersion != windows || DateTimeOffset.Now - last.Time > CheckInterval)
                 {
-                    Check();
+                    HealthReport? report = Check();
+                    _notice = report is null ? null : ProblemNotice.From(report);
                 }
 
                 await Task.Delay(TimeSpan.FromMinutes(30), _stop.Token).ConfigureAwait(false);
@@ -197,6 +210,29 @@ public sealed class PreauHost : IDisposable
                 return null;
             }
         }
+    }
+
+    /// <summary>Prévient dans la session habituelle, dès qu'il y en a une à l'écran. Jamais pendant un contrôle.</summary>
+    private void ShowNotice()
+    {
+        if (_notice is not { } notice || _installation is not { } installation || !IsIdle)
+        {
+            return;
+        }
+
+        if (installation.LastNotice != notice.Title)
+        {
+            if (WindowsSessions.List().FirstOrDefault(s => s.IsInFront && s.Sid != installation.AccountSid) is not { } session)
+            {
+                return;
+            }
+
+            WindowsSessions.Launch(session.Id, _paths.App, NoticeArgument);
+            _installation = installation with { LastNotice = notice.Title };
+            _installationStore.Write(_installation);
+        }
+
+        _notice = null;
     }
 
     private bool IsIdle => _controller?.Status.Phase == ExamPhase.Idle;
@@ -239,7 +275,8 @@ public sealed class PreauHost : IDisposable
         bool isExam = _installation is not null && caller.Sid == _installation.AccountSid;
         bool allowed = request.Kind switch
         {
-            RequestKind.Status => true,
+            RequestKind.Status or RequestKind.ShowAccount => true,
+            RequestKind.SetAppearance => !isExam,
             RequestKind.Start or RequestKind.Save or RequestKind.Delivered or RequestKind.Close => isExam,
             _ => caller.IsAdministrator,
         };
@@ -251,11 +288,14 @@ public sealed class PreauHost : IDisposable
         return request.Kind switch
         {
             RequestKind.Status => Describe(),
+            RequestKind.ShowAccount => ShowAccount(),
+            RequestKind.SetAppearance when request.Appearance is { } look => SetAppearance(look),
             RequestKind.Start => Exam(c => c.Start(request.ModeId ?? "", request.Start)),
             RequestKind.Save => Exam(c => c.SaveNow(), "La copie n'a pas pu être enregistrée."),
             RequestKind.Delivered => Exam(c => c.MarkDelivered()),
             RequestKind.Close => Exam(c => c.Close(), "La copie n'a pas pu être gardée. La session reste ouverte."),
             RequestKind.CreateAccount => await Task.Run(() => CreateAccount(request.Password)).ConfigureAwait(false),
+            RequestKind.SetPassword => SetPassword(request.Password),
             RequestKind.ReloadSettings => Reload(),
             RequestKind.Check => await Task.Run(() => new Reply { Ok = true, Report = Check() }).ConfigureAwait(false),
             RequestKind.Undo => await Task.Run(() => Undo(request.Step)).ConfigureAwait(false),
@@ -290,6 +330,44 @@ public sealed class PreauHost : IDisposable
         return Describe();
     }
 
+    private Reply SetAppearance(Appearance look)
+    {
+        // Relu sur le disque : Gestion a pu écrire d'autres réglages entre-temps.
+        PreauSettings settings = (_settingsStore.Read() ?? _settings) with { Appearance = look };
+        _settingsStore.Write(settings);
+        LoadSettings();
+        return Reply.Success;
+    }
+
+    private Reply ShowAccount()
+    {
+        if (_visibility is null)
+        {
+            return Reply.Failure("Le compte de contrôle n'existe pas encore.");
+        }
+
+        _visibility.ShowForAWhile();
+        return Reply.Success;
+    }
+
+    private Reply SetPassword(string? password)
+    {
+        if (_installation is not { } installation)
+        {
+            return Reply.Failure("Le compte de contrôle n'existe pas encore.");
+        }
+
+        try
+        {
+            ExamAccount.SetPassword(installation.AccountName, password);
+            return Reply.Success;
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            return Reply.Failure(e.Message);
+        }
+    }
+
     private Reply CreateAccount(string? password)
     {
         lock (_maintenance)
@@ -307,6 +385,7 @@ public sealed class PreauHost : IDisposable
             Installation installation = new() { AccountName = name, AccountSid = sid };
             _installationStore.Write(installation);
             _installation = installation;
+            DataFolders.Ensure(_paths, sid);
             if (ExamProfile.Prepare(sid) is { Count: > 0 } refused)
             {
                 _log.Write($"Réglages refusés par Windows : {string.Join(", ", refused)}");
@@ -316,6 +395,11 @@ public sealed class PreauHost : IDisposable
             RegistryEditor registry = new(journal);
             registry.Set(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "EnableFirstLogonAnimation", 0, RegistryValueKind.DWord);
             registry.Set(@"SOFTWARE\Policies\Microsoft\Windows\OOBE", "DisablePrivacyExperience", 1, RegistryValueKind.DWord);
+            foreach (int size in AccountPictureSizes)
+            {
+                registry.Set($@"SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\{sid}", $"Image{size}", _paths.AccountPicture, RegistryValueKind.String);
+            }
+
             _log.Write($"Compte « {name} » créé.");
             StartWatching(installation);
         }
@@ -335,6 +419,7 @@ public sealed class PreauHost : IDisposable
             }
 
             _controller = null;
+            _visibility = null;
             string? failure;
             try
             {

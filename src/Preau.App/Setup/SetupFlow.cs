@@ -223,8 +223,9 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
             wrong.Length == 0 ? "Tout marche" : "Il reste quelque chose à régler",
             "Préau a essayé chaque mode avec les droits du compte Examen.",
             rows,
-            back,
-            wrong.Length == 0 ? new SheetButton("Terminer", FinishAsync) : new SheetButton("Réessayer", RunTrialAsync));
+            wrong.Length == 0
+                ? [back, new SheetButton("Terminer", FinishAsync, ButtonLook.Outlined), new SheetButton("Ouvrir Gestion", OpenManagementAsync)]
+                : [back, new SheetButton("Réessayer", RunTrialAsync)]);
         Note = "Dernière étape à faire avec l'élève : ouvrir « Examen » et rendre une copie pour de vrai.";
     }
 
@@ -242,6 +243,12 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
     {
         ShowWindows();
         return Task.CompletedTask;
+    }
+
+    private Task OpenManagementAsync()
+    {
+        machine.OpenManagement();
+        return FinishAsync();
     }
 
     private Task OpenAsync(string address)

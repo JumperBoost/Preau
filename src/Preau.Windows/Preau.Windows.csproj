@@ -6,6 +6,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Host/feuille-vierge.odt" LogicalName="feuille-vierge.odt" />
     <ProjectReference Include="../Preau.Core/Preau.Core.csproj" />
+    <InternalsVisibleTo Include="Preau" />
     <InternalsVisibleTo Include="Preau.Windows.Tests" />
     <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatform">
       <_Parameter1>windows</_Parameter1>

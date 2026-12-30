@@ -15,6 +15,8 @@ internal interface ISetupMachine
 
     void Open(string address);
 
+    void OpenManagement();
+
     /// <summary>L'installation est abandonnée avant d'avoir changé Windows : le programme s'efface.</summary>
     void Abandon();
 }

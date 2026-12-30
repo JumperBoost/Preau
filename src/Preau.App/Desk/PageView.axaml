@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+             xmlns:s="using:Preau.App.Sheets"
+             x:Class="Preau.App.Desk.PageView" x:DataType="k:DeskPage" ClipToBounds="False">
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="k:CopiesPage">
+      <k:CopiesView />
+    </DataTemplate>
+    <DataTemplate x:DataType="k:ModesPage">
+      <k:ModesView />
+    </DataTemplate>
+    <DataTemplate x:DataType="k:SoftwarePage">
+      <k:SoftwareView />
+    </DataTemplate>
+    <DataTemplate x:DataType="k:SettingsPage">
+      <k:SettingsView />
+    </DataTemplate>
+    <DataTemplate x:DataType="k:InternetPage">
+      <ItemsControl ItemsSource="{Binding Rows}" ClipToBounds="False">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="s:SheetRow">
+            <Border Classes="ligne" MinHeight="96" ClipToBounds="False">
+              <Panel ClipToBounds="False">
+                <d:Picture Source="{Binding Picture}" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="fort" Text="{Binding Title}" FontSize="21" />
+                  <TextBlock Text="{Binding Text}" FontSize="18" />
+                </StackPanel>
+              </Panel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <!-- La feuille commune à toutes les pages, sauf la trousse. -->
+  <Panel ClipToBounds="False">
+    <d:Picture Source="{Binding Picture}" Width="364" Height="720" HorizontalAlignment="Right" />
+    <Panel Width="{Binding SheetWidth}" Margin="56,36,0,0" HorizontalAlignment="Left" ClipToBounds="False">
+      <Border Background="{DynamicResource Ombre}" Margin="13,13,-13,-600" />
+      <Border Background="{DynamicResource Papier}" Margin="0,0,0,-600" />
+      <Border Background="{DynamicResource Rouge}" Width="2" HorizontalAlignment="Left" Margin="92,0,0,-600" />
+      <Button Classes="preau" Width="50" Height="50" Padding="0" Margin="22,62,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
+              Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" AutomationProperties.Name="Retour à l'accueil">
+        <d:Picture Source="retour" Width="24" Height="24" />
+      </Button>
+      <DockPanel Margin="124,20,40,0" ClipToBounds="False">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+          <TextBlock Classes="fort" Text="Préau, gestion" FontSize="17" />
+          <TextBlock Classes="fort" Text="{Binding Title}" FontSize="38" Margin="0,8,0,4" />
+          <TextBlock Text="{Binding Text}" />
+        </StackPanel>
+        <ContentControl Content="{Binding}" ClipToBounds="False" />
+      </DockPanel>
+    </Panel>
+  </Panel>
+</UserControl>

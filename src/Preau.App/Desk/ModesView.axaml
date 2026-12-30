@@ -1,0 +1,99 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+             x:Class="Preau.App.Desk.ModesView" x:DataType="k:ModesPage" ClipToBounds="False">
+  <Panel ClipToBounds="False">
+    <DockPanel IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}" ClipToBounds="False">
+      <Button DockPanel.Dock="Top" Classes="preau contour" Height="50" FontSize="18" Content="Ajouter un mode" Command="{Binding AddCommand}" IsVisible="{Binding CanAdd}"
+              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-70,0,20" />
+      <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fluo}" Padding="16,8" Margin="0,8,0,20" IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Warning}" FontSize="18" Foreground="{DynamicResource SurFluo}" />
+      </Border>
+      <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Columns}" HorizontalAlignment="Right">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="12" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="k:ModeColumn">
+            <Button Classes="preau objet" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).EditCommand}" CommandParameter="{Binding}"
+                    AutomationProperties.Name="{Binding Mode.Name, StringFormat='Changer le mode {0}'}" ToolTip.Tip="Changer le nom ou la couleur">
+              <Border Background="{Binding Color}" Width="132" Height="62" Padding="6,0">
+                <TextBlock Classes="fort" Text="{Binding Mode.Name}" FontSize="19" Foreground="White" TextAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-24,0">
+        <ItemsControl ItemsSource="{Binding Lines}" Margin="0,0,24,16">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="k:ModeLine">
+              <Border Classes="ligne" MinHeight="53">
+                <DockPanel ClipToBounds="False">
+                  <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Cells}" VerticalAlignment="Center" ClipToBounds="False">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="12" ClipToBounds="False" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="k:ModeCell">
+                        <Panel Width="132" ClipToBounds="False">
+                          <CheckBox Classes="preau" Width="34" Height="34" HorizontalAlignment="Center" IsChecked="{Binding IsAllowed}" AutomationProperties.Name="{Binding Label}" />
+                        </Panel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <WrapPanel ItemSpacing="10" VerticalAlignment="Center">
+                    <TextBlock Classes="fort" Text="{Binding Name}" />
+                    <TextBlock Text="{Binding Description}" FontSize="17" VerticalAlignment="Center" IsVisible="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).HasRoom}" />
+                  </WrapPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+
+    <StackPanel DataContext="{Binding Editor}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}" x:DataType="k:ModeEditor">
+      <TextBlock Classes="fort" Text="{Binding Heading}" FontSize="24" Margin="0,0,0,12" />
+      <Border Classes="ligne">
+        <DockPanel>
+          <TextBox DockPanel.Dock="Right" Classes="preau" Width="460" MaxLength="24" Text="{Binding Name}" AutomationProperties.Name="Nom du mode" />
+          <TextBlock Classes="fort" Text="Nom" FontSize="21" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <Border Classes="ligne">
+        <DockPanel>
+          <TextBox DockPanel.Dock="Right" Classes="preau" Width="460" MaxLength="80" Text="{Binding Description}" AutomationProperties.Name="Phrase sous le nom" />
+          <TextBlock Classes="fort" Text="Phrase sous le nom" FontSize="21" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <Border Classes="ligne">
+        <DockPanel>
+          <ListBox DockPanel.Dock="Right" Classes="couleurs" ItemsSource="{x:Static k:ModeEditor.Palette}" SelectedItem="{Binding Color}" VerticalAlignment="Center">
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="12" />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="k:ColorChoice">
+                <Border Background="{Binding Brush}" Width="48" Height="48" AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Classes="fort" Text="Couleur" FontSize="21" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <Border Height="1" Background="{DynamicResource Ligne}" />
+      <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Right" Margin="0,28,0,0">
+        <Button Classes="preau contour" Content="Supprimer ce mode" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).DeleteCommand}" IsVisible="{Binding CanDelete}" />
+        <Button Classes="preau doux" Content="Annuler" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).CancelCommand}" />
+        <Button Classes="preau" Content="Enregistrer" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" />
+      </StackPanel>
+    </StackPanel>
+  </Panel>
+</UserControl>

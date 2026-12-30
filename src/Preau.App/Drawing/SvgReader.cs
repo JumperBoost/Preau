@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 
 namespace Preau.App.Drawing;
 
@@ -11,16 +12,19 @@ namespace Preau.App.Drawing;
 /// </summary>
 internal static class SvgReader
 {
-    public static (DrawingGroup Drawing, Size Size) Read(Stream stream)
+    /// <param name="find">Donne la couleur d'un nom du thème, comme « encre ». Le reste est écrit en hexadécimal.</param>
+    public static (DrawingGroup Drawing, Size Size) Read(Stream stream, Func<string, Color> find)
     {
         XElement root = XDocument.Load(stream).Root!;
         double[] box = [.. ((string)root.Attribute("viewBox")!).Split(' ').Select(Number)];
-        return (Group(root, new Style()), new Size(box[2], box[3]));
+        return (Group(root, new Style { Find = find }), new Size(box[2], box[3]));
     }
 
     /// <summary>Ce qu'un élément transmet à ceux qu'il contient.</summary>
     private sealed record Style
     {
+        public required Func<string, Color> Find { get; init; }
+
         public string Fill { get; init; } = "#000000";
 
         public string Stroke { get; init; } = "none";
@@ -43,14 +47,16 @@ internal static class SvgReader
             Dash = (string?)element.Attribute("stroke-dasharray") ?? Dash,
         };
 
-        public IBrush? Brush => Fill == "none" ? null : new SolidColorBrush(Color.Parse(Fill)).ToImmutable();
+        public IBrush? Brush => Fill == "none" ? null : Solid(Fill);
 
         public IPen? Pen => Stroke == "none" ? null : new Pen(
-            new SolidColorBrush(Color.Parse(Stroke)).ToImmutable(),
+            Solid(Stroke),
             StrokeWidth,
             Dash is null ? null : new DashStyle(Dash.Split(' ', ',').Select(d => Number(d) / StrokeWidth), 0),
             Cap,
             Join);
+
+        private ImmutableSolidColorBrush Solid(string color) => new ImmutableSolidColorBrush(color[0] == '#' ? Color.Parse(color) : Find(color));
     }
 
     private static DrawingGroup Group(XElement element, Style style)

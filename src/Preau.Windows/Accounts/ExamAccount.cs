@@ -68,6 +68,17 @@ public static unsafe partial class ExamAccount
         return sid;
     }
 
+    /// <param name="password">Vide ou null : le compte s'ouvre sans mot de passe.</param>
+    public static void SetPassword(string name, string? password)
+    {
+        const uint passwordLevel = 1003;
+        fixed (char* pointer = password ?? "")
+        {
+            char* value = pointer;
+            ThrowIfNetError(NetUserSetInfo(null, name, passwordLevel, &value, out _), "Changement du mot de passe");
+        }
+    }
+
     /// <summary>Ferme la session du compte, puis efface son dossier et le compte lui-même.</summary>
     public static void Delete(string sid)
     {
@@ -165,6 +176,9 @@ public static unsafe partial class ExamAccount
 
     [LibraryImport("netapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static partial uint NetUserAdd(string? server, uint level, UserInfo* user, out uint badParameter);
+
+    [LibraryImport("netapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint NetUserSetInfo(string? server, string name, uint level, void* buffer, out uint badParameter);
 
     [LibraryImport("netapi32.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static partial uint NetUserDel(string? server, string name);

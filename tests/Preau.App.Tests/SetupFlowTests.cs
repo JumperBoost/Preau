@@ -150,6 +150,10 @@ public class SetupFlowTests
         {
         }
 
+        public void OpenManagement()
+        {
+        }
+
         public void Abandon() => Abandoned = true;
     }
 

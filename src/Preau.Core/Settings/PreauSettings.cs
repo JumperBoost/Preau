@@ -26,6 +26,9 @@ public sealed record PreauSettings
 
     public bool AutomaticUpdates { get; set; } = true;
 
+    /// <summary>Le compte n'est pas sur l'écran de connexion : l'élève l'ouvre depuis sa session.</summary>
+    public bool HideAccount { get; set; }
+
     public Appearance Appearance { get; set; } = new();
 
     public static IReadOnlyList<ExamMode> DefaultModes { get; } =

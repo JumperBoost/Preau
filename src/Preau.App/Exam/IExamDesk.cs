@@ -4,8 +4,6 @@ using Preau.Core.Settings;
 
 namespace Preau.App.Exam;
 
-/// <summary>Une clé USB branchée.</summary>
-internal sealed record UsbKey(string Root);
 
 /// <summary>Ce que LibreOffice a enregistré, et où sont les PDF.</summary>
 internal sealed record SavedWork(IReadOnlyList<WorkFile> Files, IReadOnlyList<WorkFile> Pdfs);

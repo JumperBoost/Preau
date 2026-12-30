@@ -43,10 +43,7 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
         return new SavedWork(work.ListEditedSince(start), pdfs);
     });
 
-    public UsbKey? FindKey() =>
-        DriveInfo.GetDrives().FirstOrDefault(d => d is { DriveType: DriveType.Removable, IsReady: true }) is { } drive
-            ? new UsbKey(drive.RootDirectory.FullName)
-            : null;
+    public UsbKey? FindKey() => UsbKey.Find();
 
     public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work) =>
         Task.Run(() => KeyDelivery.Deliver(key.Root, settings.StudentName, start, [.. work.Files, .. work.Pdfs]));

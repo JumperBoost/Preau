@@ -67,14 +67,20 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
             WaitFor(() => File.Exists(Path.Combine(output, token + ".txt")), timeout);
         }
 
-        // Un document refermé avant la fin n'a pas encore son PDF.
+        return CreatePdfs(listWork(), timeout);
+    }
+
+    /// <summary>Un PDF par document. Ceux que l'enregistrement a déjà faits sont gardés.</summary>
+    public IReadOnlyList<WorkFile> CreatePdfs(IReadOnlyList<WorkFile> files, TimeSpan timeout)
+    {
         List<WorkFile> pdfs = [];
-        foreach (WorkFile file in listWork().Where(f => CanOpen(f.FullPath)))
+        foreach (WorkFile file in files.Where(f => CanOpen(f.FullPath)))
         {
             string pdf = Path.Combine(output, Path.GetFileNameWithoutExtension(file.FullPath) + ".pdf");
             if (!File.Exists(pdf))
             {
-                Start(ProfileArgument, "--headless", "--convert-to", "pdf", "--outdir", output, file.FullPath)?.WaitForExit(timeout);
+                using Process? process = Start(ProfileArgument, "--headless", "--convert-to", "pdf", "--outdir", output, file.FullPath);
+                process?.WaitForExit(timeout);
             }
 
             if (File.Exists(pdf))

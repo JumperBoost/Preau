@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 44">
+<g transform="translate(146 8) rotate(90)" opacity="1">
+<path d="M0 34h34v102H0z" fill="#FFE24D"/>
+<path d="M5 34V14l24-8v28z" fill="#E3BC14"/>
+<path d="M1 34h32v8H1z" fill="#17203D"/>
+<path d="M27 34h7v102h-7z" fill="#E3BC14"/>
+</g>
+<path d="M40 0h16v44H40z" fill="#17203D"/>
+<path d="M40 0h4v44h-4z" fill="#FFFFFF" opacity=".18"/>
+</svg>

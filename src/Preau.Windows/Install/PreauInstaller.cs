@@ -17,6 +17,9 @@ public sealed partial class PreauInstaller(PreauPaths paths)
     /// <summary>Ouvre l'écran de retrait, depuis Paramètres, Applications installées.</summary>
     public const string RemoveArgument = "--retrait";
 
+    /// <summary>Ouvre Gestion, en demandant les droits d'un administrateur.</summary>
+    public const string ManagementArgument = "--gestion";
+
     private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Preau";
     private const uint DelayUntilRestart = 4;
 
@@ -25,11 +28,11 @@ public sealed partial class PreauInstaller(PreauPaths paths)
     /// <summary>Crée le service ou le remet en état, puis attend qu'il réponde.</summary>
     public async Task InstallServiceAsync()
     {
-        DataFolders.Ensure(paths);
         WindowsServices.Install(
             PreauHost.ServiceName, "Préau", "Prépare et surveille le compte réservé aux contrôles.", $"\"{paths.Service}\"");
         WindowsServices.Run(PreauHost.ServiceName);
         RegisterUninstall();
+        StartMenuShortcut.Create(paths.App);
 
         LinkClient link = new();
         long limit = Environment.TickCount64 + (long)ServiceTimeout.TotalMilliseconds;
@@ -53,6 +56,7 @@ public sealed partial class PreauInstaller(PreauPaths paths)
             WindowsServices.Remove(PreauHost.ServiceName);
         }
 
+        StartMenuShortcut.Delete();
         if (Directory.Exists(paths.Data))
         {
             Directory.Delete(paths.Data, recursive: true);

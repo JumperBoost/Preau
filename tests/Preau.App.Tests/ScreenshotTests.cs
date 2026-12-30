@@ -3,11 +3,14 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using Preau.App.Desk;
 using Preau.App.Exam;
 using Preau.App.Removal;
 using Preau.App.Setup;
 using Preau.App.Sheets;
+using Preau.Core.Checks;
 using Preau.Core.Copies;
 using Preau.Core.Link;
 using Preau.Core.Sessions;
@@ -94,6 +97,52 @@ public class ScreenshotTests
         machine.Refused = null;
         await SetupFlowTests.Press(flow, "Réessayer");
         Save(window, "retrait-3-fini");
+    }
+
+    [AvaloniaTheory]
+    [InlineData("")]
+    [InlineData("-sombre")]
+    public async Task Management_screens(string suffix)
+    {
+        FakePc pc = new();
+        DeskFlow flow = new(pc, new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock(), _ => { });
+        Window window = Show(new DeskView { DataContext = flow });
+        window.RequestedThemeVariant = suffix.Length == 0 ? ThemeVariant.Light : ThemeVariant.Dark;
+        await flow.RefreshAsync();
+        Save(window, "gestion-0-accueil" + suffix);
+        await flow.OpenCopiesCommand.ExecuteAsync(null);
+        Save(window, "gestion-1-copies" + suffix);
+        await flow.OpenModesCommand.ExecuteAsync(null);
+        Save(window, "gestion-2-modes" + suffix);
+        ((ModesPage)flow.Page!).AddCommand.Execute(null);
+        Save(window, "gestion-2-modes-ajout" + suffix);
+        await flow.OpenKitCommand.ExecuteAsync(null);
+        Save(window, "gestion-3-trousse" + suffix);
+        await flow.OpenSettingsCommand.ExecuteAsync(null);
+        Save(window, "gestion-5-reglages" + suffix);
+        await flow.OpenInternetCommand.ExecuteAsync(null);
+        Save(window, "gestion-6-internet" + suffix);
+        pc.Reply = pc.Reply with { Report = FakePc.Report(new CheckItem("loupe", "Loupe", CheckState.Blocked)) };
+        await flow.GoHomeCommand.ExecuteAsync(null);
+        Save(window, "gestion-0-accueil-alerte" + suffix);
+        await flow.OpenSoftwareCommand.ExecuteAsync(null);
+        Save(window, "gestion-4-logiciels" + suffix);
+    }
+
+    [AvaloniaFact]
+    public async Task Student_screens()
+    {
+        FakePc pc = new();
+        StudentFlow flow = new(pc, new PreauSettings(), new FakeDesk.Clock(), _ => { });
+        Window window = new() { Content = new StudentView { DataContext = flow }, Width = 980, Height = 566 };
+        window.Show();
+        await flow.RefreshAsync();
+        Save(window, "acces-1-accueil");
+        flow.LeaveCommand.Execute(null);
+        Save(window, "acces-2-passage");
+        flow.GoBackCommand.Execute(null);
+        flow.OpenLookCommand.Execute(null);
+        Save(window, "acces-3-police");
     }
 
     private static ExamFlow Create(FakeDesk desk) => new(desk, new PreauSettings(), new FakeDesk.Clock());

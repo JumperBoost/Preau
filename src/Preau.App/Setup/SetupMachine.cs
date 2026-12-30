@@ -18,5 +18,7 @@ internal sealed class SetupMachine(PreauPaths paths) : ISetupMachine
 
     public void Open(string address) => Process.Start(new ProcessStartInfo(address) { UseShellExecute = true })?.Dispose();
 
+    public void OpenManagement() => Process.Start(new ProcessStartInfo(paths.App, PreauInstaller.ManagementArgument))?.Dispose();
+
     public void Abandon() => _installer.Remove();
 }

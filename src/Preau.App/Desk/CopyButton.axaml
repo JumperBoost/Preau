@@ -1,0 +1,15 @@
+<Button xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+        x:Class="Preau.App.Desk.CopyButton" x:DataType="k:CopyCard" Classes="preau objet" Width="164"
+        AutomationProperties.Name="{Binding LongDate, StringFormat='Ouvrir la copie du {0}'}">
+  <StackPanel ClipToBounds="False" TextElement.Foreground="White">
+    <k:CopySheet>
+      <k:CopySheet.RenderTransform>
+        <RotateTransform Angle="{Binding Tilt}" />
+      </k:CopySheet.RenderTransform>
+    </k:CopySheet>
+    <TextBlock Classes="fort" Text="{Binding Date}" FontSize="20" Margin="0,18,0,0" />
+    <TextBlock Text="{Binding Time}" FontSize="18" />
+    <k:KeyMark Margin="0,4,0,0" />
+  </StackPanel>
+</Button>

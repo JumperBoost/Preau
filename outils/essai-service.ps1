@@ -26,8 +26,34 @@ try {
     $rapport.items | ForEach-Object { Write-Host ("    {0,-8} {1} {2}" -f $_.state, $_.name, $_.detail) }
     Verifier (@($rapport.items | Where-Object state -in 'Blocked', 'Open', 'Failed').Count -eq 0) 'chaque logiciel est ouvert ou bloqué comme prévu'
     Verifier ((Envoyer @{ kind = 'Start'; modeId = 'controle' }).ok -eq $false) 'un autre compte ne peut pas commencer un contrôle'
-    $droits = (Get-Acl "$donnees\Copies").Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value }
-    Verifier (-not ($droits | Where-Object { $_ -notin 'S-1-5-18', 'S-1-5-32-544' })) 'les copies sont réservées au service et aux administrateurs'
+
+    # Les copies : à relire par l'élève depuis sa session, jamais depuis un contrôle, et sans pouvoir les changer.
+    $sid = (Get-LocalUser 'Examen').SID.Value
+    $droits = (Get-Acl "$donnees\Copies").Access | ForEach-Object {
+        [pscustomobject]@{ Sid = $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value; Type = "$($_.AccessControlType)"; Droits = $_.FileSystemRights }
+    }
+    $droits | ForEach-Object { Write-Host "    $($_.Type) $($_.Sid) $($_.Droits)" }
+    Verifier (@($droits | Where-Object { $_.Sid -eq $sid -and $_.Type -eq 'Deny' -and $_.Droits -eq 'FullControl' }).Count -eq 1) 'le compte Examen n''ouvre pas les anciennes copies'
+    $ecriture = [Security.AccessControl.FileSystemRights]'Write, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+    Verifier (-not ($droits | Where-Object { $_.Type -eq 'Allow' -and $_.Sid -notin 'S-1-5-18', 'S-1-5-32-544' -and ($_.Droits -band $ecriture) })) 'personne d''autre ne change une copie'
+
+    $liste = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList'
+    function Compte { (Get-ItemProperty $liste -ErrorAction SilentlyContinue).Examen }
+    '{"hideAccount":true}' | Set-Content "$donnees\reglages.json" -Encoding utf8NoBOM
+    Verifier (Envoyer @{ kind = 'ReloadSettings' }).ok 'les réglages sont relus'
+    Start-Sleep 4
+    Verifier ((Compte) -eq 0) 'le compte est masqué sur l''écran de connexion'
+    Verifier (Envoyer @{ kind = 'ShowAccount' }).ok 'l''élève demande à commencer un contrôle'
+    Start-Sleep 4
+    Verifier ((Compte) -eq 1) 'le compte réapparaît le temps de l''ouvrir'
+    Verifier (Envoyer @{ kind = 'SetAppearance'; appearance = @{ theme = 'Dark' } }).ok 'le thème change depuis la session de l''élève'
+    $reglages = Get-Content "$donnees\reglages.json" -Raw | ConvertFrom-Json
+    Verifier ($reglages.hideAccount -and $reglages.appearance.theme -eq 'Dark') 'les autres réglages restent'
+    Verifier (Envoyer @{ kind = 'SetPassword'; password = 'Essai-2027!' }).ok 'le mot de passe du compte change'
+    Verifier (Envoyer @{ kind = 'SetPassword' }).ok 'le mot de passe s''enlève'
+    $images = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\$sid"
+    Verifier ($images.Image448 -like '*\Preau\compte.png') 'le compte a son image'
+
     $service = Get-Process PreauService
     Write-Host ("Mémoire du service : {0:0.0} Mo" -f ($service.PrivateMemorySize64 / 1MB))
 
@@ -42,6 +68,8 @@ try {
         Verifier $retrait.ok "retrait, $etape $($retrait.message)"
     }
     Verifier ($null -eq (Get-LocalUser 'Examen' -ErrorAction SilentlyContinue)) 'le compte est supprimé'
+    Verifier ($null -eq (Compte)) 'plus aucune trace sur l''écran de connexion'
+    Verifier (-not (Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\$sid")) 'l''image du compte est retirée'
     Verifier (-not (Test-Path $politiques)) 'plus aucune règle de blocage'
     Verifier (-not (Get-ChildItem 'C:\Users' -Filter 'Examen*')) 'le dossier du compte est supprimé'
 }

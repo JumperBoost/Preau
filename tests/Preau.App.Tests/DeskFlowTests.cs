@@ -1,0 +1,210 @@
+using Preau.App.Desk;
+using Preau.Core.Checks;
+using Preau.Core.Copies;
+using Preau.Core.Link;
+using Preau.Core.Settings;
+
+namespace Preau.App.Tests;
+
+public class DeskFlowTests
+{
+    private readonly FakePc _pc = new();
+    private readonly List<Appearance> _looks = [];
+
+    [Fact]
+    public async Task Home_says_the_pc_is_ready_and_shows_the_last_copies()
+    {
+        DeskFlow flow = Create();
+
+        await flow.RefreshAsync();
+
+        Assert.Equal("Prêt pour le prochain contrôle", flow.Status.Title);
+        Assert.Equal("Vérifié aujourd'hui à 8 h 42.", flow.CheckedText);
+        Assert.Equal("4 copies", flow.CopiesTitle);
+        Assert.Equal(3, flow.Copies.Count);
+        Assert.True(flow.HasMoreCopies);
+        Assert.Equal(["Contrôle", "Sans correcteur", "Maths"], flow.Modes.Select(m => m.Name));
+    }
+
+    [Fact]
+    public async Task Home_names_what_is_wrong()
+    {
+        _pc.Reply = _pc.Reply with { Report = FakePc.Report(new CheckItem("loupe", "Loupe", CheckState.Blocked)) };
+        DeskFlow flow = Create();
+
+        await flow.RefreshAsync();
+
+        Assert.False(flow.Status.IsReady);
+        Assert.Equal("Loupe", flow.Status.Detail);
+        Assert.Equal("attention", flow.Lines[0].Sign);
+    }
+
+    [Fact]
+    public async Task A_missing_aid_does_not_prevent_an_exam()
+    {
+        _pc.Reply = _pc.Reply with { Report = FakePc.Report(new CheckItem("cf", "Cartable Fantastique", CheckState.Missing, "cartable-fantastique")) };
+        DeskFlow flow = Create();
+
+        await flow.RefreshAsync();
+
+        Assert.True(flow.Status.IsReady);
+        Assert.False(flow.Modes[2].IsReady);
+        Assert.True(flow.Modes[1].IsReady);
+    }
+
+    [Fact]
+    public async Task A_silent_service_is_said_plainly()
+    {
+        _pc.Reply = Reply.Failure("");
+        DeskFlow flow = Create();
+
+        await flow.RefreshAsync();
+
+        Assert.Equal("Préau ne répond pas", flow.Status.Title);
+    }
+
+    [Fact]
+    public async Task Checking_an_aid_in_a_mode_saves_it()
+    {
+        DeskFlow flow = Create();
+        await flow.OpenModesCommand.ExecuteAsync(null);
+        ModesPage page = Assert.IsType<ModesPage>(flow.Page);
+
+        page.Lines.Single(l => l.Name == "Grammalecte").Cells[1].IsAllowed = true;
+
+        Assert.Contains("grammalecte", _pc.Saved!.Modes[1].Aids);
+        Assert.NotNull(page.Warning);
+    }
+
+    [Fact]
+    public async Task A_mode_can_be_added_renamed_and_removed()
+    {
+        DeskFlow flow = Create();
+        await flow.OpenModesCommand.ExecuteAsync(null);
+        ModesPage page = (ModesPage)flow.Page!;
+
+        page.AddCommand.Execute(null);
+        Assert.False(page.Editor!.CanSave);
+        page.Editor.Name = " Dictée ";
+        page.SaveCommand.Execute(null);
+        Assert.Equal("Dictée", _pc.Saved!.Modes[3].Name);
+        Assert.Empty(_pc.Saved.Modes[3].Aids);
+        Assert.False(page.CanAdd);
+
+        page.EditCommand.Execute(page.Columns[3]);
+        page.DeleteCommand.Execute(null);
+        Assert.Equal(3, _pc.Saved.Modes.Count);
+    }
+
+    [Fact]
+    public async Task A_copy_goes_to_the_key_later()
+    {
+        DeskFlow flow = Create();
+        await flow.RefreshAsync();
+        await flow.OpenCopyCommand.ExecuteAsync(flow.Copies[0]);
+        CopiesPage page = (CopiesPage)flow.Page!;
+
+        await page.DeliverCommand.ExecuteAsync(null);
+        Assert.Equal("Brancher une clé, puis recommencer.", page.Note);
+
+        _pc.Key = new UsbKey("E:\\");
+        await page.DeliverCommand.ExecuteAsync(null);
+        Assert.Equal("Copiée et relue. La clé peut être retirée.", page.Note);
+        Assert.True(page.Selected!.IsOnKey);
+    }
+
+    [Fact]
+    public async Task A_copy_that_fails_stays_to_be_done()
+    {
+        _pc.Key = new UsbKey("E:\\");
+        _pc.Problem = DeliveryProblem.KeyFull;
+        DeskFlow flow = Create();
+        await flow.OpenCopiesCommand.ExecuteAsync(null);
+        CopiesPage page = (CopiesPage)flow.Page!;
+
+        await page.DeliverCommand.ExecuteAsync(null);
+
+        Assert.Equal("La clé est pleine.", page.Note);
+        Assert.False(page.Selected!.IsOnKey);
+    }
+
+    [Fact]
+    public async Task An_extension_can_be_added_then_removed()
+    {
+        _pc.File = Path.Combine(Path.GetTempPath(), "Dictionnaire.oxt");
+        DeskFlow flow = Create();
+        await flow.OpenKitCommand.ExecuteAsync(null);
+        KitPage page = (KitPage)flow.Page!;
+
+        await page.AddCommand.ExecuteAsync(null);
+        await page.SaveCommand.ExecuteAsync(null);
+        KitItem added = Assert.Single(page.Items, i => i.IsCustom);
+        Assert.Equal("ajout-dictionnaire.oxt", _pc.CopiedExtension);
+        Assert.Equal("Dictionnaire", added.Name);
+
+        await page.RemoveCommand.ExecuteAsync(added);
+        Assert.Empty(_pc.Saved!.CustomAids);
+    }
+
+    [Fact]
+    public async Task Settings_apply_at_once()
+    {
+        DeskFlow flow = Create();
+        await flow.OpenSettingsCommand.ExecuteAsync(null);
+        SettingsPage page = (SettingsPage)flow.Page!;
+
+        page.Look.SetThemeCommand.Execute(ThemeChoice.Dark);
+        page.HideAccountCommand.Execute(null);
+        page.StudentName = " Nom ";
+
+        Assert.Equal(ThemeChoice.Dark, _looks[^1].Theme);
+        Assert.True(_pc.Saved!.HideAccount);
+        Assert.Equal("Nom", _pc.Saved.StudentName);
+        Assert.True(page.IsAccountHidden);
+    }
+
+    [Fact]
+    public async Task The_password_is_sent_to_the_service_and_forgotten()
+    {
+        DeskFlow flow = Create();
+        await flow.OpenSettingsCommand.ExecuteAsync(null);
+        SettingsPage page = (SettingsPage)flow.Page!;
+
+        page.AskPasswordCommand.Execute(null);
+        page.Password = "secret";
+        await page.SavePasswordCommand.ExecuteAsync(null);
+
+        Request request = Assert.Single(_pc.Requests, r => r.Kind == RequestKind.SetPassword);
+        Assert.Equal("secret", request.Password);
+        Assert.Equal("", page.Password);
+        Assert.False(page.IsChangingPassword);
+    }
+
+    [Fact]
+    public async Task The_student_goes_to_the_sign_in_screen()
+    {
+        StudentFlow flow = new(_pc, new PreauSettings { HideAccount = true }, new FakeDesk.Clock(), _looks.Add);
+        await flow.RefreshAsync();
+        Assert.Equal("Prêt pour un contrôle", flow.Status.Title);
+
+        flow.LeaveCommand.Execute(null);
+        await flow.ContinueCommand.ExecuteAsync(null);
+
+        Assert.Contains(_pc.Requests, r => r.Kind == RequestKind.ShowAccount);
+        Assert.True(_pc.SignInShown);
+    }
+
+    [Fact]
+    public void The_student_changes_the_look_through_the_service()
+    {
+        StudentFlow flow = new(_pc, new PreauSettings(), new FakeDesk.Clock(), _looks.Add);
+
+        flow.Look.SetFontCommand.Execute(FontChoice.OpenDyslexic);
+
+        Assert.Equal(FontChoice.OpenDyslexic, Assert.Single(_pc.Requests).Appearance!.Font);
+        Assert.Single(_looks);
+        Assert.Null(_pc.Saved);
+    }
+
+    private DeskFlow Create() => new(_pc, new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock(), _looks.Add);
+}

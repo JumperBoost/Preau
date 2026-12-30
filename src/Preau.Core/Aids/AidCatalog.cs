@@ -51,6 +51,27 @@ public sealed class AidCatalog
             && normalized.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>« C:\Program Files\X\y.exe » devient « %ProgramFiles%/X/y.exe », valable sur un autre PC.</summary>
+    public static string ToPortablePath(string path)
+    {
+        (string Name, Environment.SpecialFolder Folder)[] roots =
+        [
+            ("%ProgramFiles(x86)%", Environment.SpecialFolder.ProgramFilesX86),
+            ("%ProgramFiles%", Environment.SpecialFolder.ProgramFiles),
+            ("%windir%", Environment.SpecialFolder.Windows),
+        ];
+        foreach ((string name, Environment.SpecialFolder special) in roots)
+        {
+            string folder = Environment.GetFolderPath(special);
+            if (folder.Length > 0 && path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return name + path[folder.Length..].Replace('\\', '/');
+            }
+        }
+
+        return path.Replace('\\', '/');
+    }
+
     private static void Validate(Aid aid)
     {
         if (string.IsNullOrWhiteSpace(aid.Id) || aid.Id.Any(c => !char.IsAsciiLetterLower(c) && !char.IsAsciiDigit(c) && c != '-'))

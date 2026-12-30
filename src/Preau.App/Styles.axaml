@@ -1,4 +1,5 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="using:Preau.App.Drawing">
   <Styles.Resources>
     <ResourceDictionary>
       <ResourceDictionary.ThemeDictionaries>
@@ -55,6 +56,17 @@
   </Style>
   <Style Selector="TextBlock.fort">
     <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <!-- Une ligne de la feuille, et un mot surligné. -->
+  <Style Selector="Border.ligne">
+    <Setter Property="MinHeight" Value="78" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Ligne}" />
+  </Style>
+  <Style Selector="Border.surligne">
+    <Setter Property="Background" Value="{DynamicResource Fluo}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource SurFluo}" />
   </Style>
 
   <!-- Boutons : principal (plein), secondaire (contour), doux, lien. -->
@@ -116,6 +128,84 @@
     <Setter Property="Background" Value="{DynamicResource Fluo}" />
     <Setter Property="Foreground" Value="{DynamicResource SurFluo}" />
   </Style>
+  <Style Selector="Button.choix, Button.choix:pointerover">
+    <Setter Property="Height" Value="48" />
+    <Setter Property="Padding" Value="18,0" />
+    <Setter Property="FontSize" Value="19" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Bord}" />
+  </Style>
+  <Style Selector="Button.choix.retenu, Button.choix.retenu:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource Encre}" />
+  </Style>
+  <!-- Sur la table : contour blanc, dans les deux thèmes. -->
+  <Style Selector="Button.table">
+    <Setter Property="Background" Value="{DynamicResource Table}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="BorderBrush" Value="White" />
+    <Setter Property="BorderThickness" Value="3" />
+  </Style>
+  <Style Selector="Button.table:pointerover">
+    <Setter Property="Background" Value="#4A5780" />
+  </Style>
+  <!-- Une ligne ou un objet entier qui se clique : aucun cadre, le contenu suffit. -->
+  <Style Selector="Button.objet">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Encre}" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="Button.objet:pointerover">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="CheckBox.preau">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="-8" BorderThickness="4" BorderBrush="{DynamicResource Fluo}">
+          <Border BorderThickness="4" BorderBrush="{DynamicResource Encre}" />
+        </Border>
+      </FocusAdornerTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent" ClipToBounds="False">
+          <Border BorderThickness="3" BorderBrush="{DynamicResource Encre}" Background="{DynamicResource Papier}" />
+          <Viewbox x:Name="Coche" Margin="-4,-14,-14,0" IsVisible="False" ClipToBounds="False">
+            <d:Picture Source="coche-case" Width="66" Height="60" />
+          </Viewbox>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="CheckBox.preau:checked /template/ Viewbox#Coche">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <Style Selector="ListBox.couleurs">
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.couleurs ListBoxItem">
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="3" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.couleurs ListBoxItem:selected">
+    <Setter Property="BorderBrush" Value="{DynamicResource Encre}" />
+  </Style>
+  <Style Selector="ListBox.couleurs ListBoxItem /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
   <Style Selector="TextBox.preau">
     <Setter Property="Height" Value="50" />
     <Setter Property="Padding" Value="14,0" />
@@ -123,6 +213,7 @@
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Background" Value="{DynamicResource Papier}" />
     <Setter Property="Foreground" Value="{DynamicResource Encre}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource Bord}" />
     <Setter Property="CaretBrush" Value="{DynamicResource Encre}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Bord}" />
     <Setter Property="BorderThickness" Value="3" />
@@ -133,6 +224,9 @@
     <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource Stylo}" />
+  </Style>
+  <Style Selector="Button.lien.blanc">
+    <Setter Property="Foreground" Value="White" />
   </Style>
   <Style Selector="Button.lien:pointerover">
     <Setter Property="Background" Value="Transparent" />
