@@ -6,7 +6,8 @@ jobs:
     timeout-minutes: 3
     steps:
       - run: |
-          for u in https://grammalecte.net/oxt/Grammalecte-fr-v2.3.0.oxt https://grammalecte.net/zip/Grammalecte-fr-v2.3.0.oxt https://www.dicollecte.org/grammalecte/oxt/Grammalecte-fr-v2.3.0.oxt https://extensions.libreoffice.org/assets/downloads/50/Grammalecte-fr-v2.1.2.oxt https://extensions.libreoffice.org/assets/downloads/z/lirecouleur.oxt; do
+          set +e
+          for u in https://grammalecte.net/oxt/Grammalecte-fr-v2.3.0.oxt https://extensions.libreoffice.org/assets/downloads/50/Grammalecte-fr-v2.1.2.oxt https://extensions.libreoffice.org/assets/downloads/z/lirecouleur.oxt; do
             c=$(curl -sL -m 40 -o f.oxt -w '%{http_code} %{content_type} %{url_effective}' "$u"); echo "$u => $c $(stat -c %s f.oxt) $(sha256sum f.oxt | cut -c1-64)"; unzip -p f.oxt description.xml 2>/dev/null | grep -iE '<version|LibreOffice-minimal|OpenOffice.org-min' ; rm -f f.oxt
           done
           curl -sL https://grammalecte.net/ | grep -oE '[^"]*\.oxt' | sort -u | head
