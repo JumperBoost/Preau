@@ -36,6 +36,30 @@ jobs:
       - run: dotnet test tests/Preau.Core.Tests --configuration Release
       - run: dotnet test tests/Preau.App.Tests --configuration Release
 
+  cle:
+    name: Clé de signature (PowerShell 5.1)
+    if: github.event_name != 'schedule' || !github.event.repository.private
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Créer une clé d'essai, comme sur un PC
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Get-Content outils/creer-cle.ps1 -Raw -Encoding UTF8 | Invoke-Expression | Set-Content publique.pem -Encoding Ascii
+          Get-Clipboard | Set-Content privee.pem -Encoding Ascii
+        shell: powershell
+      - name: Signer avec elle, puis vérifier
+        run: |
+          $env:PREAU_CLE_SIGNATURE = Get-Content privee.pem -Raw
+          ./outils/signer.ps1 README.md
+          $cle = [Security.Cryptography.ECDsa]::Create()
+          $cle.ImportFromPem((Get-Content publique.pem -Raw))
+          $fichier, $signature = 'README.md', 'README.md.sig' | ForEach-Object { , [IO.File]::ReadAllBytes("$PWD/$_") }
+          if (-not $cle.VerifyData($fichier, $signature, 'SHA256', 'Rfc3279DerSequence')) { throw 'La signature ne correspond pas.' }
+          Write-Host 'OK  la clé créée signe et vérifie'
+        shell: pwsh
+
   windows:
     name: Blocages (Windows 11)
     if: github.event_name != 'schedule' || !github.event.repository.private
