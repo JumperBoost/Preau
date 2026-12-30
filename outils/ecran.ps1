@@ -13,8 +13,8 @@ function Textes {
 function Attendre([string] $Texte, [int] $Secondes = 30) {
     $limite = (Get-Date).AddSeconds($Secondes)
     while ((Get-Date) -lt $limite) {
-        $processus = Get-Process Preau -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1
-        if ($processus) {
+        # Gestion et le retrait peuvent être ouverts en même temps.
+        foreach ($processus in @(Get-Process Preau -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)) {
             try { $script:Fenetre = [Windows.Automation.AutomationElement]::FromHandle($processus.MainWindowHandle) }
             catch { continue } # La fenêtre vient de se fermer.
             if ((Textes) -contains $Texte) { Write-Host "OK  écran « $Texte »"; return }

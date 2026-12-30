@@ -11,6 +11,7 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
     private readonly int _copies = machine.CountCopies();
     private bool _keepCopies = true;
     private string? _folder;
+    private bool _isUndone;
 
     public override string TablePicture => "gomme-table";
 
@@ -65,7 +66,7 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
     private async Task RunAsync()
     {
         bool isKeeping = HasCopies && _keepCopies;
-        List<(SheetRow Row, Func<Task> Action)> steps = [];
+        List<(SheetRow Row, Func<Task> Action)> steps = []; // Le programme en dernier : lui seul permet de recommencer.
         if (isKeeping)
         {
             steps.Add((new(_copies == 1 ? "La copie va dans Documents" : $"Les {_copies} copies vont dans Documents", ""), async () => _folder ??= await machine.KeepCopiesAsync()));
@@ -85,9 +86,17 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
         CanLeave = false;
         foreach ((SheetRow row, Func<Task> action) in steps)
         {
+            bool isLast = row == steps[^1].Row;
+            if (_isUndone && !isLast)
+            {
+                row.Picture = "coche"; // Déjà fait avant « Réessayer », et le service n'est peut-être plus là.
+                continue;
+            }
+
             row.Picture = "points";
             try
             {
+                _isUndone = isLast;
                 await action();
                 row.Picture = "coche";
             }

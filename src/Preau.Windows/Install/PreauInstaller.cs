@@ -69,18 +69,19 @@ public sealed partial class PreauInstaller(PreauPaths paths)
             WindowsServices.Remove(PreauHost.ServiceName);
         }
 
-        StartMenuShortcut.Delete();
+        PreauScreens.CloseOthers();
         if (Directory.Exists(paths.Data))
         {
             Directory.Delete(paths.Data, recursive: true);
         }
 
-        if (new ProgramFolder(paths.Program).DeleteWhileRunning() is { } waiting)
+        foreach (string left in new ProgramFolder(paths.Program).DeleteWhileRunning())
         {
-            DeleteAfterRestart(waiting);
+            MoveFileEx(left, null, DelayUntilRestart);
         }
 
-        // En dernier : tant que quelque chose reste, Préau garde sa place dans les applications installées.
+        // En dernier : tant que le programme est là, on peut le retrouver et recommencer.
+        StartMenuShortcut.Delete();
         Microsoft.Win32.Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false);
     }
 
@@ -98,17 +99,6 @@ public sealed partial class PreauInstaller(PreauPaths paths)
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         long size = Directory.EnumerateFiles(paths.Program, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
         key.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
-    }
-
-    /// <summary>Le programme encore ouvert part au prochain démarrage de Windows. Son dossier a un nom unique.</summary>
-    private static void DeleteAfterRestart(string folder)
-    {
-        foreach (string file in Directory.EnumerateFiles(folder))
-        {
-            MoveFileEx(file, null, DelayUntilRestart);
-        }
-
-        MoveFileEx(folder, null, DelayUntilRestart);
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "MoveFileExW", StringMarshalling = StringMarshalling.Utf16)]

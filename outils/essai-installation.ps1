@@ -103,7 +103,11 @@ try {
         Verifier ((Envoyer @{ kind = 'Status' }).accountName -eq $avant) 'la version d''avant est revenue'
     }
 
-    Start-Process "$cible\Preau.exe" '--retrait'
+    # Comme une personne : Gestion ouverte par le menu Démarrer, puis le retrait demandé dans ses réglages.
+    Start-Process $raccourci
+    Attendre 'Vérifier maintenant' 60
+    Cliquer 'Réglages'
+    Cliquer 'Retirer Préau de ce PC'
     Attendre 'Retirer Préau de ce PC ?'
     Cliquer 'Retirer Préau'
     Mesurer 'retrait' { Attendre 'Préau est retiré' 120 }

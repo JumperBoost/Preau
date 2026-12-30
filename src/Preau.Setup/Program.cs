@@ -69,7 +69,7 @@ internal static partial class Program
             throw new InvalidOperationException("Un contrôle est en cours. Fermer d'abord la session du compte Examen.");
         }
 
-        CloseScreens();
+        PreauScreens.CloseOthers();
         Stop();
         try
         {
@@ -89,33 +89,6 @@ internal static partial class Program
         folder.Keep();
         new PreauInstaller(paths).Register();
         return status.Installed;
-    }
-
-    /// <summary>
-    /// Préau peut être ouvert pendant qu'on lance ce fichier à la main, même dans la session d'une autre personne :
-    /// Windows refuserait de remplacer le programme. Aucun contrôle n'est en cours, c'est déjà vérifié.
-    /// </summary>
-    private static void CloseScreens()
-    {
-        foreach (Process screen in Process.GetProcessesByName("Preau"))
-        {
-            using (screen)
-            {
-                try
-                {
-                    // Une fenêtre d'une autre session ne reçoit pas cette demande.
-                    if (!screen.CloseMainWindow() || !screen.WaitForExit(TimeSpan.FromSeconds(10)))
-                    {
-                        screen.Kill();
-                        screen.WaitForExit(TimeSpan.FromSeconds(10));
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                    // Fermé entre-temps.
-                }
-            }
-        }
     }
 
     private static void Open(PreauPaths paths, string screens) =>

@@ -19,7 +19,7 @@ public static partial class StartMenuShortcut
         {
             IShellLink link = (IShellLink)new StrategyBasedComWrappers().GetOrCreateObjectForComInstance(pointer, CreateObjectFlags.None);
             link.SetPath(program);
-            link.SetWorkingDirectory(Path.GetDirectoryName(program)!);
+            link.SetWorkingDirectory(Environment.SystemDirectory); // Jamais le dossier de Préau : Windows le garderait ouvert.
             link.SetDescription("Contrôles sur l'ordinateur");
             ((IPersistFile)link).Save(Location, true);
         }

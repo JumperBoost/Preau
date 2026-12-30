@@ -47,11 +47,28 @@ public class RemovalFlowTests
         Assert.Single(machine.Done, "copies");
     }
 
+    [AvaloniaFact]
+    public async Task Only_the_last_step_is_done_again_when_the_program_resists()
+    {
+        FakeMachine machine = new() { ProgramResists = true };
+        RemovalFlow flow = new(machine);
+        flow.Start();
+        await SetupFlowTests.Press(flow, "Retirer Préau");
+        Assert.Equal("Une étape n'a pas abouti", flow.Title);
+        machine.Done.Clear();
+        machine.ProgramResists = false;
+        await SetupFlowTests.Press(flow, "Réessayer");
+        Assert.Equal(["programme"], machine.Done);
+        Assert.Equal("Préau est retiré", flow.Title);
+    }
+
     internal sealed class FakeMachine : IRemovalMachine
     {
         public List<string> Done { get; } = [];
 
         public UndoStep? Refused { get; set; }
+
+        public bool ProgramResists { get; set; }
 
         public string? Copied { get; private set; }
 
@@ -76,7 +93,7 @@ public class RemovalFlowTests
             return Reply.Success;
         }
 
-        public Task RemoveProgramAsync() => Note("programme");
+        public Task RemoveProgramAsync() => ProgramResists ? throw new IOException("Un fichier est ouvert") : Note("programme");
 
         public void OpenFolder(string path)
         {

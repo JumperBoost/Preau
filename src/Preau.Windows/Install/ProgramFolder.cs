@@ -40,35 +40,69 @@ public sealed class ProgramFolder(string path)
     }
 
     /// <summary>
-    /// Efface tout le dossier, même si le programme qui le demande est dedans. Windows refuse d'effacer
+    /// Vide et efface le dossier, même si le programme qui le demande est dedans. Windows refuse d'effacer
     /// un programme ouvert, mais accepte de le déplacer : ses fichiers attendent ailleurs la fin de l'écran.
+    /// Si un seul fichier refuse de partir, tous reviennent : il faut Préau entier pour recommencer le retrait.
     /// </summary>
-    /// <returns>Le dossier à effacer une fois le programme fermé.</returns>
-    public string? DeleteWhileRunning()
+    /// <returns>Ce qui reste à effacer au redémarrage, les fichiers avant leur dossier.</returns>
+    public IReadOnlyList<string> DeleteWhileRunning()
     {
         Delete(_next);
         Delete(_previous);
         if (!Directory.Exists(path))
         {
-            return null;
+            return [];
         }
 
         string waiting = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", $"Preau-{Guid.NewGuid():N}");
         Directory.CreateDirectory(waiting);
-        foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+        List<(string From, string To)> moved = [];
+        try
         {
-            try
+            foreach (string file in Directory.GetFiles(path, "*", SearchOption.AllDirectories))
             {
-                File.Delete(file);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                Retry(() => File.Move(file, Path.Combine(waiting, Path.GetFileName(file))));
+                string target = Path.Combine(waiting, $"{moved.Count}-{Path.GetFileName(file)}");
+                Retry(() => File.Move(file, target));
+                moved.Add((file, target));
             }
         }
+        catch
+        {
+            foreach ((string from, string to) in moved)
+            {
+                File.Move(to, from);
+            }
 
-        Delete(path);
-        return waiting;
+            Directory.Delete(waiting);
+            throw;
+        }
+
+        List<string> left = [.. moved.Select(m => m.To).Where(f => !TryDelete(() => File.Delete(f)))];
+        if (!TryDelete(() => Directory.Delete(waiting)))
+        {
+            left.Add(waiting);
+        }
+
+        // Il est vide, mais une autre fenêtre peut encore le tenir. S'il est réinstallé avant le redémarrage, Windows n'y touchera pas.
+        if (!TryDelete(() => Delete(path)))
+        {
+            left.Add(path);
+        }
+
+        return left;
+    }
+
+    private static bool TryDelete(Action delete)
+    {
+        try
+        {
+            delete();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static void Delete(string folder)
