@@ -1,10 +1,11 @@
-# Prépare une version quand on pousse une étiquette « v0.1.0 ». Elle reste un brouillon : une personne la publie.
+# Prépare la dernière version décrite dans docs/versions. Se lance à la main, et reste un brouillon : une personne la publie.
+# GitHub pose l'étiquette « v0.1.0 » au moment où le brouillon est publié.
 # La branche « essai/publication » fait la même chose, signature comprise, sans rien préparer sur la page du projet.
 name: Publication
 
 on:
+  workflow_dispatch:
   push:
-    tags: ['v*.*.*']
     branches: [essai/publication]
 
 permissions:
@@ -13,11 +14,11 @@ permissions:
 env:
   AVALONIA_TELEMETRY_OPTOUT: 1
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
-  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.1' }}
 
 jobs:
   version:
     name: Préparer la version
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/essai/publication'
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:
@@ -28,6 +29,17 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - name: Trouver la version
+        run: |
+          $version = Get-ChildItem docs/versions/v*.md | Sort-Object { [version]$_.BaseName.Substring(1) } | Select-Object -Last 1 -ExpandProperty BaseName
+          if ($env:GITHUB_REF -ne 'refs/heads/master') { $version = 'v0.0.1' }
+          elseif ((gh release list --limit 200 --json tagName,isDraft | ConvertFrom-Json | Where-Object { $_.tagName -eq $version -and -not $_.isDraft })) {
+              throw "$version est déjà publiée. Décrire la suivante dans docs/versions."
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "Version préparée : **$version**" >> $env:GITHUB_STEP_SUMMARY
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: dotnet test tests/Preau.Core.Tests --configuration Release
       - run: ./outils/publier.ps1 -Processeur x64 -Version $env:VERSION.Substring(1)
       - run: |
@@ -41,7 +53,12 @@ jobs:
         run: dotnet test tests/Preau.Core.Tests --configuration Release --filter Published_files
         env:
           PREAU_PUBLICATION: ${{ github.workspace }}/publication
-      - if: github.ref_type == 'tag'
-        run: gh release create $env:VERSION (Get-ChildItem publication).FullName --draft --notes-file "docs/versions/$env:VERSION.md" --title "Préau $($env:VERSION.Substring(1))"
+      - name: Déposer le brouillon
+        if: github.ref == 'refs/heads/master'
+        run: |
+          # Relancé avant la publication, il remplace son propre brouillon.
+          gh release list --limit 200 --json tagName,isDraft | ConvertFrom-Json | Where-Object { $_.tagName -eq $env:VERSION -and $_.isDraft } |
+              ForEach-Object { gh release delete $env:VERSION --yes }
+          gh release create $env:VERSION (Get-ChildItem publication).FullName --draft --target $env:GITHUB_SHA --notes-file "docs/versions/$env:VERSION.md" --title "Préau $($env:VERSION.Substring(1))"
         env:
           GH_TOKEN: ${{ github.token }}
