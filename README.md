@@ -12,6 +12,7 @@ Préau prépare un PC Windows 11 pour les contrôles en classe d'un élève qui 
 - **Trois modes**, modifiables : Contrôle, Sans correcteur, Maths.
 - **Une étiquette toujours visible**, pour que le professeur sache quel mode est ouvert et depuis quand.
 - **Des copies protégées** : enregistrées chaque minute, retrouvées après une panne, copiées et relues sur la clé du professeur.
+- **Un bouton « Lire »** dans LibreOffice, avec les voix de Windows et sans Internet.
 - **Gestion**, pour un parent, un accompagnant ou l'étudiant lui-même : modes, aides, copies, réglages.
 - **Des mises à jour signées**, jamais pendant un contrôle.
 
@@ -36,6 +37,7 @@ Paramètres, Applications, Applications installées, Préau, Désinstaller. Pré
 - Il ne surveille personne : ni capture, ni enregistrement de l'écran, ni envoi de données. Il ne se connecte à Internet que pour chercher ses mises à jour et télécharger les aides demandées.
 - Il ne remplace pas l'accord de l'établissement. Pour le brevet et le bac, seule la décision d'aménagement compte.
 - Il n'empêche pas de tricher avec un autre appareil.
+- « Sans calculatrice » ferme les calculatrices, mais LibreOffice sait encore calculer : dans un classeur, ou avec une formule dans un tableau. Le professeur peut le voir à l'écran.
 
 ## Pour les développeurs
 
