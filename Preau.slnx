@@ -1,7 +1,9 @@
 <Solution>
+  <Project Path="src/Preau.App/Preau.App.csproj" />
   <Project Path="src/Preau.Core/Preau.Core.csproj" />
   <Project Path="src/Preau.Windows/Preau.Windows.csproj" />
   <Project Path="src/Preau.Service/Preau.Service.csproj" />
+  <Project Path="tests/Preau.App.Tests/Preau.App.Tests.csproj" />
   <Project Path="tests/Preau.Core.Tests/Preau.Core.Tests.csproj" />
   <Project Path="tests/Preau.Windows.Tests/Preau.Windows.Tests.csproj" />
 </Solution>

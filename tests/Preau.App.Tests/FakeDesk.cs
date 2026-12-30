@@ -1,0 +1,78 @@
+using Preau.App.Exam;
+using Preau.Core.Copies;
+using Preau.Core.Link;
+using Preau.Core.Sessions;
+using Preau.Core.Settings;
+
+namespace Preau.App.Tests;
+
+/// <summary>Un bureau inventé : pas de service, pas de LibreOffice, pas de clé.</summary>
+internal sealed class FakeDesk : IExamDesk
+{
+    public static DateTimeOffset Morning { get; } = new(new DateTime(2027, 1, 5, 10, 42, 0, DateTimeKind.Local));
+
+    public List<Request> Requests { get; } = [];
+
+    public ExamStatus Status { get; set; } = new() { Phase = ExamPhase.Choosing, InternetCut = true };
+
+    public Preau.Core.Checks.HealthReport? Report { get; set; }
+
+    public bool SaveWorks { get; set; } = true;
+
+    public bool CloseWorks { get; set; } = true;
+
+    public UsbKey? Key { get; set; }
+
+    public DeliveryProblem Problem { get; set; }
+
+    public int? Battery { get; set; }
+
+    public string? PreparedMode { get; private set; }
+
+    public bool SheetOpened { get; private set; }
+
+    public List<WorkFile> Files { get; } = [new("/bureau/Ma copie.odt", "Ma copie.odt", Morning, 1000)];
+
+    public Task<Reply> SendAsync(Request request)
+    {
+        Requests.Add(request);
+        bool ok = request.Kind switch
+        {
+            RequestKind.Save => SaveWorks,
+            RequestKind.Close => CloseWorks,
+            _ => true,
+        };
+        if (request.Kind == RequestKind.Start)
+        {
+            Status = Status with { Phase = ExamPhase.Working, ModeId = request.ModeId, Start = Morning, LastSave = Morning };
+        }
+
+        return Task.FromResult(new Reply { Ok = ok, Installed = true, Exam = Status, Report = Report });
+    }
+
+    public Task PrepareOfficeAsync(ExamMode mode)
+    {
+        PreparedMode = mode.Id;
+        return Task.CompletedTask;
+    }
+
+    public Task OpenSheetAsync()
+    {
+        SheetOpened = true;
+        return Task.CompletedTask;
+    }
+
+    public Task<SavedWork> SaveAllAsync(DateTimeOffset start) => Task.FromResult(new SavedWork(Files, []));
+
+    public UsbKey? FindKey() => Key;
+
+    public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work) =>
+        Task.FromResult(new DeliveryResult(Problem, "Copie"));
+
+    public int? ReadBattery() => Battery;
+
+    public sealed class Clock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Morning.ToUniversalTime();
+    }
+}

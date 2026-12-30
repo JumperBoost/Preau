@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 720">
+<g transform="translate(76 130) rotate(-7)">
+<g transform="translate(14 18)" fill="#080E22" opacity=".38">
+<path d="M0 0h310v430H0z"/>
+</g>
+<g>
+<rect width="310" height="430" fill="#FFFFFF"/>
+<path d="M0 150H310" stroke="#A9B8EA" stroke-width="1"/>
+<path d="M0 163H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 176H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 189H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 202H310" stroke="#A9B8EA" stroke-width="1"/>
+<path d="M0 215H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 228H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 241H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 254H310" stroke="#A9B8EA" stroke-width="1"/>
+<path d="M0 267H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 280H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 293H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 306H310" stroke="#A9B8EA" stroke-width="1"/>
+<path d="M0 319H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 332H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 345H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 358H310" stroke="#A9B8EA" stroke-width="1"/>
+<path d="M0 371H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 384H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 397H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M0 410H310" stroke="#A9B8EA" stroke-width="1"/>
+<path d="M0 423H310" stroke="#C9D3F3" stroke-width="1"/>
+<path d="M46 0V430" stroke="#DB3340" stroke-width="2"/>
+</g>
+<path d="M62 40h170M62 62h110" stroke="#17203D" stroke-width="7"/>
+<path d="M62 156h214M62 182h198M62 208h208M62 234h96M62 286h190M62 312h214M62 338h150" stroke="#1D3C9E" stroke-width="5"/>
+</g>
+<g transform="translate(196 520) rotate(-18)">
+<rect width="128" height="72" rx="10" fill="#0E7C66"/>
+<path d="M4 10a10 10 0 0 1 6-6h108a10 10 0 0 1 10 10v44a10 10 0 0 1-10 10H12a10 10 0 0 1-10-10zM128 10h56v52h-56" fill="#0B5F4F" stroke="#FFE24D" stroke-width="4" stroke-dasharray="9 8"/>
+</g>
+</svg>

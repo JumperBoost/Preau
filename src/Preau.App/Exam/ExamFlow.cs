@@ -1,0 +1,406 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using Avalonia.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Preau.Core.Checks;
+using Preau.Core.Copies;
+using Preau.Core.Link;
+using Preau.Core.Sessions;
+using Preau.Core.Settings;
+
+namespace Preau.App.Exam;
+
+internal enum ExamPage
+{
+    Preparing,
+    Choice,
+
+    /// <summary>L'élève écrit : seule l'étiquette est visible.</summary>
+    Working,
+    Finish,
+}
+
+/// <summary>Un mode sur l'écran de choix.</summary>
+internal sealed partial class ModeChoice(ExamMode mode, int index) : ObservableObject
+{
+    private const int PictureCount = 3;
+
+    public ExamMode Mode { get; } = mode;
+
+    public string Name => Mode.Name;
+
+    public string Description => Mode.Description;
+
+    public IBrush Color { get; } = new SolidColorBrush(Avalonia.Media.Color.Parse(mode.Color)).ToImmutable();
+
+    /// <summary>Les objets posés sur la table changent avec le mode.</summary>
+    public string Picture { get; } = $"bureau-{(index % PictureCount) + 1}";
+
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+}
+
+/// <summary>Une étape de la préparation.</summary>
+internal sealed partial class PreparationStep(string text) : ObservableObject
+{
+    public string Text { get; } = text;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Picture), nameof(Weight))]
+    public partial bool IsDone { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Picture), nameof(Weight))]
+    public partial bool IsCurrent { get; set; }
+
+    public string? Picture => IsDone ? "coche" : IsCurrent ? "points" : null;
+
+    public FontWeight Weight => IsCurrent && !IsDone ? FontWeight.Bold : FontWeight.Normal;
+}
+
+/// <summary>Le déroulé d'un contrôle, vu par l'élève.</summary>
+internal sealed partial class ExamFlow : ObservableObject
+{
+    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+
+    private readonly IExamDesk _desk;
+    private readonly PreauSettings _settings;
+    private readonly TimeProvider _clock;
+    private SavedWork _saved = new([], []);
+    private DateTimeOffset _start;
+    private DateTimeOffset? _closedSeen;
+
+    public ExamFlow(IExamDesk desk, PreauSettings settings, TimeProvider clock)
+    {
+        _desk = desk;
+        _settings = settings;
+        _clock = clock;
+        _start = clock.GetLocalNow();
+        Modes = [.. settings.Modes.Select((m, i) => new ModeChoice(m, i))];
+        Select(Modes[0]);
+        Today = Describe(clock.GetLocalNow());
+        SetStep(0);
+    }
+
+    public ObservableCollection<ModeChoice> Modes { get; }
+
+    public ObservableCollection<PreparationStep> Steps { get; } =
+        [new("Internet est coupé"), new("Les aides sont prêtes"), new("La feuille s'ouvre")];
+
+    public LabelState Label { get; } = new();
+
+    public FinishState Finish { get; } = new();
+
+    [ObservableProperty]
+    public partial ExamPage Page { get; private set; } = ExamPage.Preparing;
+
+    [ObservableProperty]
+    public partial ModeChoice Selected { get; private set; } = null!;
+
+    [ObservableProperty]
+    public partial Message? Message { get; private set; }
+
+    /// <summary>« Pas de lecture à voix haute » : une aide du mode choisi manque, le contrôle peut commencer quand même.</summary>
+    [ObservableProperty]
+    public partial string? WarningTitle { get; private set; }
+
+    [ObservableProperty]
+    public partial string? WarningText { get; private set; }
+
+    [ObservableProperty]
+    public partial string Today { get; private set; }
+
+    private HealthReport? Report { get; set; }
+
+    public static string Time(DateTimeOffset time) => time.LocalDateTime.ToString("H' h 'mm", French);
+
+    /// <summary>Attend le service, puis montre le bon écran.</summary>
+    public async Task StartAsync()
+    {
+        Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
+        while (reply.Exam is null or { Phase: ExamPhase.Idle })
+        {
+            await Task.Delay(500);
+            reply = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
+        }
+
+        Report = reply.Report;
+        ExamStatus status = reply.Exam;
+        Today = Describe(_clock.GetLocalNow());
+        UpdateWarning();
+        if (status.Phase == ExamPhase.Working && _settings.FindMode(status.ModeId) is { } current)
+        {
+            // Préau a été relancé pendant le contrôle : la copie est toujours à l'écran.
+            Select(Modes.First(m => m.Mode.Id == current.Id));
+            _start = status.Start ?? _start;
+            ShowLabel(status);
+            return;
+        }
+
+        Page = ExamPage.Choice;
+        ModeChoice? previous = Modes.FirstOrDefault(m => m.Mode.Id == status.ModeId);
+        string time = status.PreviousActivity is { } activity ? Time(activity) : "";
+        Message = (status.Opening, previous) switch
+        {
+            (Opening.OfferPrevious, not null) => Message.Create(
+                "question",
+                $"Reprendre la copie de {time} ?",
+                "Elle vient d'être rendue. Une nouvelle feuille ne l'effacera pas.",
+                ("Reprendre", () => BeginAsync(previous, StartKind.Previous)),
+                ("Nouvelle feuille", CloseMessageAsync)),
+            (Opening.ContinueAfterFailure, not null) => Message.Create(
+                "coche",
+                "Rien n'est perdu",
+                $"Le PC s'est éteint. La copie est revenue comme elle était à {time}.",
+                ("Continuer", () => BeginAsync(previous, StartKind.AfterFailure))),
+            _ => null,
+        };
+    }
+
+    [RelayCommand]
+    private void Select(ModeChoice choice)
+    {
+        foreach (ModeChoice mode in Modes)
+        {
+            mode.IsSelected = mode == choice;
+        }
+
+        Selected = choice;
+        UpdateWarning();
+    }
+
+    [RelayCommand]
+    private Task BeginAsync() => BeginAsync(Selected, StartKind.New);
+
+    private async Task BeginAsync(ModeChoice choice, StartKind kind)
+    {
+        Message = null;
+        Select(choice);
+        Page = ExamPage.Preparing;
+        SetStep(0);
+        Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Start, ModeId = choice.Mode.Id, Start = kind });
+        if (!reply.Ok)
+        {
+            Page = ExamPage.Choice;
+            Message = Message.Create("attention", "Appeler le professeur", reply.Message ?? "Le contrôle n'a pas pu commencer.", ("Réessayer", () => BeginAsync(choice, kind)));
+            return;
+        }
+
+        _start = reply.Exam?.Start ?? _clock.GetLocalNow();
+        SetStep(1);
+        await _desk.PrepareOfficeAsync(choice.Mode);
+        SetStep(2);
+        await _desk.OpenSheetAsync();
+        ShowLabel(reply.Exam);
+    }
+
+    /// <summary>Appelé toutes les deux secondes.</summary>
+    public async Task RefreshAsync()
+    {
+        if (Page == ExamPage.Finish)
+        {
+            Finish.SetKey(_desk.FindKey());
+            return;
+        }
+
+        if (Page != ExamPage.Working)
+        {
+            return;
+        }
+
+        Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
+        if (reply.Exam is not { } status || Page != ExamPage.Working)
+        {
+            return;
+        }
+
+        UpdateLabel(status);
+        if (status.Closed is { } closed && closed.Time != _closedSeen)
+        {
+            _closedSeen = closed.Time;
+            Message = Message.Create(
+                "croix",
+                $"{closed.Name} reste fermé",
+                "Ce logiciel n'est pas autorisé pendant ce contrôle.",
+                ("Revenir à la copie", CloseMessageAsync));
+        }
+    }
+
+    /// <summary>« Terminer » sur l'étiquette.</summary>
+    [RelayCommand]
+    private async Task FinishAsync()
+    {
+        Label.Busy("Enregistrement en cours");
+        _saved = await _desk.SaveAllAsync(_start);
+        Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Save });
+        if (!reply.Ok)
+        {
+            Message = Message.Create(
+                "attention",
+                "Appeler le professeur",
+                "La copie ne s'enregistre plus. Ne pas éteindre le PC : le texte est encore à l'écran.",
+                ("Réessayer", FinishAsync),
+                ("Revenir", BackToWorkAsync));
+            return;
+        }
+
+        if (_saved.Files.Count == 0)
+        {
+            Message = Message.Create(
+                "attention",
+                "La feuille est vide",
+                "Le texte est peut-être dans un autre fichier, sur le Bureau.",
+                ("Revenir", BackToWorkAsync),
+                ("Finir quand même", ShowFinishAsync));
+            return;
+        }
+
+        await ShowFinishAsync();
+    }
+
+    [RelayCommand]
+    private Task BackToWorkAsync()
+    {
+        Message = null;
+        Page = ExamPage.Working;
+        Label.Ready(_clock.GetLocalNow());
+        return Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private async Task DeliverAsync()
+    {
+        Message = null;
+        if (_desk.FindKey() is not { } key)
+        {
+            Finish.SetKey(null);
+            return;
+        }
+
+        Finish.Copying();
+        DeliveryResult result = await _desk.DeliverAsync(key, _start, _saved);
+        if (result.Succeeded)
+        {
+            await _desk.SendAsync(new Request { Kind = RequestKind.Delivered });
+            Finish.Delivered();
+            return;
+        }
+
+        Finish.Reset(_desk.FindKey());
+        (string title, string text) = result.Problem switch
+        {
+            DeliveryProblem.KeyFull => ("La clé est pleine", "La copie reste sur ce PC. Il faut une autre clé."),
+            DeliveryProblem.KeyRemoved => ("La clé a été retirée trop tôt", "La copie reste sur ce PC. Rebrancher la clé pour recommencer."),
+            DeliveryProblem.KeyProtected => ("La clé refuse la copie", "Elle est protégée en écriture. La copie reste sur ce PC. Il faut une autre clé."),
+            DeliveryProblem.NothingToDeliver => ("Rien à copier", "Aucun fichier n'a été écrit pendant ce contrôle."),
+            _ => ("La copie n'est pas arrivée sur la clé", "Elle reste sur ce PC. Recommencer, ou prendre une autre clé."),
+        };
+        Message = Message.Create("croix", title, text, ("Réessayer", DeliverAsync), ("Fermer", CloseMessageAsync));
+    }
+
+    [RelayCommand]
+    private Task CloseSessionAsync()
+    {
+        if (Finish.CanDeliver && _saved.Files.Count > 0)
+        {
+            Message = Message.Create(
+                "attention",
+                "Fermer sans copier sur la clé ?",
+                "La copie reste sur ce PC, mais le professeur ne l'a pas encore.",
+                ("Copier sur la clé", DeliverAsync),
+                ("Fermer", CloseNowAsync));
+            return Task.CompletedTask;
+        }
+
+        return CloseNowAsync();
+    }
+
+    private async Task CloseNowAsync()
+    {
+        Message = null;
+        Finish.Closing();
+        Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Close });
+        if (!reply.Ok)
+        {
+            Finish.Reset(_desk.FindKey());
+            Message = Message.Create(
+                "attention",
+                "Appeler le professeur",
+                "La copie n'a pas pu être gardée. Ne pas éteindre le PC.",
+                ("Réessayer", CloseNowAsync),
+                ("Revenir", BackToWorkAsync));
+        }
+    }
+
+    private Task ShowFinishAsync()
+    {
+        Message = null;
+        Finish.Reset(_desk.FindKey());
+        Finish.Describe(_saved.Files, Time(_clock.GetLocalNow()));
+        Page = ExamPage.Finish;
+        return Task.CompletedTask;
+    }
+
+    private Task CloseMessageAsync()
+    {
+        Message = null;
+        return Task.CompletedTask;
+    }
+
+    private void ShowLabel(ExamStatus? status)
+    {
+        Label.Mode = Selected.Name;
+        Label.ModeColor = Selected.Color;
+        Page = ExamPage.Working;
+        UpdateLabel(status);
+    }
+
+    private void UpdateLabel(ExamStatus? status)
+    {
+        if (status?.SaveFailing == true)
+        {
+            Label.Warn("attention-encre", "Appeler le professeur");
+        }
+        else if (status is { InternetCut: false })
+        {
+            Label.Warn("ondes", "Débrancher l'appareil qui donne Internet");
+        }
+        else if (_desk.ReadBattery() is { } charge && charge <= _settings.LowBatteryPercent)
+        {
+            Label.Warn("batterie", $"Batterie à {charge} % : brancher le PC");
+        }
+        else
+        {
+            Label.Ready(status?.LastSave);
+        }
+    }
+
+    private void UpdateWarning()
+    {
+        CheckItem[] missing = [.. (Report?.Items ?? []).Where(i => i.State != CheckState.Ok && i.AidId is { } id && Selected.Mode.Allows(id))];
+        WarningTitle = missing.Length switch
+        {
+            0 => null,
+            1 => $"Une aide manque : {missing[0].Name}",
+            _ => $"{missing.Length} aides manquent",
+        };
+        WarningText = missing.Length > 1 ? string.Join(", ", missing.Select(m => m.Name)) + ". Le reste fonctionne." : "Le reste fonctionne.";
+    }
+
+    private void SetStep(int current)
+    {
+        for (int i = 0; i < Steps.Count; i++)
+        {
+            Steps[i].IsDone = i < current;
+            Steps[i].IsCurrent = i == current;
+        }
+    }
+
+    private static string Describe(DateTimeOffset now)
+    {
+        DateTime day = now.LocalDateTime;
+        string date = day.ToString(day.Day == 1 ? "dddd '1er' MMMM" : "dddd d MMMM", French);
+        return $"{char.ToUpper(date[0], French)}{date[1..]}, {Time(now)}";
+    }
+}

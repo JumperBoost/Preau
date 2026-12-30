@@ -1,0 +1,120 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Encre" Color="#17203D" />
+          <SolidColorBrush x:Key="Papier" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Stylo" Color="#1D3C9E" />
+          <SolidColorBrush x:Key="Rouge" Color="#DB3340" />
+          <SolidColorBrush x:Key="RougeTexte" Color="#C4202E" />
+          <SolidColorBrush x:Key="Fluo" Color="#FFE24D" />
+          <SolidColorBrush x:Key="SurFluo" Color="#17203D" />
+          <SolidColorBrush x:Key="Doux" Color="#D3DAEE" />
+          <SolidColorBrush x:Key="Ligne" Color="#A9B8EA" />
+          <SolidColorBrush x:Key="LigneFine" Color="#C9D3F3" />
+          <SolidColorBrush x:Key="Plein" Color="#17203D" />
+          <SolidColorBrush x:Key="PleinSurvol" Color="#2B3654" />
+          <SolidColorBrush x:Key="SurPlein" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Table" Color="#2C3655" />
+          <SolidColorBrush x:Key="Ombre" Color="#61080E22" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Encre" Color="#F2F4FA" />
+          <SolidColorBrush x:Key="Papier" Color="#1C2338" />
+          <SolidColorBrush x:Key="Stylo" Color="#9DB5F2" />
+          <SolidColorBrush x:Key="Rouge" Color="#FF8A92" />
+          <SolidColorBrush x:Key="RougeTexte" Color="#FF8A92" />
+          <SolidColorBrush x:Key="Fluo" Color="#FFE24D" />
+          <SolidColorBrush x:Key="SurFluo" Color="#17203D" />
+          <SolidColorBrush x:Key="Doux" Color="#3A4668" />
+          <SolidColorBrush x:Key="Ligne" Color="#4A5780" />
+          <SolidColorBrush x:Key="LigneFine" Color="#343F60" />
+          <SolidColorBrush x:Key="Plein" Color="#F2F4FA" />
+          <SolidColorBrush x:Key="PleinSurvol" Color="#D3DAEE" />
+          <SolidColorBrush x:Key="SurPlein" Color="#17203D" />
+          <SolidColorBrush x:Key="Table" Color="#0F1424" />
+          <SolidColorBrush x:Key="Ombre" Color="#80000000" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="TextBlock">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="LineSpacing" Value="{DynamicResource Interligne}" />
+    <Setter Property="LetterSpacing" Value="{DynamicResource Interlettre}" />
+  </Style>
+  <Style Selector="TextBlock.titre">
+    <Setter Property="FontSize" Value="44" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="TextBlock.fort">
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+
+  <!-- Boutons : principal (plein), secondaire (contour), doux, lien. -->
+  <Style Selector="Button.preau">
+    <Setter Property="Height" Value="56" />
+    <Setter Property="Padding" Value="24,0" />
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Background" Value="{DynamicResource Plein}" />
+    <Setter Property="Foreground" Value="{DynamicResource SurPlein}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Plein}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="-8" BorderThickness="4" BorderBrush="{DynamicResource Fluo}" CornerRadius="12">
+          <Border BorderThickness="4" BorderBrush="{DynamicResource Encre}" CornerRadius="9" />
+        </Border>
+      </FocusAdornerTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.preau:pointerover">
+    <Setter Property="Background" Value="{DynamicResource PleinSurvol}" />
+  </Style>
+  <Style Selector="Button.preau:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+    <Setter Property="Cursor" Value="Arrow" />
+  </Style>
+  <Style Selector="Button.doux">
+    <Setter Property="Background" Value="{DynamicResource Doux}" />
+    <Setter Property="Foreground" Value="{DynamicResource Encre}" />
+  </Style>
+  <Style Selector="Button.doux:pointerover">
+    <Setter Property="Background" Value="{DynamicResource Ligne}" />
+  </Style>
+  <Style Selector="Button.contour">
+    <Setter Property="Background" Value="{DynamicResource Papier}" />
+    <Setter Property="Foreground" Value="{DynamicResource Encre}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Encre}" />
+    <Setter Property="BorderThickness" Value="3" />
+  </Style>
+  <Style Selector="Button.contour:pointerover">
+    <Setter Property="Background" Value="{DynamicResource Doux}" />
+  </Style>
+  <Style Selector="Button.lien">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Stylo}" />
+  </Style>
+  <Style Selector="Button.lien:pointerover">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+</Styles>

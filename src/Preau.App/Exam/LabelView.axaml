@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:Preau.App.Drawing" xmlns:e="using:Preau.App.Exam"
+             x:Class="Preau.App.Exam.LabelView" x:DataType="e:ExamFlow"
+             FontFamily="{DynamicResource Police}" FontSize="17" FontWeight="Bold">
+  <Border CornerRadius="0,0,9,9" BorderThickness="2,0,2,2" BorderBrush="#17203D" ClipToBounds="True" Height="36">
+    <Panel>
+      <Border Classes="fond" Classes.alerte="{Binding Label.IsWarning}" />
+      <StackPanel Orientation="Horizontal">
+        <Border Background="{Binding Label.ModeColor}" Padding="18,0">
+          <TextBlock Text="{Binding Label.Mode}" Foreground="White" VerticalAlignment="Center" TextWrapping="NoWrap" />
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="18,0" VerticalAlignment="Center">
+          <d:Picture Source="{Binding Label.Picture}" Height="18" Width="20" VerticalAlignment="Center"
+                     IsVisible="{Binding Label.Picture, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="etat" Classes.alerte="{Binding Label.IsWarning}" Text="{Binding Label.Text}" VerticalAlignment="Center" TextWrapping="NoWrap" />
+        </StackPanel>
+        <Button Classes="terminer" Content="Terminer" Command="{Binding FinishCommand}" IsVisible="{Binding !Label.IsBusy}" />
+      </StackPanel>
+    </Panel>
+  </Border>
+
+  <UserControl.Styles>
+    <Style Selector="Border.fond">
+      <Setter Property="Background" Value="#D917203D" />
+    </Style>
+    <Style Selector="Border.fond.alerte">
+      <Setter Property="Background" Value="#FFE24D" />
+    </Style>
+    <Style Selector="TextBlock.etat">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.etat.alerte">
+      <Setter Property="Foreground" Value="#17203D" />
+    </Style>
+    <Style Selector="Button.terminer">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="Foreground" Value="#17203D" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" Padding="18,0">
+            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.terminer:pointerover">
+      <Setter Property="Background" Value="#D3DAEE" />
+    </Style>
+    <Style Selector="Button.terminer:focus-visible">
+      <Setter Property="Background" Value="#FFE24D" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>
