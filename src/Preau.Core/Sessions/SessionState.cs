@@ -12,6 +12,9 @@ public sealed record SessionState
 
     public required string ModeId { get; init; }
 
+    /// <summary>La session Windows où la séance se déroule : elle distingue un service relancé d'un PC rallumé.</summary>
+    public string? WindowsSession { get; init; }
+
     /// <summary>Vrai tant que la fermeture n'a pas été vue : après une panne, il reste vrai.</summary>
     public bool IsOpen { get; init; }
 }

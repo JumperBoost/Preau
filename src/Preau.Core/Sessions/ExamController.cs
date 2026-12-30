@@ -1,0 +1,377 @@
+using Preau.Core.Copies;
+using Preau.Core.Settings;
+using Preau.Core.Storage;
+
+namespace Preau.Core.Sessions;
+
+/// <summary>La session Windows du compte de contrôle.</summary>
+/// <param name="Id">Numéro donné par Windows.</param>
+/// <param name="Key">Reste le même tant que la session est ouverte, et ne resert jamais.</param>
+/// <param name="IsInFront">Faux si quelqu'un d'autre est devant l'écran.</param>
+public sealed record ExamSession(uint Id, string Key, bool IsInFront);
+
+/// <summary>Ce que le contrôleur demande à Windows.</summary>
+public interface IExamMachine
+{
+    ExamSession? FindSession();
+
+    /// <returns>Faux si une carte réseau est restée allumée.</returns>
+    bool CutNetwork();
+
+    void RestoreNetwork();
+
+    /// <summary>Ouvre les écrans de Préau dans la session, s'ils n'y sont pas déjà.</summary>
+    void ShowApp(ExamSession session);
+
+    /// <summary>Règle le filtre des logiciels sur un mode, sans attendre.</summary>
+    void ApplyMode(ExamMode mode);
+
+    /// <summary>Le Bureau et les autres dossiers du compte où l'élève peut écrire.</summary>
+    WorkFolder OpenWorkFolder();
+
+    void LogOff(ExamSession session);
+}
+
+public enum ExamPhase
+{
+    /// <summary>Aucune session de contrôle.</summary>
+    Idle,
+
+    /// <summary>L'élève choisit un mode.</summary>
+    Choosing,
+
+    Working,
+
+    /// <summary>La copie est gardée, la session se ferme.</summary>
+    Closing,
+}
+
+public enum StartKind
+{
+    New,
+
+    /// <summary>Reprendre la copie déjà rendue.</summary>
+    Previous,
+
+    /// <summary>Continuer après une panne.</summary>
+    AfterFailure,
+}
+
+/// <summary>Ce que les écrans affichent. Une photo prise à un instant donné.</summary>
+public sealed record ExamStatus
+{
+    public required ExamPhase Phase { get; init; }
+
+    public Opening Opening { get; init; }
+
+    /// <summary>Dernière activité de la copie qu'on peut reprendre ou continuer.</summary>
+    public DateTimeOffset? PreviousActivity { get; init; }
+
+    public string? ModeId { get; init; }
+
+    public DateTimeOffset? Start { get; init; }
+
+    public DateTimeOffset? LastSave { get; init; }
+
+    /// <summary>La copie ne s'enregistre plus dans les copies gardées.</summary>
+    public bool SaveFailing { get; init; }
+
+    public bool InternetCut { get; init; }
+}
+
+/// <summary>
+/// Déroule une séance : ouverture, enregistrements, fermeture. Appelé toutes les deux secondes et à chaque demande de l'élève.
+/// Aucune erreur de Windows n'arrête une séance : l'élève doit toujours pouvoir écrire.
+/// </summary>
+public sealed class ExamController(
+    IExamMachine machine, CopyVault vault, JsonStore<SessionState> store, Func<PreauSettings> settings, TimeProvider clock, Action<string> log)
+{
+    private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
+
+    private readonly Lock _lock = new();
+    private ExamSession? _session;
+    private SessionState? _state;
+    private SessionState? _previous;
+    private Opening _opening;
+    private ExamPhase _phase;
+    private DateTimeOffset? _lastSave;
+    private bool _saveFailing;
+    private bool _internetCut;
+
+    private DateTimeOffset Now => clock.GetLocalNow();
+
+    public ExamStatus Status
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return new ExamStatus
+                {
+                    Phase = _phase,
+                    Opening = _opening,
+                    PreviousActivity = _opening == Opening.New ? null : _previous?.LastActivity,
+                    ModeId = _state?.ModeId ?? (_opening == Opening.New ? null : _previous?.ModeId),
+                    Start = _state?.Start,
+                    LastSave = _lastSave,
+                    SaveFailing = _saveFailing,
+                    InternetCut = _internetCut,
+                };
+            }
+        }
+    }
+
+    public void Tick()
+    {
+        lock (_lock)
+        {
+            ExamSession? session = machine.FindSession();
+            if (_session is not null && session?.Key != _session.Key)
+            {
+                OnSessionGone();
+            }
+
+            if (session is null)
+            {
+                machine.RestoreNetwork();
+                _internetCut = false;
+                return;
+            }
+
+            if (_session is null)
+            {
+                OnSessionOpened(session);
+            }
+
+            _session = session;
+            if (!session.IsInFront)
+            {
+                // Quelqu'un d'autre utilise le PC : il garde Internet, la session de contrôle reste bloquée par son compte.
+                machine.RestoreNetwork();
+                _internetCut = false;
+                return;
+            }
+
+            _internetCut = machine.CutNetwork();
+            if (_phase != ExamPhase.Closing)
+            {
+                Try("Ouverture des écrans", () => machine.ShowApp(session));
+            }
+
+            if (_phase == ExamPhase.Working && Now - (_lastSave ?? DateTimeOffset.MinValue) >= SaveInterval)
+            {
+                Save();
+            }
+        }
+    }
+
+    /// <summary>L'élève a choisi un mode.</summary>
+    public void Start(string modeId, StartKind kind)
+    {
+        lock (_lock)
+        {
+            if (_phase != ExamPhase.Choosing || _session is null)
+            {
+                throw new InvalidOperationException("Aucun contrôle à commencer.");
+            }
+
+            ExamMode mode = settings().FindMode(modeId) ?? throw new InvalidOperationException("Ce mode n'existe plus.");
+            bool resume = _previous is not null
+                && (kind == StartKind.Previous && _opening == Opening.OfferPrevious
+                    || kind == StartKind.AfterFailure && _opening == Opening.ContinueAfterFailure);
+            if (resume)
+            {
+                Try("Reprise de la copie", () =>
+                {
+                    WorkFolder work = machine.OpenWorkFolder();
+                    _ = kind == StartKind.Previous
+                        ? vault.Restore(_previous!.CopyFolder, work)
+                        : vault.RestoreMissing(_previous!.CopyFolder, work);
+                });
+                _state = _previous! with { IsOpen = true, LastActivity = Now, ModeId = mode.Id, WindowsSession = _session.Key };
+            }
+            else
+            {
+                CopyRecord record = new() { Start = Now, ModeName = mode.Name };
+                _state = new SessionState
+                {
+                    Start = Now,
+                    LastActivity = Now,
+                    CopyFolder = vault.Create(record),
+                    ModeId = mode.Id,
+                    IsOpen = true,
+                    WindowsSession = _session.Key,
+                };
+            }
+
+            store.Write(_state);
+            _phase = ExamPhase.Working;
+            _lastSave = null;
+            _saveFailing = false;
+            Try("Réglage du filtre", () => machine.ApplyMode(mode));
+        }
+    }
+
+    /// <summary>Enregistre maintenant, et compare avec ce qui est à l'écran.</summary>
+    /// <returns>Vrai si la copie gardée est identique.</returns>
+    public bool SaveNow()
+    {
+        lock (_lock)
+        {
+            return _phase is ExamPhase.Working or ExamPhase.Closing && Save() && Matches();
+        }
+    }
+
+    public void MarkDelivered()
+    {
+        lock (_lock)
+        {
+            if (_state is not null && vault.ReadRecord(_state.CopyFolder) is { } record)
+            {
+                vault.WriteRecord(_state.CopyFolder, record with { DeliveredToKey = true });
+            }
+        }
+    }
+
+    /// <summary>L'élève a fini : dernier enregistrement, puis fermeture de la session Windows.</summary>
+    /// <returns>Faux si la copie n'a pas pu être gardée. La session reste alors ouverte.</returns>
+    public bool Close()
+    {
+        lock (_lock)
+        {
+            if (_session is null)
+            {
+                return true;
+            }
+
+            if (_phase == ExamPhase.Working && !(Save() && Matches()))
+            {
+                return false;
+            }
+
+            MarkClosed();
+            _phase = ExamPhase.Closing;
+            machine.LogOff(_session);
+            return true;
+        }
+    }
+
+    private void OnSessionOpened(ExamSession session)
+    {
+        _previous = store.Read();
+        if (_previous is { IsOpen: true } && _previous.WindowsSession == session.Key)
+        {
+            // Seul le service a été relancé : l'élève n'a rien vu.
+            _state = _previous;
+            _phase = ExamPhase.Working;
+            log("Séance retrouvée après un arrêt du service.");
+            return;
+        }
+
+        _state = null;
+        _opening = OpeningPolicy.Decide(_previous, Now, TimeSpan.FromMinutes(settings().ResumeMinutes));
+        _phase = ExamPhase.Choosing;
+        if (_opening != Opening.ContinueAfterFailure)
+        {
+            Try("Remise à neuf du compte", ClearWork);
+        }
+    }
+
+    /// <summary>L'élève a fermé, ou bien le PC s'éteint.</summary>
+    private void OnSessionGone()
+    {
+        if (_phase == ExamPhase.Working)
+        {
+            Save();
+            MarkClosed();
+        }
+
+        if (_phase != ExamPhase.Choosing || _opening != Opening.ContinueAfterFailure)
+        {
+            Try("Remise à neuf du compte", ClearWork);
+        }
+
+        _session = null;
+        _state = null;
+        _phase = ExamPhase.Idle;
+        _opening = Opening.New;
+        _lastSave = null;
+        _saveFailing = false;
+    }
+
+    /// <summary>N'efface que ce qui est déjà gardé à l'identique.</summary>
+    private void ClearWork()
+    {
+        WorkFolder work = machine.OpenWorkFolder();
+        string? folder = (_state ?? _previous)?.CopyFolder;
+        if (work.ListWork().Count > 0 && (folder is null || !vault.Contains(folder, work)))
+        {
+            folder = vault.Create(new CopyRecord { Start = Now, End = Now, ModeName = "Fichiers retrouvés" });
+            vault.Save(folder, work);
+        }
+
+        work.Clear(vault, folder ?? "");
+    }
+
+    private bool Save()
+    {
+        try
+        {
+            vault.Save(_state!.CopyFolder, machine.OpenWorkFolder());
+            _lastSave = Now;
+            _state = _state with { LastActivity = Now };
+            store.Write(_state);
+            _saveFailing = false;
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log($"Enregistrement impossible : {e.Message}");
+            _saveFailing = true;
+            return false;
+        }
+    }
+
+    private bool Matches()
+    {
+        try
+        {
+            return vault.Contains(_state!.CopyFolder, machine.OpenWorkFolder());
+        }
+        catch (IOException e)
+        {
+            log($"Vérification impossible : {e.Message}");
+            return false;
+        }
+    }
+
+    private void MarkClosed()
+    {
+        if (_state is null)
+        {
+            return;
+        }
+
+        _state = _state with { IsOpen = false, LastActivity = Now };
+        Try("Fermeture de la séance", () =>
+        {
+            store.Write(_state);
+            if (vault.ReadRecord(_state.CopyFolder) is { } record)
+            {
+                vault.WriteRecord(_state.CopyFolder, record with { End = Now });
+            }
+        });
+    }
+
+    private void Try(string what, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            log($"{what} : {e.Message}");
+        }
+    }
+}

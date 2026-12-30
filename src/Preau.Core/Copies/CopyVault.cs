@@ -76,6 +76,24 @@ public sealed class CopyVault(string root)
         return restored;
     }
 
+    /// <summary>Après une panne : remet les fichiers disparus ou vidés, sans toucher aux autres, qui sont plus récents.</summary>
+    public int RestoreMissing(string folder, WorkFolder work)
+    {
+        string source = FilesPath(folder);
+        int restored = 0;
+        foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            FileInfo current = new(Path.Combine(work.Path, Path.GetRelativePath(source, file)));
+            if (!current.Exists || (current.Length == 0 && new FileInfo(file).Length > 0))
+            {
+                FileCopier.Copy(file, current.FullName);
+                restored++;
+            }
+        }
+
+        return restored;
+    }
+
     public IReadOnlyList<StoredCopy> List()
     {
         if (!Directory.Exists(root))
