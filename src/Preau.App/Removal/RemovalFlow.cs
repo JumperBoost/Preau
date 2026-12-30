@@ -133,7 +133,7 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
         ];
         if (isKeeping)
         {
-            rows.Add(new SheetRow("Copies", "Documents, dossier « Copies Préau »", "coche")
+            rows.Add(new SheetRow("Copies", $"Documents, dossier « {Path.GetFileName(_folder)} »", "coche")
             {
                 Buttons = [new SheetButton("Ouvrir", OpenCopiesAsync, ButtonLook.Outlined) { Subject = "copies" }],
             });

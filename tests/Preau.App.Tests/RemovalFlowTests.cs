@@ -15,6 +15,7 @@ public class RemovalFlowTests
         await SetupFlowTests.Press(flow, "Retirer Préau");
         Assert.Equal(["copies", "service", "Internet", "Software", "Account", "programme"], machine.Done);
         Assert.Equal("Préau est retiré", flow.Title);
+        Assert.Contains("« Copies Préau (2) »", flow.Rows.Single(r => r.Title == "Copies").Text, StringComparison.Ordinal);
     }
 
     [AvaloniaFact]
@@ -77,7 +78,7 @@ public class RemovalFlowTests
         public Task<string> KeepCopiesAsync()
         {
             Done.Add("copies");
-            return Task.FromResult("Documents/Copies Préau");
+            return Task.FromResult("Documents/Copies Préau (2)");
         }
 
         public Task EnsureServiceAsync() => Note("service");
