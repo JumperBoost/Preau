@@ -7,6 +7,7 @@ using Preau.Core.Copies;
 using Preau.Core.Locking;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
+using Preau.Core.Storage;
 using Preau.Windows.Accounts;
 using Preau.Windows.Filter;
 using Preau.Windows.Network;
@@ -104,7 +105,7 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
         FilterPolicy policy = BuildPolicy(mode);
         lock (_filterLock)
         {
-            if (_isDisposed)
+            if (Volatile.Read(ref _isDisposed))
             {
                 return policy; // Le retrait a commencé : plus rien ne doit être écrit dans Windows.
             }
@@ -131,6 +132,64 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
     /// ouverts dans la session, qui le disent.
     /// </summary>
     public void NoteWindows(IReadOnlyList<int> processes) => Volatile.Write(ref _withWindow, processes);
+
+    /// <summary>Le travail lancé par <see cref="ClosePrepared"/>. Le retrait l'attend, un simple arrêt du service non.</summary>
+    public Task Closing { get; private set; } = Task.CompletedTask;
+
+    /// <summary>En arrière-plan : la première fois, un disque bien rempli demande quelques minutes.</summary>
+    public void ClosePrepared()
+    {
+        if (Closing.IsCompleted)
+        {
+            Closing = Task.Run(() =>
+            {
+                try
+                {
+                    ClosedPlaces.RunQuietly(ClosePlaces);
+                }
+                catch (Exception e) when (e is not OutOfMemoryException)
+                {
+                    _log($"Fichiers préparés : {e.Message}");
+                }
+            });
+        }
+    }
+
+    private void ClosePlaces()
+    {
+        string sid = _installation.AccountSid;
+        JsonStore<List<string>> store = new(_paths.Closed, PreauJsonContext.Default.ListString);
+        List<string> done = store.Read() ?? []; // Ceux qui ont été fermés jusqu'au bout.
+        foreach (string place in ClosedPlaces.List())
+        {
+            if (Volatile.Read(ref _isDisposed))
+            {
+                return;
+            }
+
+            try
+            {
+                if (done.Contains(place) && ClosedPlaces.IsClosed(sid, place))
+                {
+                    continue;
+                }
+
+                if (done.Remove(place))
+                {
+                    store.Write(done);
+                }
+
+                _journal.Record(new SystemChange { Kind = ChangeKind.ClosedPlace, Target = sid, Name = place });
+                ClosedPlaces.Close(sid, place);
+                done.Add(place);
+                store.Write(done);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                _log($"{place} reste ouvert au compte de contrôle : {e.Message}");
+            }
+        }
+    }
 
     public void ResetDesktopSettings()
     {

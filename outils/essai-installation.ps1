@@ -115,7 +115,7 @@ try {
     Cliquer 'Retirer Préau de ce PC'
     Attendre 'Retirer Préau de ce PC ?'
     Cliquer 'Retirer Préau'
-    Mesurer 'retrait' { Attendre 'Préau est retiré' 120 }
+    Mesurer 'retrait' { Attendre 'Préau est retiré' 600 }
     Verifier (-not (Test-Path $raccourci) -and -not (Test-Path $bureau)) 'Préau n''est plus dans le menu Démarrer ni sur le Bureau'
     Verifier (-not (Test-Path $cible)) 'le programme est effacé'
     Verifier (-not (Test-Path $donnees)) 'les réglages sont effacés'

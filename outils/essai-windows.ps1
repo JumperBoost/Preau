@@ -1,6 +1,6 @@
 # Lance les essais qui changent Windows, avec les droits du système.
 # À utiliser seulement sur une machine jetable : le compte, le filtre et le réseau sont vraiment modifiés.
-param([string] $Projet = 'tests/Preau.Windows.Tests', [int] $Minutes = 8)
+param([string] $Projet = 'tests/Preau.Windows.Tests', [int] $Minutes = 14)
 $ErrorActionPreference = 'Stop'
 
 $dotnet = (Get-Command dotnet).Source
