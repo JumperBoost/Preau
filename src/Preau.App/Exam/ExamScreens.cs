@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Preau.Windows.Sessions;
 
 namespace Preau.App.Exam;
 
@@ -24,7 +25,7 @@ internal sealed class ExamScreens(ExamFlow flow)
     private readonly Window _label = new()
     {
         Title = "Préau, contrôle en cours",
-        Content = new LabelView { DataContext = flow, HorizontalAlignment = HorizontalAlignment.Left },
+        Content = new LabelView { DataContext = flow, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top },
         SizeToContent = SizeToContent.WidthAndHeight,
         WindowDecorations = WindowDecorations.None,
         CanResize = false,
@@ -34,6 +35,8 @@ internal sealed class ExamScreens(ExamFlow flow)
         Background = Brushes.Transparent,
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
     };
+
+    private int _labelHeight;
 
     public void Open()
     {
@@ -130,6 +133,13 @@ internal sealed class ExamScreens(ExamFlow flow)
         if (_label.Position != place)
         {
             _label.Position = place;
+        }
+
+        int height = (int)Math.Ceiling(view.Bounds.Height * screen.Scaling);
+        if (height > 0 && height != _labelHeight && _label.TryGetPlatformHandle() is { } window)
+        {
+            _labelHeight = height;
+            WindowShape.KeepTop(window.Handle, height); // Les menus de LibreOffice sont juste dessous.
         }
     }
 }

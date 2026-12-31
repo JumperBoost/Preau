@@ -9,7 +9,7 @@ $resultat = Join-Path $env:RUNNER_TEMP 'essai-windows.code'
 $commande = Join-Path $env:RUNNER_TEMP 'essai-windows.cmd'
 $nom = Split-Path $Projet -Leaf
 $programme = (Resolve-Path "$Projet/bin/Release/net10.0/$nom.dll").Path
-$enSession = 'TextFilesTests' # Lui a besoin d'un Bureau, et des choix que Windows fait dans un compte ordinaire.
+$enSession = 'DesktopTests' # Eux ont besoin d'un Bureau, et des choix que Windows fait dans un compte ordinaire.
 Set-Content -LiteralPath $commande -Encoding ASCII -Value @"
 @echo off
 set PREAU_MACHINE_JETABLE=1

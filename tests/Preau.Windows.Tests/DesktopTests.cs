@@ -5,7 +5,8 @@ using Preau.Windows.Sessions;
 
 namespace Preau.Windows.Tests;
 
-public sealed partial class TextFilesTests
+/// <summary>Ce qui demande une vraie session, avec son Bureau.</summary>
+public sealed partial class DesktopTests
 {
     private static readonly string OldNotepad = Path.Combine(Environment.SystemDirectory, "notepad.exe");
 
@@ -51,6 +52,23 @@ public sealed partial class TextFilesTests
         }
     }
 
+    [WindowsFact(asSystem: false)]
+    public void Only_the_top_of_a_window_stays()
+    {
+        using Process program = Process.Start(Path.Combine(Environment.SystemDirectory, "charmap.exe"));
+        try
+        {
+            Assert.True(program.WaitForInputIdle(TimeSpan.FromSeconds(20)));
+            WindowShape.KeepTop(program.MainWindowHandle, 24);
+            Assert.NotEqual(0, GetWindowRgnBox(program.MainWindowHandle, out Box kept));
+            Assert.Equal((0, 24), (kept.Top, kept.Bottom));
+        }
+        finally
+        {
+            program.Kill();
+        }
+    }
+
     private static async Task<T?> WaitForAsync<T>(Func<T?> read)
         where T : class
     {
@@ -66,6 +84,18 @@ public sealed partial class TextFilesTests
 
     [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial nint FindWindowEx(nint parent, nint after, string kind, string? title);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Box
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [LibraryImport("user32.dll")]
+    private static partial int GetWindowRgnBox(nint window, out Box box);
 
     [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]
