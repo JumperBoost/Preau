@@ -22,6 +22,9 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
 {
     private readonly PreauPaths _paths = PreauPaths.Default;
 
+    /// <summary>Tenu tant que l'avis est ouvert : dans la même session, un deuxième ne se pose pas par-dessus.</summary>
+    private static Mutex? _notice;
+
     public async void Open(PreauScreen screen)
     {
         app.Apply(settings.Appearance);
@@ -58,16 +61,21 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
     {
         WindowsDesk desk = CreateDesk();
         Reply status = await desk.SendAsync(new Request { Kind = RequestKind.Status });
-        ProblemNotice? found = status.Exam is { Phase: ExamPhase.Working } ? ProblemNotice.ExamOpen
-            : status.Report is { } report ? ProblemNotice.From(report) : null;
-        if (found is { } notice)
-        {
-            Show(PreauWindow.CreateNotice(notice, desk.StartManagement));
-        }
-        else
+        bool isExamOpen = status.Exam is { Phase: ExamPhase.Working };
+        ProblemNotice? notice = isExamOpen ? ProblemNotice.ExamOpen : status.Report is { } report ? ProblemNotice.From(report) : null;
+        _notice = new Mutex(initiallyOwned: false, isExamOpen ? @"Local\Preau.Avis.Controle" : @"Local\Preau.Avis.Probleme", out bool isFirst);
+        if (notice is null || !isFirst)
         {
             // Si le service a répondu tout de suite, Avalonia n'a pas fini de démarrer et ne supporterait pas d'être arrêté.
             Dispatcher.UIThread.Post(() => desktop.Shutdown());
+            return;
+        }
+
+        Window window = PreauWindow.CreateNotice(notice, desk.StartManagement);
+        Show(window);
+        if (isExamOpen)
+        {
+            window.CloseAfterExam(() => desk.SendAsync(new Request { Kind = RequestKind.Status }));
         }
     }
 
