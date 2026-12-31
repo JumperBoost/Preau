@@ -139,6 +139,20 @@ public class FilterPolicyTests
         Assert.Equal(allowed, rules.CanShowWindow(program));
     }
 
+    [Theory]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\Edge\Application\159.0.4402.78\cookie_exporter.exe", "controle", true)]
+    [InlineData(@"C:\Program Files (x86)\Microsoft\Edge\Application\159.0.4402.78\cookie_exporter.exe", "sans-correcteur", false)]
+    [InlineData(@"C:\Program Files\Mozilla Firefox\firefox.exe", "controle", false)]
+    [InlineData(@"C:\Windows\System32\dxdiag.exe", "controle", false)]
+    [InlineData(@"C:\Users\Examen\Desktop\jeu.exe", "controle", false)]
+    public void The_pupil_is_not_told_about_a_part_of_an_allowed_program(string program, string mode, bool isPart)
+    {
+        ProgramRules rules = new(Build(mode), @"C:\Windows", [@"C:\Program Files", @"C:\Program Files (x86)"]);
+
+        Assert.False(rules.IsAllowed(program));
+        Assert.Equal(isPart, rules.IsPartOfAllowed(program));
+    }
+
     [Fact]
     public void A_tool_that_Windows_starts_by_itself_is_closed_instead_of_refused() =>
         Assert.DoesNotContain(Build("controle").BlockedPaths, p => p.Contains("fsquirt", StringComparison.OrdinalIgnoreCase));

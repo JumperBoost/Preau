@@ -11,7 +11,7 @@ internal static unsafe partial class SessionPrograms
     public static bool IsRunning(uint session, string program) => List(session).Any(p => p.Path.Equals(program, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Ne touche qu'aux programmes du compte : dans sa session, Windows et les pilotes ont aussi les leurs.</summary>
-    /// <returns>Les noms des programmes fermés.</returns>
+    /// <returns>Les noms des programmes fermés que l'élève a pu ouvrir.</returns>
     public static IReadOnlyList<string> CloseForbidden(uint session, string accountSid, ProgramRules rules, IReadOnlyList<int> withWindow)
     {
         List<string> closed = [];
@@ -26,7 +26,10 @@ internal static unsafe partial class SessionPrograms
             {
                 using Process process = Process.GetProcessById(id);
                 process.Kill();
-                closed.Add(Path.GetFileNameWithoutExtension(path));
+                if (!rules.IsPartOfAllowed(path))
+                {
+                    closed.Add(Path.GetFileNameWithoutExtension(path));
+                }
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
             {

@@ -46,6 +46,14 @@ public sealed class ProgramRules
     }
 
     /// <summary>
+    /// Une pièce d'un logiciel permis, comme celles qu'Edge lance à sa première ouverture. Le filtre la refuse déjà :
+    /// l'élève n'y est pour rien, et n'a pas à être prévenu.
+    /// </summary>
+    public bool IsPartOfAllowed(string program) =>
+        !program.StartsWith(_windows, StringComparison.OrdinalIgnoreCase)
+        && _allowed.Any(a => program.StartsWith(a[..(a.LastIndexOf('\\') + 1)], StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
     /// Plus sévère pour un programme qui montre une fenêtre : ceux de Windows doivent être connus, comme « Paramètres ».
     /// Les autres sont des outils que l'élève a ouverts, et que la liste des interdits ne connaît pas encore.
     /// </summary>

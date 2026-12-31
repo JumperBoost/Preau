@@ -30,7 +30,7 @@ public interface IExamMachine
     void ApplyMode(ExamMode mode);
 
     /// <summary>Ferme ce qui est ouvert sans y être autorisé, si le filtre de Windows l'a laissé passer.</summary>
-    /// <returns>Les noms des programmes fermés.</returns>
+    /// <returns>Les noms des programmes fermés que l'élève a pu ouvrir.</returns>
     IReadOnlyList<string> CloseForbidden(ExamSession session);
 
     /// <summary>Ferme au compte de contrôle ce que l'élève a pu préparer ailleurs sur le PC, sans attendre.</summary>
