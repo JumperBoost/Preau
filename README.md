@@ -17,8 +17,8 @@ Préau s'occupe de tout ça. L'élève retrouve les aides dont il a besoin, et r
 
 ## Un contrôle avec Préau
 
-1. **L'élève ouvre le compte Examen** de son PC et choisit le type de contrôle, avec le professeur si besoin.
-2. **Une feuille blanche l'attend.** Il écrit dans LibreOffice, avec ses aides : correcteur, syllabes en couleur, lecture à voix haute. En haut de l'écran, une étiquette dit quel contrôle est ouvert, et à quelle heure la copie a été enregistrée.
+1. **L'élève ouvre le compte Examen** de son PC et choisit le type de contrôle, avec le professeur si besoin. Si plusieurs élèves se partagent le PC, il commence par choisir son nom.
+2. **Une feuille blanche l'attend.** Il écrit dans LibreOffice, avec ses aides : correcteur, syllabes en couleur, lecture à voix haute. En haut de l'écran, une étiquette dit quel contrôle est ouvert, à quelle heure la copie a été enregistrée, et depuis combien de temps il travaille.
 
    ![Une copie dans LibreOffice, les syllabes en couleur, et l'étiquette de Préau en haut de l'écran](docs/images/controle.png)
 
@@ -28,11 +28,15 @@ Préau s'occupe de tout ça. L'élève retrouve les aides dont il a besoin, et r
 
 Pendant ce temps, Internet est coupé et seuls les logiciels prévus s'ouvrent. Si le PC s'éteint, l'élève retrouve sa copie en le rallumant. Le compte Examen est remis à neuf à chaque fois, et le compte habituel de l'élève ne change pas.
 
+![Préau dans le compte habituel : commencer un contrôle, ou relire ses copies](docs/images/eleve.png)
+
+Dans ce compte habituel, l'élève retrouve ses copies et choisit ce qui l'arrange : la police, l'espacement, le thème, et un chronomètre en minutes, avec les secondes, ou masqué.
+
 ## Pour la personne qui prépare le PC
 
 ![Gestion : les modes, les copies et la trousse d'aides](docs/images/gestion.png)
 
-**Gestion** réunit tout ce qui se règle : les types de contrôle, les aides de chacun, les logiciels permis, les copies. Préau essaie lui-même chaque type de contrôle, une fois par jour et après chaque mise à jour de Windows, et dit clairement ce qui manque.
+**Gestion** réunit tout ce qui se règle : les élèves, les types de contrôle, les aides de chacun, les logiciels permis, les copies. Une copie supprimée reste 30 jours dans la corbeille. Préau essaie lui-même chaque type de contrôle, une fois par jour et après chaque mise à jour de Windows, et dit clairement ce qui manque.
 
 <table>
   <tr>

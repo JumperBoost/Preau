@@ -4,6 +4,7 @@ Ce document explique les pièces de Préau, le déroulé d'un contrôle et les c
 
 - [Les pièces](#les-pièces)
 - [Un contrôle, du début à la fin](#un-contrôle-du-début-à-la-fin)
+- [Plusieurs élèves](#plusieurs-élèves)
 - [Ce qui protège la copie](#ce-qui-protège-la-copie)
 - [Ce qui garde le PC fermé](#ce-qui-garde-le-pc-fermé)
 - [Rester en état](#rester-en-état)
@@ -56,7 +57,8 @@ Les écrans et le service échangent des messages JSON sur un canal nommé de Wi
 | Demande | Qui peut |
 |---|---|
 | Où en est la séance, montrer le compte Examen | tous les comptes |
-| Commencer, enregistrer, terminer | le compte Examen seulement |
+| Commencer, enregistrer, terminer, remettre le chronomètre à zéro | le compte Examen seulement |
+| Choisir ses préférences, mettre une copie à la corbeille | l'élève, pour ses propres affaires, et un administrateur |
 | Créer le compte, installer, vérifier, retirer | un administrateur seulement |
 
 Un programme qui se connecte sans rien dire, ou sans lire la réponse, est lâché au bout de cinq secondes.
@@ -78,10 +80,21 @@ stateDiagram-v2
 ```
 
 1. **Ouverture.** Le service voit la session s'ouvrir, coupe Internet, remet le Bureau à neuf et montre l'écran du choix.
-2. **Choix du mode.** Le service pose le filtre du mode. L'écran copie le profil LibreOffice préparé d'avance pour ce mode, avec ses extensions : l'élève n'attend pas.
+2. **Choix du mode.** S'il y a plusieurs élèves, l'écran demande d'abord qui passe le contrôle. Le service pose le filtre du mode. L'écran copie le profil LibreOffice préparé d'avance pour ce mode, avec ses extensions : l'élève n'attend pas.
 3. **Écriture.** LibreOffice enregistre chaque minute. Le service met la copie à l'abri toutes les dix secondes.
 4. **Fin.** Une petite extension de LibreOffice enregistre les documents ouverts et fait leur PDF. La copie gardée est comparée, octet par octet, à celle de l'élève. Sur la clé du professeur, le fichier est relu après l'écriture.
 5. **Nettoyage.** Rien n'est effacé du compte Examen avant d'avoir été retrouvé à l'identique dans les copies gardées.
+
+## Plusieurs élèves
+
+Un élève est une entrée de `reglages.json` : un nom, et le compte Windows où il retrouve ses copies. Le compte Examen reste commun, parce qu'il est remis à neuf à chaque fois.
+
+- **Chacun chez soi.** Les copies de chaque élève ont leur dossier. Windows ne laisse y entrer que cet élève et les administrateurs, et le service vérifie quel compte demande quoi.
+- **Jamais mélangé.** Tant que le travail d'un autre élève est encore dans le compte Examen, le contrôle suivant ne commence pas : l'écran propose de réessayer. C'est le seul cas où Préau fait attendre.
+- **Chacun ses préférences.** Une préférence non choisie suit les réglages de Gestion. Un fichier de préférences illisible aussi.
+- **La corbeille.** Supprimer une copie la déplace dans `Corbeille`, où seuls les administrateurs entrent. Le service l'efface après 30 jours.
+- **Le chronomètre** compte depuis un instant noté par le service, donc une panne ou un redémarrage ne l'arrête pas. Il n'est gardé ni avec la copie, ni dans Gestion.
+- **Un PC qui avait la 0.1.0** est repris au premier démarrage (`DataUpgrade`) : les réglages d'abord, puis chaque copie séparément. Une copie retenue est reprise au démarrage suivant.
 
 ## Ce qui protège la copie
 
@@ -135,7 +148,9 @@ Les réglages du compte Examen sont écrits dans le registre de ce compte. Ils d
 |---|---|---|---|
 | `Program Files\Preau` | Le programme | tous | administrateurs |
 | `ProgramData\Preau` | Réglages, vérification, feuille vierge | tous | service, administrateurs |
-| `…\Copies` | Une copie par séance | tous, sauf Examen | service, administrateurs |
+| `…\Copies` | Un dossier par élève, une copie par séance | l'élève, administrateurs | service, administrateurs |
+| `…\Corbeille` | Les copies supprimées depuis moins de 30 jours | administrateurs | service, administrateurs |
+| `…\Preferences` | La police, le thème et le chronomètre de chaque élève | tous | service, administrateurs |
 | `…\Modeles` | Un profil LibreOffice par mode | tous | service, administrateurs |
 | `…\Aides` | Extensions de LibreOffice | tous | service, administrateurs |
 | `…\Service` | Journal, séance, installateur téléchargé | service, administrateurs | service, administrateurs |
