@@ -51,6 +51,10 @@ internal interface IDesk
     /// <summary>Les programmes d'un dossier et de ceux qu'il contient.</summary>
     IReadOnlyList<string> ListPrograms(string folder);
 
+    /// <param name="path">Un programme, ou le dossier d'un logiciel.</param>
+    /// <returns>Le premier endroit où l'élève pourrait écrire, donc mettre un autre programme, ou null.</returns>
+    string? FindWritable(string path);
+
     void CopyExtension(string file, string name);
 
     /// <summary>Écrit le rapport de panne à l'endroit choisi, puis le montre dans l'Explorateur.</summary>

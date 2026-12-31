@@ -109,6 +109,8 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
     public IReadOnlyList<string> ListPrograms(string folder) =>
         [.. HealthChecker.FindAll(folder).Select(p => Path.GetRelativePath(folder, p)).Order(StringComparer.CurrentCultureIgnoreCase)];
 
+    public string? FindWritable(string path) => ProgramRights.FindWritable(path);
+
     public void CopyExtension(string file, string name) => File.Copy(file, Path.Combine(paths.Extensions, name), overwrite: true);
 
     public async Task<bool> SaveReportAsync(PreauSettings settings)

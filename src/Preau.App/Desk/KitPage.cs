@@ -178,10 +178,20 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
     [RelayCommand]
     private async Task AddFileAsync()
     {
-        if (await desk.ChooseFileAsync() is { } file)
+        if (await desk.ChooseFileAsync() is not { } file)
         {
-            (IsChoosing, Editor) = (false, new AidEditor(file));
+            return;
         }
+
+        IsChoosing = false;
+        AidEditor editor = new(file);
+        if (!editor.IsExtension && await FindWritableAsync(file) is not null)
+        {
+            Note = "L'élève peut remplacer ce programme par un autre. Réinstaller ce logiciel dans Program Files, pour tout le PC.";
+            return;
+        }
+
+        Editor = editor;
     }
 
     /// <summary>Pour un logiciel fait de plusieurs programmes. Refusé avant même de demander un nom.</summary>
@@ -207,8 +217,27 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
             return;
         }
 
+        if (await FindWritableAsync(folder) is { } open)
+        {
+            Note = $"L'élève peut écrire dans « {Path.GetFileName(open)} » et y mettre un autre programme. Réinstaller ce logiciel, ou ajouter seulement le programme utile.";
+            return;
+        }
+
         Editor = new AidEditor(folder, programs);
     }
+
+    /// <summary>Lire les droits d'un gros logiciel prend un moment. Un droit illisible ne vaut pas un droit fermé.</summary>
+    private Task<string?> FindWritableAsync(string path) => Task.Run(() =>
+    {
+        try
+        {
+            return desk.FindWritable(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return path;
+        }
+    });
 
     [RelayCommand]
     private void Cancel() => (Editor, IsChoosing) = (null, false);

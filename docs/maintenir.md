@@ -52,7 +52,7 @@ Une aide est une entrée de `src/Preau.Core/Aids/catalog.json`. Dans la plupart 
 
 - `kind` vaut `LibreOfficeExtension`, `Program` (avec `paths`) ou `Builtin`, pour un réglage que Préau fait lui-même.
 - `site` : la page où trouver un logiciel que Préau n'installe pas lui-même. La trousse y mène s'il manque.
-- Les chemins doivent être dans un dossier où l'élève ne peut pas écrire, comme `%ProgramFiles%`.
+- Les chemins doivent être dans un dossier où l'élève ne peut pas écrire, comme `%ProgramFiles%`. Pour un logiciel ajouté depuis Gestion, `ProgramRights` lit les droits et refuse sinon.
 - `canCorrectSpelling` : l'aide corrige l'orthographe, elle est donc refusée dans un mode sans correcteur.
 - `calculatorCommands` : les boutons de calculatrice à retirer en mode Maths.
 - Vérifier la licence : Préau télécharge chez l'auteur, il ne redistribue rien. Une aide qui ne le permet pas s'ajoute à la main, depuis Gestion.

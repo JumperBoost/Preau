@@ -461,6 +461,25 @@ public class DeskFlowTests
         Assert.Contains("Program Files", page.Note, StringComparison.Ordinal);
     }
 
+    [AvaloniaFact]
+    public async Task A_place_where_the_student_can_write_is_refused()
+    {
+        (_pc.Folder, _pc.File, _pc.Writable) = ("%ProgramFiles%/PDF24", "%ProgramFiles%/PDF24/pdf24.exe", "%ProgramFiles%/PDF24/Journaux");
+        _pc.Programs.Add("pdf24.exe");
+        DeskFlow flow = Create();
+        await flow.OpenKitCommand.ExecuteAsync(null);
+        KitPage page = (KitPage)flow.Page!;
+
+        await page.AddFolderCommand.ExecuteAsync(null);
+        Assert.Null(page.Editor);
+        Assert.Contains("« Journaux »", page.Note, StringComparison.Ordinal);
+
+        page.AddCommand.Execute(null);
+        await page.AddFileCommand.ExecuteAsync(null);
+        Assert.Null(page.Editor);
+        Assert.Contains("remplacer", page.Note, StringComparison.Ordinal);
+    }
+
     private void AddSecondStudent()
     {
         _pc.Settings = _pc.Settings with { Students = [.. _pc.Settings.Students, new Student { Id = "eleve-2", Name = "Alix" }] };

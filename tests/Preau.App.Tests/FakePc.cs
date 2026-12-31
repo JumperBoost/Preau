@@ -60,6 +60,8 @@ internal sealed class FakePc : IDesk
 
     public List<string> Programs { get; } = [];
 
+    public string? Writable { get; set; }
+
     public string? CopiedExtension { get; private set; }
 
     /// <summary>Faux : l'administrateur a fermé la fenêtre « Enregistrer sous ».</summary>
@@ -146,6 +148,8 @@ internal sealed class FakePc : IDesk
     public Task<string?> ChooseFolderAsync() => Task.FromResult(Folder);
 
     public IReadOnlyList<string> ListPrograms(string folder) => Programs;
+
+    public string? FindWritable(string path) => Writable;
 
     public void CopyExtension(string file, string name) => CopiedExtension = name;
 
