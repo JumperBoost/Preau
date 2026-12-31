@@ -1,4 +1,7 @@
 using Avalonia;
+using Preau.Core;
+using Preau.Core.Settings;
+using Preau.Core.Storage;
 
 namespace Preau.App;
 
@@ -13,8 +16,9 @@ internal static class Program
             Environment.CurrentDirectory = Environment.SystemDirectory;
         }
 
-        return Build().StartWithClassicDesktopLifetime(args);
+        PreauSettings settings = new JsonStore<PreauSettings>(PreauPaths.Default.Settings, PreauJsonContext.Default.PreauSettings).Read() ?? new();
+        return ScreenChoice.Make(args.FirstOrDefault(), settings) is { } screen
+            ? AppBuilder.Configure(() => new App(screen, settings)).UsePlatformDetect().LogToTrace().StartWithClassicDesktopLifetime(args)
+            : 0;
     }
-
-    public static AppBuilder Build() => AppBuilder.Configure<App>().UsePlatformDetect().LogToTrace();
 }

@@ -4,13 +4,21 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Preau.App.Exam;
 using Preau.Core.Settings;
 
 namespace Preau.App;
 
 public sealed class App : Application
 {
+    private readonly PreauScreen _screen;
+    private readonly PreauSettings _settings = new();
+
+    public App()
+    {
+    }
+
+    internal App(PreauScreen screen, PreauSettings settings) => (_screen, _settings) = (screen, settings);
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -22,7 +30,7 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            new AppStart(this, desktop).Open();
+            new AppStart(this, desktop, _settings).Open(_screen);
         }
 
         base.OnFrameworkInitializationCompleted();
