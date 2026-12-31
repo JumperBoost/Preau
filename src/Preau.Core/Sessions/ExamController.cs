@@ -122,6 +122,9 @@ public sealed class ExamController(
     private ExamSession? _session;
     private SessionState? _state;
 
+    /// <summary>La séance d'avant, que l'élève retrouve si la nouvelle se ferme sans rien d'écrit.</summary>
+    private SessionState? _replaced;
+
     /// <summary>La dernière séance de chaque élève, lue à l'ouverture du compte.</summary>
     private IReadOnlyList<SessionState> _previous = [];
     private IReadOnlyList<StudentOpening> _openings = [];
@@ -253,9 +256,11 @@ public sealed class ExamController(
                         : vault.RestoreMissing(resumed.CopyFolder, work);
                 });
                 _state = resumed with { IsOpen = true, LastActivity = Now, ModeId = mode.Id, WindowsSession = _session.Key };
+                _replaced = null;
             }
             else
             {
+                _replaced = _previous.FirstOrDefault(p => p.StudentId == student.Id);
                 CopyRecord record = new() { Start = Now, ModeName = mode.Name };
                 _state = new SessionState
                 {
@@ -295,6 +300,7 @@ public sealed class ExamController(
                     CopyVault left = copies.Of(last.StudentId);
                     left.RestoreMissing(last.CopyFolder, work); // Un fichier abîmé ne doit pas remplacer le bon.
                     left.Save(last.CopyFolder, work);
+                    store.Write(last); // Avec l'heure de ce qui était sur le Bureau, pour le dire quand cet élève reviendra.
                     ClearWork();
                 }
                 else if (work.ListWork().Count > 0)
@@ -452,6 +458,7 @@ public sealed class ExamController(
 
         _session = null;
         _state = null;
+        _replaced = null;
         _phase = ExamPhase.Idle;
         _openings = [];
         _previous = [];
@@ -532,7 +539,14 @@ public sealed class ExamController(
         Try("Fermeture de la séance", () =>
         {
             store.Write(_state);
-            if (!Vault.DeleteIfEmpty(_state.CopyFolder) && Vault.ReadRecord(_state.CopyFolder) is { } record)
+            if (Vault.DeleteIfEmpty(_state.CopyFolder))
+            {
+                if (_replaced is not null)
+                {
+                    store.Write(_replaced with { IsOpen = false });
+                }
+            }
+            else if (Vault.ReadRecord(_state.CopyFolder) is { } record)
             {
                 Vault.WriteRecord(_state.CopyFolder, record with { End = Now });
             }

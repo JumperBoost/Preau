@@ -317,6 +317,33 @@ public sealed class ExamControllerTests : IDisposable
     }
 
     [Fact]
+    public void A_sheet_left_empty_does_not_hide_the_copy_before_it()
+    {
+        OpenSession("a");
+        Start("maths", StartKind.New);
+        Write("réponse");
+        _controller.Close();
+        CloseWindows();
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        OpenSession("b");
+        Start("controle", StartKind.New);
+        _controller.Close();
+        CloseWindows();
+
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        OpenSession("c");
+        Assert.Equal((Opening.OfferPrevious, "maths"), (Found?.Opening, Found?.ModeId));
+        Start("maths", StartKind.Previous);
+        Assert.Equal("réponse", Desktop);
+        _controller.Close();
+        CloseWindows();
+
+        _clock.Advance(TimeSpan.FromMinutes(31)); // Le délai compte depuis la vraie copie.
+        OpenSession("d");
+        Assert.Null(Found);
+    }
+
+    [Fact]
     public void Each_student_finds_only_their_own_copy()
     {
         _settings = TwoStudents;
@@ -353,7 +380,9 @@ public sealed class ExamControllerTests : IDisposable
         Start("controle", StartKind.New);
         Write("gardé");
         _controller.Tick();
+        _clock.Advance(TimeSpan.FromMinutes(10));
         Write("écrit juste avant la coupure");
+        DateTimeOffset written = _clock.GetUtcNow();
 
         Restart();
         OpenSession("b");
@@ -364,7 +393,7 @@ public sealed class ExamControllerTests : IDisposable
         CloseWindows();
 
         OpenSession("c");
-        Assert.Equal(Opening.ContinueAfterFailure, Found?.Opening);
+        Assert.Equal((Opening.ContinueAfterFailure, written), (Found?.Opening, Found?.Save));
         Start("controle", StartKind.AfterFailure);
         Assert.Equal("écrit juste avant la coupure", Desktop);
         Assert.Equal("de Tom", ReadCopy("eleve-2"));
