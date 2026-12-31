@@ -2,10 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Preau.Windows.Sessions;
 
-/// <summary>
-/// Les applications du Store, pour le compte ouvert seulement. Le nouveau Bloc-notes corrige l'orthographe et propose une IA :
-/// une fois retiré du compte de contrôle, Windows ouvre les fichiers texte avec l'ancien, qui ne fait ni l'un ni l'autre.
-/// </summary>
+/// <summary>Les applications du Store, pour le compte ouvert seulement.</summary>
 public static unsafe partial class UserPackages
 {
     public const string Notepad = "Microsoft.WindowsNotepad_8wekyb3d8bbwe";

@@ -31,7 +31,7 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
         _link.SendAsync(request.Kind == RequestKind.Status ? request with { Windows = TitledWindows.ListPrograms() } : request);
 
     /// <summary>Windows remet parfois ses applications dans un compte, après une grande mise à jour par exemple.</summary>
-    public Task PrepareSessionAsync() => TryAsync(() => UserPackages.Remove(UserPackages.Notepad));
+    public Task PrepareSessionAsync() => TryAsync(TextFiles.UseOldNotepad);
 
     public Task PrepareOfficeAsync(ExamMode mode) => TryAsync(() => Office?.UseProfile(Path.Combine(paths.Profiles, mode.Id)));
 
