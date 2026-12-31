@@ -15,8 +15,8 @@
       </Panel>
     </DataTemplate>
   </UserControl.Resources>
-  <Panel ClipToBounds="False">
-    <DockPanel Margin="56,28,56,0" VerticalAlignment="Top" TextElement.Foreground="White">
+  <Grid RowDefinitions="Auto,*" ClipToBounds="False">
+    <DockPanel Margin="56,28,56,14" MinHeight="82" TextElement.Foreground="White">
       <Button DockPanel.Dock="Left" Classes="preau table" Width="50" Height="50" Padding="0" Margin="0,0,22,0" VerticalAlignment="Center"
               Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" ToolTip.Tip="Retour à l'accueil" AutomationProperties.Name="Retour à l'accueil">
         <ThemeVariantScope RequestedThemeVariant="Light">
@@ -24,14 +24,14 @@
         </ThemeVariantScope>
       </Button>
       <Button DockPanel.Dock="Right" Classes="preau table" Height="50" FontSize="{DynamicResource T18}" Content="Ajouter une aide" Command="{Binding AddCommand}" VerticalAlignment="Center" />
-      <StackPanel>
+      <StackPanel Margin="0,0,16,0">
         <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T38}" />
         <TextBlock Text="{Binding Text}" />
       </StackPanel>
     </DockPanel>
 
     <!-- La pochette garde ses couleurs dans les deux thèmes, comme les vrais objets. -->
-    <ThemeVariantScope RequestedThemeVariant="Light" Margin="56,124,56,0">
+    <ThemeVariantScope Grid.Row="1" RequestedThemeVariant="Light" Margin="56,0">
       <Panel ClipToBounds="False" TextElement.Foreground="#17203D">
         <Border Background="#61080E22" CornerRadius="18" Margin="13,13,-13,-2000" />
         <Border Background="#C9D6FA" CornerRadius="18" Margin="0,0,0,-2000" />
@@ -124,7 +124,7 @@
         </DockPanel>
       </Panel>
     </ThemeVariantScope>
-  </Panel>
+  </Grid>
 
   <UserControl.Styles>
     <Style Selector="UniformGrid.aides">

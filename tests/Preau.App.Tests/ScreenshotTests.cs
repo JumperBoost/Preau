@@ -61,6 +61,8 @@ public class ScreenshotTests
     [InlineData(1100, 580)]
     [InlineData(1030, 1150)]
     [InlineData(760, 720)]
+    [InlineData(1280, 460)]
+    [InlineData(760, 460)]
     public async Task Ordinary_windows_can_be_resized(double width, double height)
     {
         _size = new Size(width, height);
@@ -71,6 +73,24 @@ public class ScreenshotTests
         await Management_screens("");
         await Student_screens();
         Assert.True(_problems.Count == 0, string.Join(Environment.NewLine, _problems));
+    }
+
+    /// <summary>La plus petite fenêtre possible, avec les textes les plus larges : tout doit encore s'atteindre.</summary>
+    [AvaloniaTheory]
+    [InlineData(FontChoice.Luciole)]
+    [InlineData(FontChoice.OpenDyslexic)]
+    public async Task The_smallest_window_works_with_spaced_text(FontChoice font)
+    {
+        App app = (App)Application.Current!;
+        app.Apply(new Appearance { Font = font, SpacedText = true });
+        try
+        {
+            await Ordinary_windows_can_be_resized(760, 460);
+        }
+        finally
+        {
+            app.Apply(new Appearance());
+        }
     }
 
     private async Task DrawAllAsync()
@@ -228,6 +248,9 @@ public class ScreenshotTests
         Save(window, "gestion-2-modes" + suffix);
         ((ModesPage)flow.Page!).AddCommand.Execute(null);
         Save(window, "gestion-2-modes-ajout" + suffix);
+        ModesPage modes = (ModesPage)flow.Page!;
+        modes.EditCommand.Execute(modes.Columns[0]);
+        Save(window, "gestion-2-modes-changer" + suffix);
         await flow.OpenKitCommand.ExecuteAsync(null);
         Save(window, "gestion-3-trousse" + suffix);
         await flow.OpenSettingsCommand.ExecuteAsync(null);

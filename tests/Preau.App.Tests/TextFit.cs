@@ -16,6 +16,16 @@ internal static class TextFit
     {
         List<(string Text, Rect Area)> seen = [];
         List<string> problems = [];
+        foreach (ScrollViewer page in window.GetVisualDescendants().OfType<ScrollViewer>())
+        {
+            bool isInside = page.FindAncestorOfType<ScrollViewer>() is not null || page.FindAncestorOfType<TextBox>() is not null;
+            if (!isInside && page.IsEffectivelyVisible && page.TransformToVisual(window) is { } place
+                && new Rect(page.Bounds.Size).TransformToAABB(place) is var slot && slot.Bottom > FindVisible(page, window).Bottom + Tolerance)
+            {
+                problems.Add($"page dont le bas ne s'atteint pas : {page.Bounds}");
+            }
+        }
+
         foreach (TextBlock block in window.GetVisualDescendants().OfType<TextBlock>())
         {
             string text = block.Text ?? block.Inlines?.Text ?? "";
@@ -49,6 +59,7 @@ internal static class TextFit
             }
 
             Rect inside = parts.Aggregate((a, b) => a.Union(b));
+            inside = inside.WithWidth(Math.Min(inside.Width, lines.Max(l => l.Width))); // Sans l'espace qui finit une ligne.
             Rect area = inside.TransformToAABB(matrix);
             Rect visible = FindVisible(block, window);
             bool isScrolled = block.FindAncestorOfType<ScrollViewer>() is not null;
@@ -104,7 +115,7 @@ internal static class TextFit
     }
 
     /// <summary>Ce que les cadres qui coupent leur contenu laissent voir.</summary>
-    private static Rect FindVisible(TextBlock block, Window window)
+    private static Rect FindVisible(Visual block, Window window)
     {
         Rect visible = new(window.ClientSize);
         foreach (Visual parent in block.GetVisualAncestors())

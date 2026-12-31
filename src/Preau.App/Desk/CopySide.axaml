@@ -2,16 +2,14 @@
              xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.CopySide" x:DataType="k:CopiesPage" ClipToBounds="False">
   <!-- La copie choisie, posée sur la table à côté de la liste. -->
-  <StackPanel Width="300" Margin="40,48,44,0" Spacing="10" ClipToBounds="False" TextElement.Foreground="White"
-              IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
-    <LayoutTransformControl HorizontalAlignment="Center" ClipToBounds="False" Margin="0,0,0,20">
-      <LayoutTransformControl.LayoutTransform>
-        <ScaleTransform ScaleX="1.5" ScaleY="1.5" />
-      </LayoutTransformControl.LayoutTransform>
+  <Grid RowDefinitions="*,Auto" Width="300" Margin="40,48,44,16" VerticalAlignment="Top" ClipToBounds="False" TextElement.Foreground="White"
+        IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <!-- Dans une fenêtre basse, c'est elle qui rétrécit : les boutons restent à leur taille. -->
+    <Viewbox MaxHeight="309" ClipToBounds="False" Margin="0,0,0,30">
       <Panel ClipToBounds="False">
         <k:CopySheet DataContext="{Binding Selected}" RenderTransform="rotate(4deg)" />
       </Panel>
-    </LayoutTransformControl>
-    <k:CopyActions />
-  </StackPanel>
+    </Viewbox>
+    <k:CopyActions Grid.Row="1" />
+  </Grid>
 </UserControl>

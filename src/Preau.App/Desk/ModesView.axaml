@@ -89,44 +89,46 @@
       </StackPanel>
     </ScrollViewer>
 
-    <StackPanel DataContext="{Binding Editor}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}" x:DataType="k:ModeEditor">
-      <TextBlock Classes="fort" Text="{Binding Heading}" FontSize="{DynamicResource T24}" Margin="0,0,0,12" />
-      <Border Classes="ligne">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Left" Classes="fort champ" Text="Nom" FontSize="{DynamicResource T21}" />
-          <TextBox Classes="preau" MaxLength="24" Text="{Binding Name}" AutomationProperties.Name="Nom du mode" />
-        </DockPanel>
-      </Border>
-      <Border Classes="ligne">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Left" Classes="fort champ" Text="Phrase sous le nom" FontSize="{DynamicResource T21}" />
-          <TextBox Classes="preau" MaxLength="80" Text="{Binding Description}" AutomationProperties.Name="Phrase sous le nom" />
-        </DockPanel>
-      </Border>
-      <Border Classes="ligne">
-        <DockPanel>
-          <ListBox DockPanel.Dock="Right" Classes="couleurs" ItemsSource="{x:Static k:ModeEditor.Palette}" SelectedItem="{Binding Color}" VerticalAlignment="Center">
-            <ListBox.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="12" />
-              </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="k:ColorChoice">
-                <Border Background="{Binding Brush}" Width="48" Height="48" AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding Name}" />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <TextBlock Classes="fort" Text="Couleur" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
-        </DockPanel>
-      </Border>
-      <Border Height="1" Background="{DynamicResource Ligne}" />
-      <WrapPanel ItemSpacing="14" LineSpacing="10" ItemsAlignment="End" Margin="0,28,0,0">
-        <Button Classes="preau contour" Content="Supprimer ce mode" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).DeleteCommand}" IsVisible="{Binding CanDelete}" />
-        <Button Classes="preau doux" Content="Annuler" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).CancelCommand}" />
-        <Button Classes="preau" Content="Enregistrer" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" />
-      </WrapPanel>
-    </StackPanel>
+    <ScrollViewer Classes="page" DataContext="{Binding Editor}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}" x:DataType="k:ModeEditor">
+      <StackPanel Classes="page">
+        <TextBlock Classes="fort" Text="{Binding Heading}" FontSize="{DynamicResource T24}" Margin="0,0,0,12" />
+        <Border Classes="ligne">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Classes="fort champ" Text="Nom" FontSize="{DynamicResource T21}" />
+            <TextBox Classes="preau" MaxLength="24" Text="{Binding Name}" AutomationProperties.Name="Nom du mode" />
+          </DockPanel>
+        </Border>
+        <Border Classes="ligne">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Left" Classes="fort champ" Text="Phrase sous le nom" FontSize="{DynamicResource T21}" />
+            <TextBox Classes="preau" MaxLength="80" Text="{Binding Description}" AutomationProperties.Name="Phrase sous le nom" />
+          </DockPanel>
+        </Border>
+        <Border Classes="ligne">
+          <DockPanel>
+            <ListBox DockPanel.Dock="Right" Classes="couleurs" ItemsSource="{x:Static k:ModeEditor.Palette}" SelectedItem="{Binding Color}" VerticalAlignment="Center">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="k:ColorChoice">
+                  <Border Background="{Binding Brush}" Width="48" Height="48" AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Classes="fort" Text="Couleur" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+        <Border Height="1" Background="{DynamicResource Ligne}" />
+        <WrapPanel ItemSpacing="14" LineSpacing="10" ItemsAlignment="End" Margin="0,28,0,0">
+          <Button Classes="preau contour" Content="Supprimer ce mode" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).DeleteCommand}" IsVisible="{Binding CanDelete}" />
+          <Button Classes="preau doux" Content="Annuler" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).CancelCommand}" />
+          <Button Classes="preau" Content="Enregistrer" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" />
+        </WrapPanel>
+      </StackPanel>
+    </ScrollViewer>
   </Panel>
 
   <UserControl.Styles>
@@ -138,6 +140,9 @@
     </Style>
     <Style Selector="d|Stage:etroit :is(Layoutable).colonne">
       <Setter Property="Width" Value="92" />
+    </Style>
+    <Style Selector="d|Stage:etroit :is(Layoutable).serree">
+      <Setter Property="Width" Value="76" />
     </Style>
     <Style Selector="TextBlock.champ">
       <Setter Property="Width" Value="230" />
