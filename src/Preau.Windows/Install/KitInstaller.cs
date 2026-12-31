@@ -17,6 +17,9 @@ public sealed class KitInstaller(PreauPaths paths, Func<AidCatalog> catalog, Act
 {
     private const string OfficeSigner = "The Document Foundation";
     private const int RestartNeeded = 3010;
+    private const int Attempts = 3;
+
+    private static readonly TimeSpan BeforeRetry = TimeSpan.FromSeconds(5);
 
     private readonly Lock _lock = new();
     private readonly SemaphoreSlim _turn = new(1);
@@ -69,7 +72,19 @@ public sealed class KitInstaller(PreauPaths paths, Func<AidCatalog> catalog, Act
             {
                 using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(20) };
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("Preau");
-                await (id == InstallState.Office ? InstallOfficeAsync(http) : InstallExtensionAsync(http, catalog().Find(id)!)).ConfigureAwait(false);
+                for (int attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        await (id == InstallState.Office ? InstallOfficeAsync(http) : InstallExtensionAsync(http, catalog().Find(id)!)).ConfigureAwait(false);
+                        break;
+                    }
+                    catch (Exception e) when (e is HttpRequestException or HttpIOException && attempt < Attempts)
+                    {
+                        log($"Installation de {id}, essai {attempt} : {e.Message}"); // Une coupure d'un instant ne doit pas demander un clic.
+                        await Task.Delay(BeforeRetry, stop).ConfigureAwait(false);
+                    }
+                }
             }
             finally
             {
