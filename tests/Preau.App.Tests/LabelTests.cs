@@ -36,6 +36,7 @@ public class LabelTests
             }
 
             double usual = Measure(() => label.Ready(null));
+            Assert.InRange(view.Bounds.Height, 20, 28); // Les menus de LibreOffice sont écrits 29 points sous le bord de l'écran.
             DateTimeOffset day = new(new DateTime(2027, 1, 5, 0, 0, 0, DateTimeKind.Local));
             foreach ((int hour, int minute) in new[] { (8, 0), (9, 59), (10, 11), (11, 11), (14, 48), (20, 0) })
             {
