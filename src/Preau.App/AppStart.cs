@@ -100,15 +100,7 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
         Show(window);
         if (isExamOpen)
         {
-            window.KeepFresh(CloseWhenOverAsync); // Internet est revenu : l'avis n'a plus rien à dire.
-        }
-
-        async Task CloseWhenOverAsync()
-        {
-            if ((await desk.SendAsync(new Request { Kind = RequestKind.Status })).Exam is { Phase: not ExamPhase.Working })
-            {
-                window.Close();
-            }
+            window.CloseAfterExam(() => desk.SendAsync(new Request { Kind = RequestKind.Status }));
         }
     }
 

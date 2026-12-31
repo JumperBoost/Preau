@@ -4,6 +4,8 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 using Preau.App.Notice;
 using Preau.Core.Checks;
+using Preau.Core.Link;
+using Preau.Core.Sessions;
 
 namespace Preau.App;
 
@@ -58,6 +60,18 @@ internal static class PreauWindow
         timer.Start();
         _ = refresh();
     }
+
+    /// <summary>
+    /// Ferme l'avis « Un contrôle est ouvert » quand Internet est revenu : il n'a plus rien à dire.
+    /// Resté ouvert, il retiendrait aussi la mise à jour de Préau, qui attend que toutes ses fenêtres soient fermées.
+    /// </summary>
+    public static void CloseAfterExam(this Window notice, Func<Task<Reply>> readStatus) => notice.KeepFresh(async () =>
+    {
+        if ((await readStatus()).Exam is { Phase: not ExamPhase.Working })
+        {
+            notice.Close();
+        }
+    });
 
     /// <summary>L'avis en bas à droite, là où Windows met les siens. Il ne prend pas le clavier.</summary>
     public static Window CreateNotice(ProblemNotice notice, Action manage)
