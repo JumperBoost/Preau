@@ -27,6 +27,7 @@ internal sealed partial class KitItem(string id, string name, string description
     {
         KitAction.Install => "Installer",
         KitAction.ChooseFile => "Choisir",
+        KitAction.OpenSite => "Voir le site",
         _ => "Paramètres",
     };
 
@@ -99,7 +100,7 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
                 isReady ? aid.Description : $"{aid.Description.Split(',')[0]}, pas encore installé",
                 isReady ? PictureOf(aid) : "aide-vide",
                 [.. modes.Select(m => Chip(m, m.Allows(aid.Id)))],
-                entry?.Action ?? KitAction.None,
+                entry?.Action ?? (aid.Site is null ? KitAction.None : KitAction.OpenSite),
                 isReady,
                 settings().CustomAids.Contains(aid));
         });
@@ -118,6 +119,12 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
         if (item.Action == KitAction.OpenSettings)
         {
             kit.OpenSettings();
+            return;
+        }
+
+        if (item.Action == KitAction.OpenSite)
+        {
+            desk.OpenPage(catalog().Find(item.Id)!.Site!);
             return;
         }
 

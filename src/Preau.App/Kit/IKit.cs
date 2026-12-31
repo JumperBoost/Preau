@@ -12,6 +12,9 @@ internal enum KitAction
 
     /// <summary>Seul Windows peut l'ajouter.</summary>
     OpenSettings,
+
+    /// <summary>L'administrateur l'installe depuis le site de l'éditeur.</summary>
+    OpenSite,
 }
 
 /// <summary>Une chose de la trousse : LibreOffice, une extension ou la voix de Windows.</summary>

@@ -227,6 +227,22 @@ public class DeskFlowTests
     }
 
     [AvaloniaFact]
+    public async Task A_missing_program_leads_to_its_official_page()
+    {
+        _pc.Missing.Add("%ProgramFiles%/Microsoft/Edge/Application/msedge.exe");
+        DeskFlow flow = Create();
+        await flow.OpenKitCommand.ExecuteAsync(null);
+        KitPage page = (KitPage)flow.Page!;
+        KitItem edge = page.Items.Single(i => i.Id == "pdf");
+        Assert.True(edge.IsMissing);
+        Assert.Equal("Voir le site", edge.ActionLabel);
+
+        await page.ActCommand.ExecuteAsync(edge);
+
+        Assert.Equal("https://www.microsoft.com/edge/download", _pc.Opened);
+    }
+
+    [AvaloniaFact]
     public async Task A_file_given_by_the_administrator_can_be_replaced_by_a_newer_one()
     {
         SetupFlowTests.FakeKit kit = new() { File = "Cartable 2.oxt" };

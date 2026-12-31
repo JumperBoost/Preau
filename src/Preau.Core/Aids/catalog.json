@@ -37,7 +37,8 @@
     "paths": [
       "%ProgramFiles(x86)%/Microsoft/Edge/Application/msedge.exe",
       "%ProgramFiles%/Microsoft/Edge/Application/msedge.exe"
-    ]
+    ],
+    "site": "https://www.microsoft.com/edge/download"
   },
   {
     "id": "lecture-vocale",
@@ -78,6 +79,7 @@
       "%ProgramFiles%/GeoGebra Classic 5/GeoGebra.exe",
       "%ProgramFiles(x86)%/GeoGebra Classic 5/GeoGebra.exe",
       "%ProgramFiles(x86)%/GeoGebra 5.0/GeoGebra.exe"
-    ]
+    ],
+    "site": "https://www.geogebra.org/download"
   }
 ]

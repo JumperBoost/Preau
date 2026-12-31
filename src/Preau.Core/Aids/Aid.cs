@@ -41,6 +41,9 @@ public sealed record Aid
     /// <summary>D'où Préau peut télécharger l'extension. Absent : l'administrateur fournit le fichier.</summary>
     public AidDownload? Download { get; init; }
 
+    /// <summary>La page où l'administrateur trouve un logiciel que Préau n'installe pas lui-même.</summary>
+    public Uri? Site { get; init; }
+
     /// <summary>L'aide peut corriger l'orthographe : la gestion prévient si le correcteur du mode est coupé.</summary>
     public bool CanCorrectSpelling { get; init; }
 }
