@@ -28,6 +28,14 @@ public sealed class LibreOfficeTests
     }
 
     [Fact]
+    public void LibreOffice_opens_nothing_over_the_copy()
+    {
+        Dictionary<string, string> settings = Settings(true);
+        Assert.Equal("false", settings["/org.openoffice.Setup/Product/WhatsNew"]);
+        Assert.Equal("false", settings["/org.openoffice.Office.Common/Misc/ShowTipOfTheDay"]);
+    }
+
+    [Fact]
     public void Without_spell_checker_nothing_helps_with_spelling()
     {
         Dictionary<string, string> settings = Settings(false);
