@@ -46,7 +46,7 @@ internal static partial class Program
 
             PreauInstaller installer = new(paths);
             await installer.PutProgramAsync(folder => folder.Replace(content)).ConfigureAwait(false);
-            installer.Register();
+            installer.RegisterVersion();
             if (!isSilent)
             {
                 OpenManagement(paths);

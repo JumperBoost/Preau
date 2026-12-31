@@ -71,15 +71,26 @@ public sealed partial class PreauInstaller(PreauPaths paths)
         WindowsServices.Install(
             PreauHost.ServiceName, "Préau", "Prépare et surveille le compte réservé aux contrôles.", $"\"{paths.Service}\"", FirewallEngine);
         WindowsServices.Run(PreauHost.ServiceName);
-        Register();
+        RegisterVersion();
+        Shortcuts.Create(paths.App);
         await WaitForServiceAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Les applications installées, le menu Démarrer et le Bureau. À refaire après chaque mise à jour, pour le numéro de version.</summary>
-    public void Register()
+    /// <summary>L'entrée dans les applications installées. À refaire après chaque mise à jour, pour le numéro de version.</summary>
+    public void RegisterVersion()
     {
-        RegisterUninstall();
-        Shortcuts.Create(paths.App);
+        using RegistryKey key = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(UninstallKey);
+        key.SetValue("DisplayName", "Préau");
+        key.SetValue("DisplayVersion", HealthChecker.PreauVersion);
+        key.SetValue("DisplayIcon", paths.App);
+        key.SetValue("Publisher", "Préau, logiciel libre");
+        key.SetValue("InstallLocation", paths.Program);
+        key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+        key.SetValue("UninstallString", $"\"{paths.App}\" {RemoveArgument}");
+        key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+        key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+        long size = Directory.EnumerateFiles(paths.Program, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
+        key.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
     }
 
     public static async Task WaitForServiceAsync()
@@ -109,16 +120,15 @@ public sealed partial class PreauInstaller(PreauPaths paths)
         PreauScreens.CloseOthers();
         if (Directory.Exists(paths.Data))
         {
-            Directory.Delete(paths.Data, recursive: true);
+            Patience.Retry(() => Directory.Delete(paths.Data, recursive: true));
         }
 
-        foreach (string left in new ProgramFolder(paths.Program).DeleteWhileRunning())
+        // Les raccourcis en dernier : tant que le programme est là, on peut le retrouver et recommencer.
+        foreach (string left in new ProgramFolder(paths.Program).DeleteWhileRunning().Concat(Shortcuts.Delete()))
         {
             MoveFileEx(left, null, DelayUntilRestart);
         }
 
-        // En dernier : tant que le programme est là, on peut le retrouver et recommencer.
-        Shortcuts.Delete();
         Microsoft.Win32.Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false);
     }
 
@@ -128,22 +138,6 @@ public sealed partial class PreauInstaller(PreauPaths paths)
         {
             WindowsServices.StopAndWait(PreauHost.ServiceName, ServiceTimeout);
         }
-    }
-
-    private void RegisterUninstall()
-    {
-        using RegistryKey key = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(UninstallKey);
-        key.SetValue("DisplayName", "Préau");
-        key.SetValue("DisplayVersion", HealthChecker.PreauVersion);
-        key.SetValue("DisplayIcon", paths.App);
-        key.SetValue("Publisher", "Préau, logiciel libre");
-        key.SetValue("InstallLocation", paths.Program);
-        key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
-        key.SetValue("UninstallString", $"\"{paths.App}\" {RemoveArgument}");
-        key.SetValue("NoModify", 1, RegistryValueKind.DWord);
-        key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
-        long size = Directory.EnumerateFiles(paths.Program, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
-        key.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord);
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "MoveFileExW", StringMarshalling = StringMarshalling.Utf16)]

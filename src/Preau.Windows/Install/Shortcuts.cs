@@ -36,7 +36,8 @@ public static partial class Shortcuts
         }
     }
 
-    public static void Delete() => Array.ForEach(Locations, File.Delete);
+    /// <returns>Ceux que Windows tient encore ouverts, à effacer au redémarrage.</returns>
+    public static IReadOnlyList<string> Delete() => [.. Locations.Where(l => !Patience.TryDelete(() => File.Delete(l), attempts: 10))];
 
     [LibraryImport("ole32.dll")]
     private static partial int CoCreateInstance(in Guid classId, nint outer, uint context, in Guid interfaceId, out nint instance);

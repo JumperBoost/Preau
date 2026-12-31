@@ -36,10 +36,10 @@ public sealed class ProgramFolder(string path)
         Delete(_previous);
         if (Directory.Exists(path))
         {
-            Retry(() => Directory.Move(path, _previous));
+            Patience.Retry(() => Directory.Move(path, _previous));
         }
 
-        Retry(() => Directory.Move(_next, path));
+        Patience.Retry(() => Directory.Move(_next, path));
     }
 
     /// <summary>La nouvelle version marche : l'ancienne peut partir.</summary>
@@ -51,7 +51,7 @@ public sealed class ProgramFolder(string path)
         if (Directory.Exists(_previous))
         {
             Delete(path);
-            Retry(() => Directory.Move(_previous, path));
+            Patience.Retry(() => Directory.Move(_previous, path));
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class ProgramFolder(string path)
             foreach (string file in Directory.GetFiles(path, "*", SearchOption.AllDirectories))
             {
                 string target = Path.Combine(waiting, $"{moved.Count}-{Path.GetFileName(file)}");
-                Retry(() => File.Move(file, target));
+                Patience.Retry(() => File.Move(file, target));
                 moved.Add((file, target));
             }
         }
@@ -93,14 +93,14 @@ public sealed class ProgramFolder(string path)
             throw;
         }
 
-        List<string> left = [.. moved.Select(m => m.To).Where(f => !TryDelete(() => File.Delete(f)))];
-        if (!TryDelete(() => Directory.Delete(waiting)))
+        List<string> left = [.. moved.Select(m => m.To).Where(f => !Patience.TryDelete(() => File.Delete(f)))];
+        if (!Patience.TryDelete(() => Directory.Delete(waiting)))
         {
             left.Add(waiting);
         }
 
         // Il est vide, mais une autre fenêtre peut encore le tenir. S'il est réinstallé avant le redémarrage, Windows n'y touchera pas.
-        if (!TryDelete(() => Delete(path)))
+        if (!Patience.TryDelete(() => Delete(path)))
         {
             left.Add(path);
         }
@@ -108,41 +108,11 @@ public sealed class ProgramFolder(string path)
         return left;
     }
 
-    private static bool TryDelete(Action delete)
-    {
-        try
-        {
-            delete();
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
-
     private static void Delete(string folder)
     {
         if (Directory.Exists(folder))
         {
-            Retry(() => Directory.Delete(folder, recursive: true));
-        }
-    }
-
-    /// <summary>Un antivirus ou un service qui s'arrête peut garder un fichier quelques secondes.</summary>
-    private static void Retry(Action action)
-    {
-        for (int attempt = 1; ; attempt++)
-        {
-            try
-            {
-                action();
-                return;
-            }
-            catch (Exception e) when (attempt < 20 && e is IOException or UnauthorizedAccessException)
-            {
-                Thread.Sleep(500);
-            }
+            Patience.Retry(() => Directory.Delete(folder, recursive: true));
         }
     }
 }
