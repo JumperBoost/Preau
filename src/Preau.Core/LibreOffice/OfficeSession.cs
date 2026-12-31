@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Preau.Core.Copies;
 
 namespace Preau.Core.LibreOffice;
@@ -98,23 +99,34 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
     public IReadOnlyList<WorkFile> CreatePdfs(IReadOnlyList<WorkFile> files, TimeSpan timeout)
     {
         List<WorkFile> pdfs = [];
-        foreach (WorkFile file in files.Where(f => CanOpen(f.FullPath)))
+        WorkFile[] documents = [.. files.Where(f => CanOpen(f.FullPath))];
+        foreach (WorkFile file in documents)
         {
-            string pdf = Path.Combine(output, Path.GetFileNameWithoutExtension(file.FullPath) + ".pdf");
+            (string pdf, string relative) = PlacePdf(file, documents, output);
             if (!File.Exists(pdf))
             {
-                using Process? process = Start(ProfileArgument, "--headless", "--convert-to", "pdf", "--outdir", output, file.FullPath);
+                using Process? process = Start(ProfileArgument, "--headless", "--convert-to", "pdf", "--outdir", Path.GetDirectoryName(pdf)!, file.FullPath);
                 process?.WaitForExit(timeout);
             }
 
             if (File.Exists(pdf))
             {
                 FileInfo info = new(pdf);
-                pdfs.Add(new WorkFile(pdf, Path.ChangeExtension(file.RelativePath, ".pdf"), info.LastWriteTimeUtc, info.Length));
+                pdfs.Add(new WorkFile(pdf, relative, info.LastWriteTimeUtc, info.Length));
             }
         }
 
         return pdfs;
+    }
+
+    /// <summary>LibreOffice donnerait le même PDF à « Exercice.odt » et « Exercice.ods » : chacun a alors son dossier, et son nom complet.</summary>
+    /// <returns>Où le PDF est créé, et son nom à côté de la copie.</returns>
+    internal static (string Path, string Relative) PlacePdf(WorkFile file, WorkFile[] documents, string output)
+    {
+        string name = Path.GetFileNameWithoutExtension(file.FullPath);
+        return documents.Count(d => name.Equals(Path.GetFileNameWithoutExtension(d.FullPath), StringComparison.OrdinalIgnoreCase)) == 1
+            ? (Path.Combine(output, name + ".pdf"), Path.ChangeExtension(file.RelativePath, ".pdf"))
+            : (Path.Combine(output, Array.IndexOf(documents, file).ToString(CultureInfo.InvariantCulture), name + ".pdf"), file.RelativePath + ".pdf");
     }
 
     /// <summary>Passe une demande au LibreOffice ouvert et attend son compte rendu.</summary>

@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Xml.Linq;
+using Preau.Core.Copies;
 using Preau.Core.LibreOffice;
 
 namespace Preau.Core.Tests;
@@ -134,6 +135,18 @@ public sealed class LibreOfficeTests
         XElement item = XDocument.Parse(settings).Root!.Elements("item").Last();
         Assert.Equal(button, (string)item.Attribute(Oor + "path")!);
         Assert.Equal("Context", (string)item.Element("prop")!.Attribute(Oor + "name")!);
+    }
+
+    [Fact]
+    public void Two_documents_with_the_same_name_keep_their_own_pdf()
+    {
+        WorkFile[] documents = [Written("Exercice.odt"), Written("exercice.ods"), Written("Ma copie.odt")];
+        (string Path, string Relative)[] pdfs = [.. documents.Select(d => OfficeSession.PlacePdf(d, documents, "/pdf"))];
+        Assert.Equal(["Exercice.odt.pdf", "exercice.ods.pdf", "Ma copie.pdf"], pdfs.Select(p => p.Relative));
+        Assert.Equal(3, pdfs.Select(p => p.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(Path.Combine("/pdf", "Ma copie.pdf"), pdfs[2].Path); // Là où LibreOffice l'a déjà créé en enregistrant.
+
+        static WorkFile Written(string name) => new("/bureau/" + name, name, default, 1);
     }
 
     [Theory]
