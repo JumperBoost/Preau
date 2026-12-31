@@ -61,6 +61,8 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
         return new SavedWork(work.ListEditedSince(start), done.Pdfs, done.IsComplete);
     }
 
+    public Task<string?> FindUnsavedAsync() => Task.Run(TitledWindows.FindUnsaved);
+
     public Task<IReadOnlyList<UsbKey>> ListKeysAsync() => UsbKey.ListAsync();
 
     public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work) =>

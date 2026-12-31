@@ -7,6 +7,8 @@ namespace Preau.App.Exam;
 internal sealed partial class FinishState : ObservableObject
 {
     private bool _done;
+    private string _content = "";
+    private bool _isSingle;
 
     [ObservableProperty]
     public partial string Title { get; private set; } = "";
@@ -41,12 +43,26 @@ internal sealed partial class FinishState : ObservableObject
     [ObservableProperty]
     public partial bool IsIdle { get; private set; } = true;
 
-    public void Describe(IReadOnlyList<WorkFile> files, string time) => Files = files.Count switch
+    /// <summary>Dit ce qui part vraiment : un fichier du Bloc-notes n'a pas de PDF, et il peut y avoir plusieurs copies.</summary>
+    public void Describe(SavedWork work, string time)
     {
-        0 => $"Aucun fichier, à {time}",
-        1 => $"{Path.GetFileName(files[0].RelativePath)}, sur ce PC, à {time}",
-        _ => $"{files.Count} fichiers, sur ce PC, à {time}",
-    };
+        (int files, int pdfs) = (work.Files.Count, work.Pdfs.Count);
+        Files = files switch
+        {
+            0 => $"Aucun fichier, à {time}",
+            1 => $"{Path.GetFileName(work.Files[0].RelativePath)}, sur ce PC, à {time}",
+            _ => $"{files} fichiers, sur ce PC, à {time}",
+        };
+        _isSingle = files == 1 && pdfs == 0;
+        _content = (files, pdfs) switch
+        {
+            (0, _) => "Aucun fichier",
+            (1, 0) => "La copie",
+            (1, _) => "La copie et son PDF",
+            (_, 0) => $"Les {files} fichiers",
+            _ => $"Les {files} fichiers et {pdfs} PDF",
+        };
+    }
 
     public void Reset(IReadOnlyList<UsbKey> keys)
     {
@@ -74,7 +90,7 @@ internal sealed partial class FinishState : ObservableObject
         (KeyTitle, KeyText) = keys.Count switch
         {
             0 => ("Pas de clé branchée", "Brancher une clé pour remettre la copie au professeur."),
-            1 => ("Clé branchée", "La copie et son PDF"),
+            1 => ("Clé branchée", _content),
             int n => ($"{n} clés branchées", "Choisir celle du professeur."),
         };
     }
@@ -96,7 +112,7 @@ internal sealed partial class FinishState : ObservableObject
         IsDelivered = true;
         Title = "La clé est prête";
         Picture = "fin-4";
-        KeyTitle = "La copie et son PDF y sont";
+        KeyTitle = _isSingle ? $"{_content} y est" : $"{_content} y sont";
         KeyText = "Copie vérifiée. La clé peut être retirée.";
     }
 

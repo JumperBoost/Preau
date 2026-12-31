@@ -32,6 +32,10 @@ internal interface IExamDesk
     /// <summary>Fait enregistrer tous les documents ouverts, avec leur PDF.</summary>
     Task<SavedWork> SaveAllAsync(DateTimeOffset start);
 
+    /// <summary>Une fenêtre qui annonce un texte pas encore enregistré, comme le Bloc-notes. Fermer la session le perdrait.</summary>
+    /// <returns>Son titre, ou null.</returns>
+    Task<string?> FindUnsavedAsync();
+
     Task<IReadOnlyList<UsbKey>> ListKeysAsync();
 
     Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work);

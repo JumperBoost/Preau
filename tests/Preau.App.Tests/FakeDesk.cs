@@ -74,7 +74,14 @@ internal sealed class FakeDesk : IExamDesk
         return Task.CompletedTask;
     }
 
-    public Task<SavedWork> SaveAllAsync(DateTimeOffset start) => Task.FromResult(new SavedWork(Files, [], OfficeAnswers));
+    public Task<SavedWork> SaveAllAsync(DateTimeOffset start) => Task.FromResult(new SavedWork(
+        Files,
+        [.. Files.Where(f => f.RelativePath.EndsWith(".odt", StringComparison.Ordinal))],
+        OfficeAnswers));
+
+    public string? Unsaved { get; set; }
+
+    public Task<string?> FindUnsavedAsync() => Task.FromResult(Unsaved);
 
     public Task<bool> SaveChangedAsync() => Task.FromResult(OfficeAnswers);
 

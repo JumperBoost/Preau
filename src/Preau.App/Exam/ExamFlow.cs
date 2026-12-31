@@ -321,6 +321,17 @@ internal sealed partial class ExamFlow : ObservableObject
             return;
         }
 
+        if (await _desk.FindUnsavedAsync() is { } title)
+        {
+            Message = Message.Create(
+                "attention",
+                "Un texte n'est pas enregistré",
+                $"Il est dans « {title} ». Revenir, l'enregistrer avec Ctrl + S, puis terminer.",
+                ("Revenir", BackToWorkAsync),
+                ("Finir quand même", SaveCopyAsync));
+            return;
+        }
+
         await SaveCopyAsync();
     }
 
@@ -424,8 +435,8 @@ internal sealed partial class ExamFlow : ObservableObject
     private async Task ShowFinishAsync()
     {
         Message = null;
+        Finish.Describe(_saved, Time(_clock.GetLocalNow()));
         Finish.Reset(await _desk.ListKeysAsync());
-        Finish.Describe(_saved.Files, Time(_clock.GetLocalNow()));
         Page = ExamPage.Finish;
     }
 

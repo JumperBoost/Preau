@@ -113,6 +113,35 @@ public class ExamFlowTests
     }
 
     [AvaloniaTheory]
+    [InlineData("La copie et son PDF y sont", "Ma copie.odt")]
+    [InlineData("La copie y est", "Réponses.txt")]
+    [InlineData("Les 2 fichiers et 1 PDF y sont", "Ma copie.odt", "Réponses.txt")]
+    [InlineData("Les 2 fichiers y sont", "Réponses.txt", "Brouillon.txt")]
+    public async Task The_finish_screen_says_what_is_really_on_the_key(string expected, params string[] names)
+    {
+        _desk.Files.Clear();
+        _desk.Files.AddRange(names.Select(n => new WorkFile("/bureau/" + n, n, FakeDesk.Morning, 10)));
+        _desk.Keys = [FakeDesk.Teacher];
+        await WriteAsync();
+        await _flow.FinishCommand.ExecuteAsync(null);
+        await _flow.DeliverCommand.ExecuteAsync(FakeDesk.Teacher);
+        Assert.Equal(expected, _flow.Finish.KeyTitle);
+    }
+
+    [AvaloniaFact]
+    public async Task A_text_not_saved_in_the_notepad_is_pointed_out()
+    {
+        await WriteAsync();
+        _desk.Unsaved = "Sans titre – Bloc-notes";
+        await _flow.FinishCommand.ExecuteAsync(null);
+        Assert.Equal("Un texte n'est pas enregistré", _flow.Message?.Title);
+        Assert.Equal(ExamPage.Working, _flow.Page);
+
+        await _flow.Message!.SecondaryCommand!.ExecuteAsync(null);
+        Assert.Equal(ExamPage.Finish, _flow.Page);
+    }
+
+    [AvaloniaTheory]
     [InlineData(DeliveryProblem.KeyFull, "La clé est pleine")]
     [InlineData(DeliveryProblem.KeyRemoved, "La clé a été retirée trop tôt")]
     [InlineData(DeliveryProblem.CopyDiffers, "La copie n'est pas arrivée sur la clé")]

@@ -189,6 +189,11 @@ public class ScreenshotTests
         await flow.StartAsync();
         Save(window, "eleve-4-message-reprendre");
         await flow.Message!.PrimaryCommand.ExecuteAsync(null);
+        desk.Unsaved = "Réponses de géographie.txt – Bloc-notes";
+        await flow.FinishCommand.ExecuteAsync(null);
+        Save(window, "eleve-4-message-pas-enregistre");
+        desk.Unsaved = null;
+        await flow.Message!.PrimaryCommand.ExecuteAsync(null);
 
         Window label = new() { Content = new LabelView { DataContext = flow }, SizeToContent = SizeToContent.WidthAndHeight, Background = Brushes.WhiteSmoke };
         label.Show();

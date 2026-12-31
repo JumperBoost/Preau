@@ -30,22 +30,43 @@ public sealed partial class TextFilesTests
         string file = Path.Combine(Path.GetTempPath(), "Essai de Préau.txt");
         await File.WriteAllTextAsync(file, "Essai");
         Process.Start(new ProcessStartInfo(file) { UseShellExecute = true })?.Dispose();
-        List<string> opened = [];
-        for (int i = 0; i < 40 && opened.Count == 0; i++)
+        using Process? notepad = await WaitForAsync(() => Process.GetProcessesByName("notepad").FirstOrDefault(p => p.MainWindowHandle != 0));
+        Assert.NotNull(notepad);
+        try
+        {
+            Assert.Equal(OldNotepad, notepad.MainModule!.FileName, ignoreCase: true);
+            Assert.Null(TitledWindows.FindUnsaved());
+
+            // Un caractère tapé et pas enregistré : l'élève doit être prévenu avant de fermer la session.
+            const uint character = 0x0102;
+            Assert.True(PostMessage(FindWindowEx(notepad.MainWindowHandle, 0, "Edit", null), character, 'x', 0));
+            Assert.StartsWith("Essai de Préau", await WaitForAsync(TitledWindows.FindUnsaved), StringComparison.Ordinal);
+        }
+        finally
+        {
+            notepad.Kill();
+        }
+    }
+
+    private static async Task<T?> WaitForAsync<T>(Func<T?> read)
+        where T : class
+    {
+        T? found = null;
+        for (int i = 0; i < 40 && found is null; i++)
         {
             await Task.Delay(500);
-            foreach (Process notepad in Process.GetProcessesByName("notepad"))
-            {
-                using (notepad)
-                {
-                    opened.Add(notepad.MainModule!.FileName);
-                    notepad.Kill();
-                }
-            }
+            found = read();
         }
 
-        Assert.Equal([OldNotepad], opened, StringComparer.OrdinalIgnoreCase);
+        return found;
     }
+
+    [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint FindWindowEx(nint parent, nint after, string kind, string? title);
+
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessage(nint window, uint message, nint first, nint second);
 
     [LibraryImport("shlwapi.dll", EntryPoint = "AssocQueryStringW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int FindAssociation(int flags, int wanted, string extension, string? verb, [Out] char[] value, ref int length);
