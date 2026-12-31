@@ -13,6 +13,7 @@ public static partial class TextFiles
     private const string Classes = @"Software\Classes";
     private const string Choice = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.txt\UserChoice";
     private const string OldNotepad = @"""%SystemRoot%\System32\notepad.exe"" ""%1""";
+    private const string Known = @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts";
     private const int AssociationsChanged = 0x08000000;
 
     /// <summary>Sans effet si tout est déjà en place.</summary>
@@ -37,11 +38,24 @@ public static partial class TextFiles
             }
         }
 
+        MarkProgramsAsKnown(user);
+
         // Tant que ce raccourci existe, Windows ouvre le nouveau même quand on lui demande l'ancien par son chemin.
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\notepad.exe"));
         if (isChanged)
         {
             ChangeNotify(AssociationsChanged, 0, 0, 0);
+        }
+    }
+
+    /// <summary>Windows demande avec quoi ouvrir un fichier dès qu'un logiciel capable de l'ouvrir lui paraît nouveau, comme LibreOffice.</summary>
+    private static void MarkProgramsAsKnown(RegistryKey user)
+    {
+        using RegistryKey? programs = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(@".txt\OpenWithProgids");
+        using RegistryKey known = user.CreateSubKey(Known);
+        foreach (string program in programs?.GetValueNames() ?? [])
+        {
+            known.SetValue(program + "_.txt", 0, RegistryValueKind.DWord);
         }
     }
 
