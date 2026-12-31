@@ -20,6 +20,14 @@ public sealed partial class DesktopTests
             classes.CreateSubKey(@".txt\OpenWithProgids").SetValue("Essai.Texte", "");
         }
 
+        // Dans un compte sur huit environ, Windows a déjà noté son propre choix comme connu : tout autre programme lui paraît alors nouveau.
+        const string explorer = @"Software\Microsoft\Windows\CurrentVersion\";
+        using (RegistryKey choice = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(explorer + @"Explorer\FileExts\.txt\UserChoice")!)
+        using (RegistryKey known = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(explorer + "ApplicationAssociationToasts"))
+        {
+            known.SetValue(choice.GetValue("ProgId") + "_.txt", 0, RegistryValueKind.DWord);
+        }
+
         TextFiles.UseOldNotepad();
         char[] program = new char[260];
         int length = program.Length;

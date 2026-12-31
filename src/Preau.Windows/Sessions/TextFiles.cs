@@ -60,7 +60,7 @@ public static partial class TextFiles
     {
         using RegistryKey? programs = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(@".txt\OpenWithProgids");
         using RegistryKey known = user.CreateSubKey(Known);
-        foreach (string program in programs?.GetValueNames() ?? [])
+        foreach (string program in (string[])[OwnType, .. programs?.GetValueNames() ?? []])
         {
             SetZero(known, program + "_.txt");
         }
