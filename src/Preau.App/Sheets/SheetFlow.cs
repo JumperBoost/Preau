@@ -58,6 +58,9 @@ internal abstract partial class SheetFlow : ObservableObject
         }
     }
 
+    /// <summary>Le premier écran, avant même de savoir quoi dire : une fenêtre vide ferait croire à une panne.</summary>
+    protected void ShowWaiting(string title, string text) => Show(title, text, []);
+
     protected void Show(string title, string text, IReadOnlyList<SheetRow> rows, params SheetButton[] buttons)
     {
         Title = title;

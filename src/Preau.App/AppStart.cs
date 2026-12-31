@@ -32,7 +32,7 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
                 break;
             case PreauScreen.Setup:
                 SetupFlow setup = new(new SetupMachine(_paths), CreateKit());
-                Show(SheetWindow.Create("Installer Préau", setup));
+                Show(SheetWindow.Create(ScreenChoice.SetupTitle, setup));
                 await setup.StartAsync();
                 break;
             case PreauScreen.Removal:

@@ -28,6 +28,9 @@ public enum RequestKind
     ReloadSettings,
     Check,
 
+    /// <summary>Télécharge et installe LibreOffice ou une aide, sans attendre la fin. <see cref="Reply.Installing"/> dit où ça en est.</summary>
+    Install,
+
     /// <summary>Une aide vient d'être ajoutée : LibreOffice est préparé et vérifié en arrière-plan, sans attendre la fin.</summary>
     CheckSoon,
 
@@ -46,6 +49,9 @@ public sealed record Request
     public StartKind Start { get; init; }
 
     public string? Password { get; init; }
+
+    /// <summary>Ce qu'il faut installer : <see cref="InstallState.Office"/> ou une aide.</summary>
+    public string? AidId { get; init; }
 
     public Appearance? Appearance { get; init; }
 
@@ -84,6 +90,9 @@ public sealed record Reply
     public HealthReport? Report { get; init; }
 
     public UpdateStatus? Update { get; init; }
+
+    /// <summary>Les installations en cours, et celles qui ont échoué.</summary>
+    public IReadOnlyList<InstallState> Installing { get; set; } = [];
 
     public static Reply Success { get; } = new() { Ok = true };
 

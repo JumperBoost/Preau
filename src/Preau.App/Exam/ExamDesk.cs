@@ -12,13 +12,17 @@ namespace Preau.App.Exam;
 internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings) : IExamDesk
 {
     private readonly LinkClient _link = new();
-    private readonly OfficeSession? _office = OfficeInstallation.Find() is { } office
+
+    /// <summary>Cherché à nouveau tant qu'il manque : Gestion a pu l'installer entre-temps.</summary>
+    private OfficeSession? Office => field ??= OfficeInstallation.Find() is { } office
         ? new OfficeSession(
             office,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LibreOffice", "4"),
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Preau", "Sortie"))
         : null;
+
+    public bool HasOffice => Office is not null;
 
     private WorkFolder Work => new(
         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
@@ -29,27 +33,27 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
     public Task<Reply> SendAsync(Request request) =>
         _link.SendAsync(request.Kind == RequestKind.Status ? request with { Windows = TitledWindows.ListPrograms() } : request);
 
-    public Task PrepareOfficeAsync(ExamMode mode) => TryAsync(() => _office?.UseProfile(Path.Combine(paths.Profiles, mode.Id)));
+    public Task PrepareOfficeAsync(ExamMode mode) => TryAsync(() => Office?.UseProfile(Path.Combine(paths.Profiles, mode.Id)));
 
     public Task OpenSheetAsync() => TryAsync(() =>
     {
         WorkFolder work = Work;
         string sheet = work.ListWork().Where(f => OfficeSession.CanOpen(f.FullPath)).OrderByDescending(f => f.Modified).FirstOrDefault()?.FullPath
             ?? work.EnsureBlankSheet("Ma copie.odt");
-        _office?.Open(sheet, TimeSpan.FromSeconds(60));
+        Office?.Open(sheet, TimeSpan.FromSeconds(60));
     });
 
     public async Task<bool> SaveChangedAsync()
     {
         bool saved = true;
-        return await TryAsync(() => saved = _office?.SaveChanged(TimeSpan.FromSeconds(30)) ?? true) && saved;
+        return await TryAsync(() => saved = Office?.SaveChanged(TimeSpan.FromSeconds(30)) ?? true) && saved;
     }
 
     public async Task<SavedWork> SaveAllAsync(DateTimeOffset start)
     {
         WorkFolder work = Work;
-        OfficeOutput done = new([], IsComplete: _office is null);
-        await TryAsync(() => done = _office?.SaveAll(() => work.ListEditedSince(start), TimeSpan.FromSeconds(30)) ?? done);
+        OfficeOutput done = new([], IsComplete: Office is null);
+        await TryAsync(() => done = Office?.SaveAll(() => work.ListEditedSince(start), TimeSpan.FromSeconds(30)) ?? done);
         return new SavedWork(work.ListEditedSince(start), done.Pdfs, done.IsComplete);
     }
 

@@ -12,11 +12,27 @@ public sealed class ProgramFolder(string path)
     public void Replace(Stream zip)
     {
         Delete(_next);
-        using (ZipArchive archive = new(zip, ZipArchiveMode.Read, leaveOpen: true))
+        ZipFile.ExtractToDirectory(zip, _next);
+        Swap();
+    }
+
+    /// <summary>La même chose, à partir d'un programme déjà déplié.</summary>
+    public void CopyFrom(string source)
+    {
+        Delete(_next);
+        Directory.CreateDirectory(_next);
+        foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
         {
-            archive.ExtractToDirectory(_next);
+            string target = Path.Combine(_next, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
         }
 
+        Swap();
+    }
+
+    private void Swap()
+    {
         Delete(_previous);
         if (Directory.Exists(path))
         {

@@ -34,7 +34,14 @@ internal sealed partial class VersionPage(IDesk desk) : DeskPage($"Préau {desk.
         _ => ("coche", "à jour"),
     };
 
-    public override async Task OpenAsync() => Show((await desk.SendAsync(new Request { Kind = RequestKind.Status })).Update);
+    public override async Task OpenAsync()
+    {
+        Show((await desk.SendAsync(new Request { Kind = RequestKind.Status })).Update);
+        if (_status is null or { Problem: not null })
+        {
+            await ActAsync(); // La recherche automatique n'a pas eu lieu, ou pas abouti : inutile de laisser une erreur à l'écran.
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanAct))]
     private async Task ActAsync()
@@ -59,7 +66,7 @@ internal sealed partial class VersionPage(IDesk desk) : DeskPage($"Préau {desk.
         _status = status;
         string version = status switch
         {
-            null => "Aucune recherche pour l'instant",
+            null => "Recherche en cours",
             { Ready: { } ready } => $"La version {ready} est téléchargée et vérifiée",
             { Problem: { } problem } => problem,
             _ => "C'est la dernière version",

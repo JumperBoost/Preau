@@ -11,34 +11,58 @@ namespace Preau.App.Tests;
 public class SetupFlowTests
 {
     [AvaloniaFact]
-    public async Task Walks_through_the_four_steps()
+    public async Task Nothing_changes_before_the_install_button()
     {
         FakePc pc = new();
         FakeKit kit = new();
         SetupFlow flow = new(pc, kit);
         await flow.StartAsync();
         Assert.Equal("Ce PC convient", flow.Title);
-
         await Press(flow, "Continuer");
         flow.Password = "secret";
-        await Press(flow, "Créer le compte");
-        Assert.True(pc.ServiceInstalled);
-        Assert.Equal("secret", pc.Requests.Single(r => r.Kind == RequestKind.CreateAccount).Password);
-        Assert.Equal("", flow.Password);
-        Assert.Equal("Remplir la trousse", flow.Title);
-
-        await Press(flow.Rows.Single(r => r.Title == "LibreOffice").Buttons.Single());
-        Assert.Equal(["libreoffice"], kit.Installed);
-        Assert.Equal("coche", flow.Rows.Single(r => r.Title == "LibreOffice").Picture);
-
         await Press(flow, "Continuer");
-        Assert.Equal("Tout marche", flow.Title);
-        Assert.Contains(flow.Rows, r => r.Text == "Grammalecte");
+        Assert.Equal("Remplir la trousse", flow.Title);
+        Assert.True(Row(flow, "LibreOffice").IsChecked);
+        Assert.Null(Row(flow, "Grammalecte").IsChecked);
+        Row(flow, "Syllabes en couleur").IsChecked = false;
+        await Press(flow, "Continuer");
+
+        Assert.Equal("Prêt à installer", flow.Title);
+        Assert.Null(flow.Note);
+        Assert.Empty(pc.Requests);
+        Assert.Empty(kit.Installed);
+        Assert.False(pc.ProgramInstalled);
+
         bool finished = false;
         flow.Finished += (_, _) => finished = true;
-        await Press(flow, "Terminer");
+        await Press(flow, "Annuler");
         Assert.True(finished);
-        Assert.False(pc.Abandoned);
+        Assert.False(pc.ProgramInstalled);
+    }
+
+    [AvaloniaFact]
+    public async Task The_install_button_does_everything_chosen()
+    {
+        FakePc pc = new();
+        FakeKit kit = new() { File = "Cartable.oxt" };
+        SetupFlow flow = new(pc, kit);
+        await GoToSummaryAsync(flow, async () =>
+        {
+            Row(flow, "Syllabes en couleur").IsChecked = false;
+            await Press(Row(flow, "Cartable Fantastique").Buttons.Single());
+        });
+        await Press(flow, "Installer");
+
+        Assert.True(pc.ProgramInstalled);
+        Assert.Equal("secret", pc.Requests.Single(r => r.Kind == RequestKind.CreateAccount).Password);
+        Assert.Equal("", flow.Password);
+        Assert.Equal(["libreoffice", "cartable-fantastique"], kit.Installed);
+        Assert.Equal("Préau est installé", flow.Title);
+        Assert.All(flow.Rows, r => Assert.Equal("coche", r.Picture));
+        Assert.EndsWith("Grammalecte", flow.Rows[^1].Text, StringComparison.Ordinal);
+        Assert.True(flow.CanLeave);
+        await Press(flow, "Ouvrir Gestion");
+        Assert.True(pc.ManagementOpened);
     }
 
     [AvaloniaFact]
@@ -48,53 +72,120 @@ public class SetupFlowTests
         SetupFlow flow = new(pc, new FakeKit());
         await flow.StartAsync();
         Assert.DoesNotContain(flow.Buttons, b => b.Label == "Continuer");
-        await Press(flow, "Annuler");
-        Assert.True(pc.Abandoned);
     }
 
     [AvaloniaFact]
-    public async Task An_existing_account_is_explained_and_can_be_retried()
+    public async Task Someone_elses_account_is_never_taken()
     {
-        FakePc pc = new() { AccountFailure = "Un compte « Examen » existe déjà sur ce PC." };
+        FakePc pc = new() { Facts = FakePc.Good with { Account = ExamAccountState.NameTaken } };
+        SetupFlow flow = new(pc, new FakeKit());
+        await flow.StartAsync();
+        Assert.DoesNotContain(flow.Buttons, b => b.Label == "Continuer");
+
+        pc.Facts = FakePc.Good;
+        await Press(flow, "Vérifier à nouveau");
+        Assert.Contains(flow.Buttons, b => b.Label == "Continuer");
+    }
+
+    [AvaloniaFact]
+    public async Task A_newer_version_is_offered()
+    {
+        FakePc pc = new() { Newer = new Version(0, 2, 0) };
+        SetupFlow flow = new(pc, new FakeKit());
+        await flow.StartAsync();
+        Assert.Contains("0.2.0", flow.Rows[0].Text, StringComparison.Ordinal);
+        Assert.Single(flow.Rows[0].Buttons);
+    }
+
+    [AvaloniaFact]
+    public async Task An_account_already_there_is_kept()
+    {
+        FakePc pc = new() { Facts = FakePc.Good with { Account = ExamAccountState.Ready } };
         SetupFlow flow = new(pc, new FakeKit());
         await flow.StartAsync();
         await Press(flow, "Continuer");
-        await Press(flow, "Créer le compte");
-        Assert.Equal(pc.AccountFailure, flow.Note);
-        Assert.True(flow.CanLeave);
-
-        pc.AccountFailure = null;
-        await Press(flow, "Créer le compte");
         Assert.Equal("Remplir la trousse", flow.Title);
+        await Press(flow, "Continuer");
+        await Press(flow, "Installer");
+        Assert.DoesNotContain(pc.Requests, r => r.Kind == RequestKind.CreateAccount);
     }
 
     [AvaloniaFact]
-    public async Task A_failed_download_says_so_and_can_be_retried()
+    public async Task A_failed_account_stops_everything_and_can_be_retried()
     {
-        FakeKit kit = new() { Failure = new HttpRequestException("DNS") };
-        SetupFlow flow = new(new FakePc { AlreadyInstalled = true }, kit);
-        await flow.StartAsync();
-        await Press(flow, "Continuer");
-        SheetRow office = flow.Rows.Single(r => r.Title == "LibreOffice");
-        await Press(office.Buttons.Single());
+        FakePc pc = new() { AccountFailure = "Windows refuse ce mot de passe." };
+        FakeKit kit = new();
+        SetupFlow flow = new(pc, kit);
+        await GoToSummaryAsync(flow);
+        await Press(flow, "Installer");
+        Assert.Contains(pc.AccountFailure, flow.Text, StringComparison.Ordinal);
+        Assert.Empty(kit.Installed);
+        Assert.True(flow.CanLeave);
+
+        pc.AccountFailure = null;
+        await Press(flow, "Réessayer");
+        Assert.Equal("Préau est installé", flow.Title);
+    }
+
+    [AvaloniaFact]
+    public async Task A_failed_download_does_not_stop_the_rest()
+    {
+        FakePc pc = new();
+        FakeKit kit = new() { Failure = new InvalidOperationException("Le téléchargement n'a pas abouti.") };
+        SetupFlow flow = new(pc, kit);
+        await GoToSummaryAsync(flow);
+        await Press(flow, "Installer");
+        Assert.Contains(pc.Requests, r => r.Kind == RequestKind.Check);
+        SheetRow office = Row(flow, "LibreOffice");
         Assert.Equal("croix", office.Picture);
-        Assert.Contains("Vérifier Internet", flow.Note, StringComparison.Ordinal);
-        Assert.Single(office.Buttons);
-        Assert.Contains(flow.Buttons, b => b.Label == "Continuer");
+
+        kit.Failure = null;
+        await Press(office.Buttons.Single());
+        Assert.Equal("coche", office.Picture);
+        Assert.Empty(office.Buttons);
+        Assert.Contains("libreoffice", kit.Installed);
+    }
+
+    [AvaloniaFact]
+    public async Task Without_libreoffice_the_summary_says_so()
+    {
+        SetupFlow flow = new(new FakePc(), new FakeKit());
+        await GoToSummaryAsync(flow, () =>
+        {
+            Row(flow, "LibreOffice").IsChecked = false;
+            return Task.CompletedTask;
+        });
+        Assert.Contains("LibreOffice", flow.Note, StringComparison.Ordinal);
     }
 
     [AvaloniaFact]
     public async Task A_broken_filter_is_not_called_a_success()
     {
-        FakePc pc = new() { AlreadyInstalled = true };
+        FakePc pc = new();
         pc.Items.Add(new CheckItem("cmd.exe", "cmd.exe", CheckState.Open));
         SetupFlow flow = new(pc, new FakeKit());
+        await GoToSummaryAsync(flow);
+        await Press(flow, "Installer");
+        Assert.NotEqual("Préau est installé", flow.Title);
+        Assert.Contains("cmd.exe", flow.Rows[^1].Text, StringComparison.Ordinal);
+    }
+
+    private static async Task GoToSummaryAsync(SetupFlow flow, Func<Task>? choose = null)
+    {
         await flow.StartAsync();
         await Press(flow, "Continuer");
+        flow.Password = "secret";
         await Press(flow, "Continuer");
-        Assert.Equal("Il reste quelque chose à régler", flow.Title);
-        Assert.DoesNotContain(flow.Buttons, b => b.Label == "Terminer");
+        if (choose is not null)
+        {
+            await choose();
+        }
+
+        await Press(flow, "Continuer");
+        Assert.Equal("Prêt à installer", flow.Title);
     }
+
+    private static SheetRow Row(SheetFlow flow, string title) => flow.Rows.Single(r => r.Title == title);
 
     internal static Task Press(SheetFlow flow, string label) => Press(flow.Buttons.Single(b => b.Label == label));
 
@@ -106,13 +197,15 @@ public class SetupFlowTests
 
         public WindowsFacts Facts { get; set; } = Good;
 
-        public bool AlreadyInstalled { get; set; }
+        public Version? Newer { get; set; }
 
         public string? AccountFailure { get; set; }
 
-        public bool ServiceInstalled { get; private set; }
+        public bool ProgramInstalled { get; private set; }
 
-        public bool Abandoned { get; private set; }
+        public bool ManagementOpened { get; private set; }
+
+        public string Version => "0.1.0";
 
         public List<Request> Requests { get; } = [];
 
@@ -125,9 +218,11 @@ public class SetupFlowTests
 
         public WindowsFacts ReadFacts() => Facts;
 
-        public Task InstallServiceAsync()
+        public Task<Version?> FindNewerVersionAsync() => Task.FromResult(Newer);
+
+        public Task InstallProgramAsync()
         {
-            ServiceInstalled = true;
+            ProgramInstalled = true;
             return Task.CompletedTask;
         }
 
@@ -142,7 +237,7 @@ public class SetupFlowTests
                     Ok = true,
                     Report = new HealthReport { Time = FakeDesk.Morning, WindowsVersion = "25H2", PreauVersion = "0.1.0", SoftwareVersion = 1, Items = Items },
                 },
-                _ => new Reply { Ok = true, Installed = AlreadyInstalled },
+                _ => new Reply { Ok = true, Installed = true },
             });
         }
 
@@ -150,11 +245,7 @@ public class SetupFlowTests
         {
         }
 
-        public void OpenManagement()
-        {
-        }
-
-        public void Abandon() => Abandoned = true;
+        public void OpenManagement() => ManagementOpened = true;
     }
 
     internal sealed class FakeKit : IKit
@@ -174,7 +265,7 @@ public class SetupFlowTests
             new("cartable-fantastique", "Cartable Fantastique", "Fractions, opérations posées, tableaux", Installed.Contains("cartable-fantastique"), KitAction.ChooseFile),
         ]);
 
-        public Task InstallAsync(string id, IProgress<double> progress)
+        public Task InstallAsync(string id, IProgress<string> progress)
         {
             if (Failure is not null)
             {

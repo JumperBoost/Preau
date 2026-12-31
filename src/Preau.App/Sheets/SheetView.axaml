@@ -66,6 +66,8 @@
                       <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Ligne}" MinHeight="70" ClipToBounds="False">
                         <Panel ClipToBounds="False">
                           <d:Picture Source="{Binding Picture}" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                          <CheckBox Classes="preau" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    IsVisible="{Binding HasCheck}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Title}" />
                           <DockPanel Margin="0,8" VerticalAlignment="Center">
                             <TextBox DockPanel.Dock="Right" Classes="preau" Width="220" Margin="16,0,0,0" PasswordChar="•" PlaceholderText="Aucun"
                                      IsVisible="{Binding HasPassword}" AutomationProperties.Name="Mot de passe du compte Examen"

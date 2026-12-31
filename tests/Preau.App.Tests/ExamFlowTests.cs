@@ -37,6 +37,24 @@ public class ExamFlowTests
         Assert.Equal("Enregistré à 10 h 42", _flow.Label.Text);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Without_libreoffice_the_pupil_knows_before_choosing(bool isInstalling)
+    {
+        _desk.HasOffice = isInstalling; // Son programme est déjà là, mais son installation n'est pas finie.
+        _desk.Installing = isInstalling ? [new InstallState(InstallState.Office, InstallStep.Installing)] : [];
+        await _flow.StartAsync();
+        Assert.Equal("LibreOffice n'est pas installé", _flow.Message?.Title);
+
+        await _flow.Message!.SecondaryCommand!.ExecuteAsync(null);
+        Assert.Null(_flow.Message);
+        Assert.Equal("LibreOffice n'est pas installé", _flow.WarningTitle);
+        await _flow.BeginCommand.ExecuteAsync(null);
+        Assert.Equal(ExamPage.Working, _flow.Page);
+        Assert.False(_desk.SheetOpened);
+    }
+
     [AvaloniaFact]
     public async Task The_copy_goes_to_the_key_then_the_session_closes()
     {

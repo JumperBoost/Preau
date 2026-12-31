@@ -43,6 +43,7 @@ public sealed class PreauHost : IDisposable
     private readonly SemaphoreSlim _updating = new(1);
     private readonly SemaphoreSlim _checkAsked = new(0);
     private readonly CancellationTokenSource _stop = new();
+    private readonly KitInstaller _kit;
     private readonly AutoResetEvent _wake = new(false);
     private readonly Lock _maintenance = new();
     private readonly List<Task> _tasks = [];
@@ -53,6 +54,7 @@ public sealed class PreauHost : IDisposable
     private AccountVisibility? _visibility;
     private volatile ProblemNotice? _notice;
     private uint? _explainedTo;
+    private long _checked;
     private volatile PreauSettings _settings = new();
 
     public PreauHost(PreauPaths paths)
@@ -65,6 +67,7 @@ public sealed class PreauHost : IDisposable
         _settingsStore = new JsonStore<PreauSettings>(paths.Settings, PreauJsonContext.Default.PreauSettings);
         _reportStore = new JsonStore<HealthReport>(paths.Report, PreauJsonContext.Default.HealthReport);
         _updateStore = new JsonStore<UpdateStatus>(paths.Update, PreauJsonContext.Default.UpdateStatus);
+        _kit = new KitInstaller(paths, () => Catalog, () => _checkAsked.Release(), _log.Write, _stop.Token);
     }
 
     public void Start()
@@ -80,7 +83,7 @@ public sealed class PreauHost : IDisposable
         _tasks.Add(new LinkServer(HandleAsync, _log.Write).RunAsync(_stop.Token));
         _tasks.Add(Task.Run(Watch));
         _tasks.Add(MaintainAsync());
-        _tasks.Add(UpdateDailyAsync());
+        _tasks.Add(Task.Run(UpdateAsync));
     }
 
     /// <summary>Une session vient de s'ouvrir, de se fermer ou de passer devant : inutile d'attendre le prochain passage.</summary>
@@ -103,6 +106,7 @@ public sealed class PreauHost : IDisposable
         _log.Write("Préau s'arrête.");
         _stop.Dispose();
         _updating.Dispose();
+        _kit.Dispose();
         _checkAsked.Dispose();
         _wake.Dispose();
     }
@@ -184,11 +188,12 @@ public sealed class PreauHost : IDisposable
     private Task MaintainAsync() => RepeatAsync(async () =>
     {
         HealthReport? last = _reportStore.Read();
+        long asked = Environment.TickCount64;
         bool isAsked = await _checkAsked.WaitAsync(CheckPause, _stop.Token).ConfigureAwait(false);
         if (isAsked)
         {
-            // Plusieurs cases cochées de suite ne demandent qu'une vérification.
-            while (await _checkAsked.WaitAsync(TimeSpan.FromSeconds(3), _stop.Token).ConfigureAwait(false))
+            // Plusieurs cases cochées ou plusieurs installations de suite ne demandent qu'une vérification.
+            while (await _checkAsked.WaitAsync(TimeSpan.FromSeconds(3), _stop.Token).ConfigureAwait(false) || _kit.IsBusy)
             {
             }
         }
@@ -205,6 +210,11 @@ public sealed class PreauHost : IDisposable
             return;
         }
 
+        if (isAsked && Volatile.Read(ref _checked) > asked)
+        {
+            return; // Gestion ou l'installation vient de tout vérifier.
+        }
+
         if (isAsked || last is null || last.WindowsVersion != HealthChecker.ReadWindowsVersion() || DateTimeOffset.Now - last.Time > CheckInterval)
         {
             HealthReport? report = Check();
@@ -212,14 +222,24 @@ public sealed class PreauHost : IDisposable
         }
     });
 
-    private Task UpdateDailyAsync() => RepeatAsync(async () =>
+    /// <summary>Cherche dès le démarrage, puis une fois par jour, et installe dès que plus personne n'utilise Préau.</summary>
+    private Task UpdateAsync() => RepeatAsync(async () =>
     {
-        await Task.Delay(CheckPause, _stop.Token).ConfigureAwait(false);
-        if (_settings.AutomaticUpdates && (_updateStore.Read() is not { } update || DateTimeOffset.Now - update.Checked > CheckInterval))
+        if (_settings.AutomaticUpdates)
         {
-            InstallUpdate(await FindUpdateAsync().ConfigureAwait(false));
+            UpdateStatus? status = _updateStore.Read();
+            if (status?.IsSearchDue(DateTimeOffset.Now, Current) != false)
+            {
+                status = await FindUpdateAsync().ConfigureAwait(false);
+            }
+
+            InstallUpdate(status);
         }
+
+        await Task.Delay(CheckPause, _stop.Token).ConfigureAwait(false);
     });
+
+    private static Version Current => Version.Parse(HealthChecker.PreauVersion);
 
     private async Task RepeatAsync(Func<Task> action)
     {
@@ -250,7 +270,12 @@ public sealed class PreauHost : IDisposable
             using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(10) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Preau");
             UpdateStatus status = await new Updater(http, _paths, TrustedKeys.Current, TimeProvider.System)
-                .RunAsync(Version.Parse(HealthChecker.PreauVersion), _stop.Token).ConfigureAwait(false);
+                .RunAsync(Current, _stop.Token).ConfigureAwait(false);
+            if (status.Problem is not null)
+            {
+                status = status with { Failures = (_updateStore.Read()?.Failures ?? 0) + 1 };
+            }
+
             _updateStore.Write(status);
             _log.Write($"Mise à jour : {status.Problem ?? (status.Ready is { } ready ? $"{ready} est prête" : "rien de nouveau")}");
             if (SoftwareList.Load(_paths.Software).Version != software)
@@ -267,17 +292,18 @@ public sealed class PreauHost : IDisposable
     }
 
     /// <summary>
-    /// Lance la nouvelle version, qui arrête ce service puis le relance. Attend le lendemain si quelqu'un
-    /// utilise Préau ou si la session de contrôle est ouverte.
+    /// Lance la nouvelle version, qui arrête ce service puis le relance. Attend tant que quelqu'un utilise Préau
+    /// ou que la session de contrôle est ouverte.
     /// </summary>
     private void InstallUpdate(UpdateStatus status)
     {
-        if (status.Ready is null || !IsIdle || Process.GetProcessesByName("Preau").Length > 0
+        if (!status.IsInstallDue(Current) || !IsIdle || _kit.IsBusy || Process.GetProcessesByName("Preau").Length > 0
             || _installation is not { } installation || WindowsSessions.Find(installation.AccountSid) is not null)
         {
             return;
         }
 
+        _updateStore.Write(status with { Tried = DateTimeOffset.Now });
         _log.Write($"Installation de la version {status.Ready}.");
         Process.Start(new ProcessStartInfo(_paths.UpdateInstaller, PreauInstaller.SilentArgument) { UseShellExecute = false })?.Dispose();
     }
@@ -294,6 +320,7 @@ public sealed class PreauHost : IDisposable
 
             try
             {
+                Volatile.Write(ref _checked, Environment.TickCount64);
                 BuildProfiles(installation);
                 HealthReport report = HealthChecker.Run(_paths, installation.AccountName, _settings, Catalog, mode =>
                     IsIdle ? machine.ApplyFilter(mode) : throw new OperationCanceledException("un contrôle a commencé."));
@@ -410,6 +437,7 @@ public sealed class PreauHost : IDisposable
             RequestKind.SetPassword => SetPassword(request.Password),
             RequestKind.ReloadSettings => Reload(),
             RequestKind.CheckSoon => CheckSoon(),
+            RequestKind.Install => Install(request.AidId ?? ""),
             RequestKind.Check => await Task.Run(() => new Reply { Ok = true, Report = Check() }).ConfigureAwait(false),
             RequestKind.Update => new Reply { Ok = true, Update = await FindUpdateAsync().ConfigureAwait(false) },
             RequestKind.Undo => await Task.Run(() => Undo(request.Step)).ConfigureAwait(false),
@@ -434,8 +462,14 @@ public sealed class PreauHost : IDisposable
             Exam = _controller?.Status,
             Report = _reportStore.Read(),
             Update = _updateStore.Read(),
+            Installing = _kit.States,
         };
     }
+
+    private Reply Install(string id) =>
+        _controller is not null && !IsIdle ? Reply.Failure("Un contrôle est en cours, Internet est coupé. Recommencer après.")
+        : _kit.Start(id) ? Describe()
+        : Reply.Failure("Cette aide ne se télécharge pas.");
 
     private Reply Exam(Action<ExamController> action) => Exam(c =>
     {

@@ -19,6 +19,23 @@ public sealed class Updater(HttpClient http, PreauPaths paths, IReadOnlyList<str
     /// <summary>La liste a sa propre publication : elle change quand Windows change, sans refaire le programme.</summary>
     public static Uri SoftwareSource { get; } = new(Releases + "download/logiciels/");
 
+    /// <summary>La page de la dernière version, pour une personne.</summary>
+    public static Uri LatestPage { get; } = new(Releases + "latest");
+
+    /// <summary>Dit seulement si une version plus récente existe. Un échec ne gêne personne : il n'y a alors rien à dire.</summary>
+    public async Task<Version?> FindNewerAsync(Version current)
+    {
+        try
+        {
+            byte[]? json = trustedKeys.Count == 0 ? null : await ReadSignedAsync(ProgramSource, "mise-a-jour.json", CancellationToken.None).ConfigureAwait(false);
+            return json is not null && UpdateManifest.ReadIfNewer(json, current) is { } update ? Version.Parse(update.Version) : null;
+        }
+        catch (Exception e) when (IsExpected(e, CancellationToken.None))
+        {
+            return null;
+        }
+    }
+
     public async Task<UpdateStatus> RunAsync(Version current, CancellationToken stop)
     {
         DateTimeOffset now = clock.GetLocalNow();
@@ -144,7 +161,7 @@ public sealed class Updater(HttpClient http, PreauPaths paths, IReadOnlyList<str
     }
 
     private static string Describe(Exception e) =>
-        e is HttpRequestException or OperationCanceledException ? "GitHub n'a pas répondu. Préau réessaiera demain." : e.Message;
+        e is HttpRequestException or OperationCanceledException ? "GitHub n'a pas répondu. Préau réessaie bientôt." : e.Message;
 
     /// <summary>L'arrêt du service n'est pas un échec de mise à jour.</summary>
     private static bool IsExpected(Exception e, CancellationToken stop) =>

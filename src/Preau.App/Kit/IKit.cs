@@ -15,15 +15,19 @@ internal enum KitAction
 }
 
 /// <summary>Une chose de la trousse : LibreOffice, une extension ou la voix de Windows.</summary>
-internal sealed record KitEntry(string Id, string Name, string Description, bool IsReady, KitAction Action);
+internal sealed record KitEntry(string Id, string Name, string Description, bool IsReady, KitAction Action)
+{
+    /// <summary>Déjà en train de s'installer, demandé avant l'ouverture de cet écran.</summary>
+    public bool IsInstalling { get; init; }
+}
 
 /// <summary>Ce qui sert pendant un contrôle, installé ou à installer.</summary>
 internal interface IKit
 {
     Task<IReadOnlyList<KitEntry>> ListAsync();
 
-    /// <param name="progress">De 0 à 1.</param>
-    Task InstallAsync(string id, IProgress<double> progress);
+    /// <param name="progress">Ce qui se passe, en quelques mots.</param>
+    Task InstallAsync(string id, IProgress<string> progress);
 
     /// <returns>Null si l'administrateur n'a rien choisi.</returns>
     Task<string?> ChooseFileAsync();

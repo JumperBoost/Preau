@@ -1,5 +1,10 @@
 using System.Globalization;
 using Microsoft.Win32;
+using Preau.Core;
+using Preau.Core.Sessions;
+using Preau.Core.Settings;
+using Preau.Core.Storage;
+using Preau.Windows.Accounts;
 
 namespace Preau.Windows.Install;
 
@@ -13,6 +18,16 @@ public enum SmartAppControl
     Evaluating,
 }
 
+/// <summary>Le compte réservé aux contrôles.</summary>
+public enum ExamAccountState
+{
+    None,
+    Ready,
+
+    /// <summary>Un compte porte ce nom, et ce n'est pas Préau qui l'a créé.</summary>
+    NameTaken,
+}
+
 /// <summary>Ce que l'installation regarde sur ce PC avant de commencer.</summary>
 public sealed record WindowsFacts(string Edition, string Version, int Build, long FreeSpace, SmartAppControl SmartAppControl)
 {
@@ -21,7 +36,9 @@ public sealed record WindowsFacts(string Edition, string Version, int Build, lon
 
     public bool IsSupported => Build >= MinimumBuild;
 
-    public static WindowsFacts Read()
+    public ExamAccountState Account { get; init; }
+
+    public static WindowsFacts Read(PreauPaths paths)
     {
         using RegistryKey? windows = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
         using RegistryKey? integrity = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\CI\Policy");
@@ -43,6 +60,14 @@ public sealed record WindowsFacts(string Edition, string Version, int Build, lon
                 1 => SmartAppControl.On,
                 2 => SmartAppControl.Evaluating,
                 _ => SmartAppControl.Off,
-            });
+            })
+        {
+            Account = FindAccount(new JsonStore<Installation>(paths.Installation, PreauJsonContext.Default.Installation).Read()),
+        };
     }
+
+    private static ExamAccountState FindAccount(Installation? installation) =>
+        installation is not null && !ExamAccount.IsGone(installation) ? ExamAccountState.Ready
+        : ExamAccount.Exists(installation?.AccountName ?? new PreauSettings().AccountName) ? ExamAccountState.NameTaken
+        : ExamAccountState.None;
 }

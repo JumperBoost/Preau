@@ -29,6 +29,10 @@ internal sealed class FakeDesk : IExamDesk
 
     public int? Battery { get; set; }
 
+    public bool HasOffice { get; set; } = true;
+
+    public IReadOnlyList<InstallState> Installing { get; set; } = [];
+
     public string? PreparedMode { get; private set; }
 
     public bool SheetOpened { get; private set; }
@@ -49,7 +53,7 @@ internal sealed class FakeDesk : IExamDesk
             Status = Status with { Phase = ExamPhase.Working, ModeId = request.ModeId, Start = Morning, LastSave = Morning };
         }
 
-        return Task.FromResult(new Reply { Ok = ok, Installed = true, Exam = Status, Report = Report });
+        return Task.FromResult(new Reply { Ok = ok, Installed = true, Exam = Status, Report = Report, Installing = Installing });
     }
 
     public Task PrepareOfficeAsync(ExamMode mode)

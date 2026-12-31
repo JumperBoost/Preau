@@ -3,12 +3,16 @@ using System.Runtime.InteropServices.Marshalling;
 
 namespace Preau.Windows.Install;
 
-/// <summary>« Préau » dans le menu Démarrer de tous les comptes.</summary>
-public static partial class StartMenuShortcut
+/// <summary>« Préau » dans le menu Démarrer et sur le Bureau de tous les comptes. Le compte de contrôle ne voit pas le Bureau commun.</summary>
+public static partial class Shortcuts
 {
     private static readonly Guid ShellLink = new("00021401-0000-0000-C000-000000000046");
 
-    private static string Location => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "Préau.lnk");
+    private static string[] Locations =>
+    [
+        .. new[] { Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.CommonDesktopDirectory }
+            .Select(folder => Path.Combine(Environment.GetFolderPath(folder), "Préau.lnk")),
+    ];
 
     public static void Create(string program)
     {
@@ -21,7 +25,10 @@ public static partial class StartMenuShortcut
             link.SetPath(program);
             link.SetWorkingDirectory(Environment.SystemDirectory); // Jamais le dossier de Préau : Windows le garderait ouvert.
             link.SetDescription("Contrôles sur l'ordinateur");
-            ((IPersistFile)link).Save(Location, true);
+            foreach (string location in Locations)
+            {
+                ((IPersistFile)link).Save(location, true);
+            }
         }
         finally
         {
@@ -29,7 +36,7 @@ public static partial class StartMenuShortcut
         }
     }
 
-    public static void Delete() => File.Delete(Location);
+    public static void Delete() => Array.ForEach(Locations, File.Delete);
 
     [LibraryImport("ole32.dll")]
     private static partial int CoCreateInstance(in Guid classId, nint outer, uint context, in Guid interfaceId, out nint instance);

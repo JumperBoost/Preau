@@ -28,6 +28,40 @@ public sealed partial class PreauInstaller(PreauPaths paths)
 
     private static readonly TimeSpan ServiceTimeout = TimeSpan.FromSeconds(30);
 
+    public static bool IsInstalled => WindowsServices.Exists(PreauHost.ServiceName);
+
+    /// <summary>
+    /// Met le programme en place. Si Préau est déjà là, une version qui ne démarre pas ne remplace jamais celle qui marchait.
+    /// </summary>
+    public async Task PutProgramAsync(Action<ProgramFolder> put)
+    {
+        ProgramFolder folder = new(paths.Program);
+        if (!IsInstalled)
+        {
+            put(folder);
+            folder.Keep();
+            return;
+        }
+
+        PreauScreens.CloseOthers();
+        Stop();
+        try
+        {
+            put(folder);
+            WindowsServices.Run(PreauHost.ServiceName);
+            await WaitForServiceAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            Stop();
+            folder.Restore();
+            WindowsServices.Run(PreauHost.ServiceName);
+            throw;
+        }
+
+        folder.Keep();
+    }
+
     /// <summary>Crée le service ou le remet en état, puis attend qu'il réponde.</summary>
     public async Task InstallServiceAsync()
     {
@@ -38,11 +72,11 @@ public sealed partial class PreauInstaller(PreauPaths paths)
         await WaitForServiceAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Les applications installées et le menu Démarrer. À refaire après chaque mise à jour, pour le numéro de version.</summary>
+    /// <summary>Les applications installées, le menu Démarrer et le Bureau. À refaire après chaque mise à jour, pour le numéro de version.</summary>
     public void Register()
     {
         RegisterUninstall();
-        StartMenuShortcut.Create(paths.App);
+        Shortcuts.Create(paths.App);
     }
 
     public static async Task WaitForServiceAsync()
@@ -63,7 +97,7 @@ public sealed partial class PreauInstaller(PreauPaths paths)
     /// <summary>Dernière étape du retrait : le service, les fichiers et l'inscription dans Windows.</summary>
     public void Remove()
     {
-        if (WindowsServices.Exists(PreauHost.ServiceName))
+        if (IsInstalled)
         {
             WindowsServices.StopAndWait(PreauHost.ServiceName, ServiceTimeout);
             WindowsServices.Remove(PreauHost.ServiceName);
@@ -81,8 +115,16 @@ public sealed partial class PreauInstaller(PreauPaths paths)
         }
 
         // En dernier : tant que le programme est là, on peut le retrouver et recommencer.
-        StartMenuShortcut.Delete();
+        Shortcuts.Delete();
         Microsoft.Win32.Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false);
+    }
+
+    private static void Stop()
+    {
+        if (WindowsServices.IsRunning(PreauHost.ServiceName))
+        {
+            WindowsServices.StopAndWait(PreauHost.ServiceName, ServiceTimeout);
+        }
     }
 
     private void RegisterUninstall()

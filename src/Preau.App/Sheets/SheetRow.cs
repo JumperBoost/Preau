@@ -47,6 +47,16 @@ internal sealed partial class SheetRow(string title, string text, string? pictur
     [ObservableProperty]
     public partial IReadOnlyList<SheetButton> Buttons { get; set; } = [];
 
+    /// <summary>Null : pas de case à cocher.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCheck))]
+    public partial bool? IsChecked { get; set; }
+
+    public bool HasCheck => IsChecked is not null;
+
+    /// <summary>La phrase à montrer une fois la ligne réussie, si elle n'est pas celle d'avant.</summary>
+    public string? Outcome { get; set; }
+
     /// <summary>La ligne contient la case du mot de passe.</summary>
     public bool HasPassword { get; init; }
 }

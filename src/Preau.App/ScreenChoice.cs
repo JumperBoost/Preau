@@ -36,13 +36,14 @@ internal static class ScreenChoice
 
     public const string StudentTitle = "Préau";
     public const string ManagementTitle = "Préau, gestion";
+    public const string SetupTitle = "Installer Préau";
 
     /// <returns>Null s'il n'y a rien à montrer.</returns>
     public static PreauScreen? Make(string? argument, PreauSettings settings) => argument switch
     {
         ExamArgument => PreauScreen.Exam,
         PreauHost.NoticeArgument => PreauScreen.Notice,
-        PreauInstaller.SetupArgument => IsElevated(argument) ? PreauScreen.Setup : null,
+        PreauInstaller.SetupArgument => IsElevated(argument) && !RunningWindow.BringForward(SetupTitle) ? PreauScreen.Setup : null,
         PreauInstaller.RemoveArgument => IsElevated(argument) ? PreauScreen.Removal : null,
         PreauInstaller.ManagementArgument => OpenManagement(),
 

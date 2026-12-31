@@ -44,6 +44,34 @@ public sealed class UpdateTests : IDisposable
         Assert.Equal(isNewer, File.Exists(_paths.UpdateInstaller));
     }
 
+    [Theory]
+    [InlineData(0, 19, false)]
+    [InlineData(0, 21, true)]
+    [InlineData(0, -1, true)] // L'horloge du PC a reculé.
+    [InlineData(1, 0.1, true)]
+    [InlineData(4, 0.5, false)]
+    [InlineData(9, 1.1, true)]
+    public void A_failed_search_comes_back_sooner(int failures, double hours, bool isDue)
+    {
+        DateTimeOffset now = new(2027, 1, 5, 12, 0, 0, TimeSpan.Zero);
+        UpdateStatus status = new() { Checked = now.AddHours(-hours), Failures = failures, Problem = failures > 0 ? "Pas d'Internet." : null };
+
+        Assert.Equal(isDue, status.IsSearchDue(now, new Version(0, 1, 0)));
+    }
+
+    [Fact]
+    public void A_ready_version_is_launched_once()
+    {
+        DateTimeOffset now = new(2027, 1, 5, 12, 0, 0, TimeSpan.Zero);
+        UpdateStatus status = new() { Checked = now, Ready = "0.2.0" };
+        Assert.True(status.IsInstallDue(new Version(0, 1, 0)));
+        Assert.False((status with { Tried = now }).IsInstallDue(new Version(0, 1, 0)));
+
+        // Elle vient de s'installer : une nouvelle recherche dira que tout est à jour.
+        Assert.False(status.IsInstallDue(new Version(0, 2, 0)));
+        Assert.True(status.IsSearchDue(now, new Version(0, 2, 0)));
+    }
+
     [Fact]
     public async Task A_version_already_there_is_not_downloaded_again()
     {

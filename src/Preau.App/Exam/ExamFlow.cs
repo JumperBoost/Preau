@@ -75,6 +75,7 @@ internal sealed partial class ExamFlow : ObservableObject
     private DateTimeOffset _start;
     private DateTimeOffset? _closedSeen;
     private bool _unanswered;
+    private bool _hasOffice = true;
     private DateTimeOffset _shownAt;
     private DateTimeOffset _askedAt;
 
@@ -141,6 +142,7 @@ internal sealed partial class ExamFlow : ObservableObject
         }
 
         Report = reply.Report;
+        _hasOffice = _desk.HasOffice && !reply.Installing.Any(i => i.Id == InstallState.Office && i.IsRunning);
         ExamStatus status = reply.Exam;
         Today = Describe(_clock.GetLocalNow());
         UpdateWarning();
@@ -154,9 +156,26 @@ internal sealed partial class ExamFlow : ObservableObject
         }
 
         Page = ExamPage.Choice;
+        Message = _hasOffice
+            ? OfferPrevious(status)
+            : Message.Create(
+                "attention",
+                "LibreOffice n'est pas installé",
+                "Aucune feuille ne pourra s'ouvrir pour écrire. Appeler le professeur.",
+                ("Fermer la session", CloseNowAsync),
+                ("Continuer sans", () =>
+                {
+                    Message = OfferPrevious(status);
+                    return Task.CompletedTask;
+                }
+        ));
+    }
+
+    private Message? OfferPrevious(ExamStatus status)
+    {
         ModeChoice? previous = Modes.FirstOrDefault(m => m.Mode.Id == status.ModeId);
         string time = status.PreviousSave is { } save ? Time(save) : "";
-        Message = (status.Opening, previous) switch
+        return (status.Opening, previous) switch
         {
             (Opening.OfferPrevious, not null) => Message.Create(
                 "question",
@@ -204,9 +223,13 @@ internal sealed partial class ExamFlow : ObservableObject
 
         _start = reply.Exam?.Start ?? _clock.GetLocalNow();
         SetStep(1);
-        await _desk.PrepareOfficeAsync(choice.Mode);
-        SetStep(2);
-        await _desk.OpenSheetAsync();
+        if (_hasOffice)
+        {
+            await _desk.PrepareOfficeAsync(choice.Mode);
+            SetStep(2);
+            await _desk.OpenSheetAsync();
+        }
+
         ShowLabel(reply.Exam);
     }
 
@@ -453,6 +476,12 @@ internal sealed partial class ExamFlow : ObservableObject
 
     private void UpdateWarning()
     {
+        if (!_hasOffice)
+        {
+            (WarningTitle, WarningText) = ("LibreOffice n'est pas installé", "Aucune feuille ne s'ouvrira.");
+            return;
+        }
+
         CheckItem[] missing = [.. (Report?.Items ?? []).Where(i => i.State != CheckState.Ok && i.AidId is { } id && Selected.Mode.Allows(id))];
         WarningTitle = missing.Length switch
         {

@@ -164,10 +164,12 @@ public class ScreenshotTests
         Save(window, "installation-1-windows");
         await SetupFlowTests.Press(flow, "Continuer");
         Save(window, "installation-2-compte");
-        await SetupFlowTests.Press(flow, "Créer le compte");
+        await SetupFlowTests.Press(flow, "Continuer");
         Save(window, "installation-3-trousse");
         await SetupFlowTests.Press(flow, "Continuer");
-        Save(window, "installation-4-essai");
+        Save(window, "installation-4-recapitulatif");
+        await SetupFlowTests.Press(flow, "Installer");
+        Save(window, "installation-5-fini");
     }
 
     [AvaloniaFact]

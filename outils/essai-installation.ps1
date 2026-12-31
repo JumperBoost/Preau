@@ -15,29 +15,28 @@ function Mesurer([string] $Quoi, [scriptblock] $Action) {
 }
 
 try {
-    # Pas de « -Wait » : il attendrait aussi Préau, que ce fichier ouvre avant de se fermer.
-    Mesurer 'ouverture' { (Start-Process $Installation -PassThru).WaitForExit(); Attendre 'Ce PC convient' 60 }
+    # Le fichier reste ouvert tant que ses écrans le sont.
+    $fichier = Start-Process $Installation -PassThru
+    Mesurer 'ouverture' { Attendre 'Ce PC convient' 90 }
     Write-Host "    $((Textes) -join ' | ')"
     Cliquer 'Continuer'
     Attendre 'Le compte Examen'
-    Cliquer 'Créer le compte'
-    Mesurer 'compte' { Attendre 'Remplir la trousse' 90 }
+    Cliquer 'Continuer'
+    Attendre 'Remplir la trousse'
+    Write-Host "    $((Textes) -join ' | ')"
+    Cliquer 'Continuer'
+    Attendre 'Prêt à installer'
+    Write-Host "    $((Textes) -join ' | ')"
+    Verifier (-not (Test-Path $cible) -and -not (Test-Path $donnees) -and -not (Get-LocalUser 'Examen' -ErrorAction SilentlyContinue)) 'rien n''est installé avant le bouton'
+    Cliquer 'Installer'
+    Mesurer 'installation complète' { Attendre 'Terminer' 900 }
+    Write-Host "    $((Textes) -join ' | ')"
+    Verifier ((Textes) -contains 'Préau est installé') 'tout s''est installé'
     Verifier ($null -ne (Get-LocalUser 'Examen' -ErrorAction SilentlyContinue)) 'le compte Examen existe'
     Verifier ((Get-ItemProperty $retrait).UninstallString -like '*--retrait') 'Préau est dans les applications installées'
-
-    foreach ($aide in 'LibreOffice', 'Grammalecte', 'Syllabes en couleur') {
-        if ((Textes) -contains $aide) {
-            Cliquer "Installer, $aide"
-            Mesurer $aide { Attendre 'Continuer' 420 }
-            Write-Host "    $((Textes) -join ' | ')"
-        }
-    }
     Verifier (Test-Path "$env:ProgramFiles\LibreOffice\program\soffice.exe") 'LibreOffice est installé'
+    Verifier ([bool](Get-ChildItem "$env:PUBLIC\Desktop" -Filter 'LibreOffice*.lnk')) 'LibreOffice a son raccourci sur le Bureau'
     Verifier (@(Get-ChildItem "$donnees\Aides" -Filter *.oxt).Count -eq 2) 'les deux extensions sont rangées'
-
-    Cliquer 'Continuer'
-    Mesurer 'essai' { Attendre 'Terminer' 420 }
-    Write-Host "    $((Textes) -join ' | ')"
     (Envoyer @{ kind = 'Status' }).report.items | ForEach-Object { Write-Host ("    {0,-8} {1} {2}" -f $_.state, $_.name, $_.detail) }
     foreach ($mode in 'controle', 'sans-correcteur', 'maths') {
         Verifier (Test-Path "$donnees\Modeles\$mode\preau.txt") "LibreOffice est prêt pour le mode $mode"
@@ -63,6 +62,8 @@ try {
 
     Cliquer 'Ouvrir Gestion'
     Mesurer 'Gestion' { Attendre 'Vérifier maintenant' 60 }
+    Verifier ($fichier.WaitForExit(30000)) 'l''installation s''est fermée'
+    Verifier (-not (Get-ChildItem "$env:WINDIR\Temp" -Filter 'Preau-Installation-*')) 'le dossier provisoire est effacé'
     Write-Host "    $((Textes) -join ' | ')"
     Verifier ([bool]((Textes) -match '^Prêt')) 'Gestion dit que le PC est prêt'
     foreach ($page in 'Modes', 'Logiciels', 'Internet', 'Réglages') {
@@ -76,7 +77,10 @@ try {
     Get-Process Preau | ForEach-Object { Write-Host ("    mémoire de Gestion : {0:0} Mo" -f ($_.PrivateMemorySize64 / 1MB)) }
     Verifier (Test-Path "$cible\compte.png") 'l''image du compte est là'
     $raccourci = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Préau.lnk'
-    Verifier ((New-Object -ComObject WScript.Shell).CreateShortcut($raccourci).TargetPath -eq "$cible\Preau.exe") 'Préau est dans le menu Démarrer'
+    $bureau = Join-Path $env:PUBLIC 'Desktop\Préau.lnk'
+    foreach ($lien in $raccourci, $bureau) {
+        Verifier ((New-Object -ComObject WScript.Shell).CreateShortcut($lien).TargetPath -eq "$cible\Preau.exe") "raccourci : $lien"
+    }
 
     # La même version par-dessus elle-même, comme le service le fait la nuit. Gestion est encore ouverte,
     # et Préau l'est aussi dans une autre session.
@@ -111,7 +115,7 @@ try {
     Attendre 'Retirer Préau de ce PC ?'
     Cliquer 'Retirer Préau'
     Mesurer 'retrait' { Attendre 'Préau est retiré' 120 }
-    Verifier (-not (Test-Path $raccourci)) 'Préau n''est plus dans le menu Démarrer'
+    Verifier (-not (Test-Path $raccourci) -and -not (Test-Path $bureau)) 'Préau n''est plus dans le menu Démarrer ni sur le Bureau'
     Verifier (-not (Test-Path $cible)) 'le programme est effacé'
     Verifier (-not (Test-Path $donnees)) 'les réglages sont effacés'
     Verifier (-not (Test-Path $retrait)) 'Préau n''est plus dans les applications installées'

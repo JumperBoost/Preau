@@ -105,6 +105,10 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
         });
         KitEntry? office = entries.FirstOrDefault(e => !e.IsReady && catalog().Find(e.Id) is null);
         Items = office is null ? [.. aids] : [new KitItem(office.Id, office.Name, "Pas encore installé", "aide-vide", [], office.Action, isReady: false), .. aids];
+        foreach (KitItem item in Items.Where(i => entries.Any(e => e.Id == i.Id && e.IsInstalling)))
+        {
+            _ = ActAsync(item);
+        }
     }
 
     [RelayCommand]
@@ -129,8 +133,7 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
         {
             if (file is null)
             {
-                Progress<double> progress = new(part => item.Description = part < 1 ? $"Téléchargement, {(int)(part * 100)} %" : "Installation");
-                await kit.InstallAsync(item.Id, progress);
+                await kit.InstallAsync(item.Id, new Progress<string>(text => item.Description = text));
             }
             else
             {
@@ -140,11 +143,11 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
             _ = desk.SendAsync(new Request { Kind = RequestKind.CheckSoon });
             await OpenAsync();
         }
-        catch (Exception e) when (e is IOException or InvalidOperationException or InvalidDataException or HttpRequestException or UnauthorizedAccessException or OperationCanceledException)
+        catch (Exception e) when (e is IOException or InvalidOperationException or InvalidDataException or UnauthorizedAccessException)
         {
             item.Description = description;
             item.IsBusy = false;
-            Note = e is HttpRequestException ? $"{item.Name} n'a pas pu être téléchargé. Vérifier Internet, puis recommencer." : e.Message;
+            Note = $"{item.Name} : {e.Message}";
         }
     }
 
