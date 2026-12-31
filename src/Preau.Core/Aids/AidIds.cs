@@ -8,6 +8,7 @@ public static class AidIds
     public const string LireCouleur = "lirecouleur";
     public const string PdfReader = "pdf";
     public const string ReadAloud = "lecture-vocale";
+    public const string Magnifier = "loupe";
     public const string CartableFantastique = "cartable-fantastique";
     public const string Calculator = "calculatrice";
     public const string GeoGebra = "geogebra";

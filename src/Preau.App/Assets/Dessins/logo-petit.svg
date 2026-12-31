@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-<g transform="rotate(-4 128 128)">
-<path d="M24 14H240L220 138H4z" fill="#FFE24D"/>
-<path d="M34 122H252L232 244H14z" fill="#FFE24D"/>
-<path d="M32 122H222l-3 16H30z" fill="#F4CB1C"/>
-</g>
-<path fill-rule="evenodd" d="M72 40h68a52 52 0 0 1 0 104h-28v72H72zM112 76v32h24a16 16 0 0 0 0-32z" fill="#17203E"/>
-</svg>

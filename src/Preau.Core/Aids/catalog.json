@@ -20,8 +20,8 @@
   },
   {
     "id": "lirecouleur",
-    "name": "Syllabes en couleur",
-    "description": "LireCouleur, dans LibreOffice",
+    "name": "LireCouleur",
+    "description": "Syllabes en couleur, dans LibreOffice",
     "kind": "LibreOfficeExtension",
     "extensionNames": ["lirecouleur"],
     "download": {
@@ -31,8 +31,8 @@
   },
   {
     "id": "pdf",
-    "name": "Lire un PDF",
-    "description": "Microsoft Edge, sans Internet",
+    "name": "Microsoft Edge",
+    "description": "Lire un PDF, sans Internet",
     "kind": "Program",
     "paths": [
       "%ProgramFiles(x86)%/Microsoft/Edge/Application/msedge.exe",
@@ -41,8 +41,14 @@
   },
   {
     "id": "lecture-vocale",
-    "name": "Lecture à voix haute",
-    "description": "Bouton « Lire » dans LibreOffice, Loupe ailleurs",
+    "name": "Bouton Lire",
+    "description": "Écouter son texte, dans LibreOffice",
+    "kind": "Builtin"
+  },
+  {
+    "id": "loupe",
+    "name": "Loupe",
+    "description": "Agrandir et écouter, dans tout Windows",
     "kind": "Program",
     "paths": ["%windir%/System32/Magnify.exe"]
   },
