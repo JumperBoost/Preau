@@ -229,7 +229,7 @@ internal sealed partial class ExamFlow : ObservableObject
     private string? DescribeOpening(string studentId) => _openings.FirstOrDefault(o => o.StudentId == studentId) switch
     {
         { Opening: Opening.ContinueAfterFailure } => "Une copie à continuer, le PC s'est éteint",
-        { Opening: Opening.OfferPrevious, Save: { } save } => $"Une copie rendue, de {Time(save)}",
+        { Opening: Opening.OfferPrevious, Save: { } save } => $"Une copie enregistrée à {Time(save)}",
         _ => null,
     };
 
@@ -281,8 +281,8 @@ internal sealed partial class ExamFlow : ObservableObject
         {
             (Opening.OfferPrevious, not null) => Message.Create(
                 "question",
-                $"Reprendre la copie de {time} ?",
-                "Elle vient d'être rendue. Une nouvelle feuille ne l'effacera pas.",
+                "Reprendre la dernière copie ?",
+                (time.Length > 0 ? $"Enregistrée à {time}. " : "") + "Une nouvelle feuille ne l'effacera pas.",
                 ("Reprendre", () => BeginAsync(previous, StartKind.Previous)),
                 ("Nouvelle feuille", CloseMessageAsync)),
             (Opening.ContinueAfterFailure, not null) => Message.Create(
