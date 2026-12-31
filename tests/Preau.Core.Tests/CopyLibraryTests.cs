@@ -1,4 +1,5 @@
 using Preau.Core.Copies;
+using Preau.Core.Settings;
 
 namespace Preau.Core.Tests;
 
@@ -60,6 +61,22 @@ public sealed class CopyLibraryTests : IDisposable
         Assert.ThrowsAny<Exception>(() => _copies.Delete(student, folder));
         Assert.Empty(_copies.ListDeleted());
         Assert.Single(_copies.List(["eleve-1"]));
+    }
+
+    [Fact]
+    public void Leaving_the_pc_takes_every_copy_and_never_mixes_with_an_older_folder()
+    {
+        string folder = Add("eleve-1", "un");
+        string documents = _folder.Sub("documents");
+        Student[] students = [new() { Id = "eleve-1", Name = "Camille" }, new() { Id = "eleve-2" }];
+        string first = CopyExport.Run(_copies, students, documents);
+        Assert.Equal("un", File.ReadAllText(Path.Combine(first, folder, "Ma copie.odt")));
+
+        Add("eleve-2", "deux");
+        string second = CopyExport.Run(_copies, students, documents);
+        Assert.NotEqual(first, second);
+        Assert.Equal("un", File.ReadAllText(Path.Combine(second, "Camille", folder, "Ma copie.odt")));
+        Assert.Equal("deux", File.ReadAllText(Path.Combine(second, "Élève 2", folder, "Ma copie.odt")));
     }
 
     private string Add(string student, string text)

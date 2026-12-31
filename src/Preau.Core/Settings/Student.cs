@@ -23,7 +23,7 @@ public sealed record Student
     public bool IsRemoved { get; set; }
 
     [JsonIgnore]
-    public string Label => Name.Length > 0 ? Name : "Élève";
+    public string Label => Name.Length > 0 ? Name : $"Élève {ReadNumber(Id)}";
 
     /// <summary>Un identifiant qui n'a jamais servi : les copies d'un ancien élève ne vont pas à un nouveau.</summary>
     public static string CreateId(IEnumerable<string> used) =>

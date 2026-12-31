@@ -8,6 +8,11 @@ public sealed class CopyLibrary(PreauPaths paths, TimeProvider clock, Action<str
 {
     public static readonly TimeSpan TrashDelay = TimeSpan.FromDays(30);
 
+    /// <summary>Tous ceux qui ont eu une copie, même si les réglages ne les connaissent plus.</summary>
+    public IReadOnlyList<string> Owners => !Directory.Exists(paths.Copies)
+        ? []
+        : [.. Directory.EnumerateDirectories(paths.Copies).Select(d => Path.GetFileName(d)).Where(Student.IsId)];
+
     public CopyVault Of(string studentId) => Open(paths.Copies, studentId);
 
     /// <summary>Les copies de ces élèves, la plus récente d'abord.</summary>

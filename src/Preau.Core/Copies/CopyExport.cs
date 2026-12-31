@@ -1,3 +1,5 @@
+using Preau.Core.Settings;
+
 namespace Preau.Core.Copies;
 
 /// <summary>Sort toutes les copies du PC de Préau, dans un dossier ordinaire, avant de le retirer.</summary>
@@ -5,9 +7,12 @@ public static class CopyExport
 {
     public const string FolderName = "Copies Préau";
 
-    /// <summary>Copie et relit chaque fichier. Une erreur arrête tout : les originaux ne sont jamais touchés.</summary>
+    /// <summary>
+    /// Copie et relit chaque fichier. Une erreur arrête tout : les originaux ne sont jamais touchés.
+    /// S'il y a plusieurs élèves, chacun a son dossier.
+    /// </summary>
     /// <returns>Le dossier créé.</returns>
-    public static string Run(CopyVault vault, string documents)
+    public static string Run(CopyLibrary library, IReadOnlyList<Student> students, string documents)
     {
         string folder = Path.Combine(documents, FolderName);
         for (int n = 2; Directory.Exists(folder); n++)
@@ -16,10 +21,13 @@ public static class CopyExport
         }
 
         Directory.CreateDirectory(folder);
-        foreach (StoredCopy copy in vault.List())
+        IReadOnlyList<StoredCopy> copies = library.List(students.Select(s => s.Id));
+        bool isShared = copies.DistinctBy(c => c.StudentId).Count() > 1;
+        foreach (StoredCopy copy in copies)
         {
-            string source = vault.FilesPath(copy.Folder);
-            string target = Path.Combine(folder, copy.Folder);
+            string source = library.Of(copy.StudentId).FilesPath(copy.Folder);
+            string owner = isShared ? NameFolder(students.First(s => s.Id == copy.StudentId), students) : "";
+            string target = Path.Combine(folder, owner, copy.Folder);
             Directory.CreateDirectory(target);
             foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
             {
@@ -33,5 +41,12 @@ public static class CopyExport
         }
 
         return folder;
+    }
+
+    /// <summary>Son nom, avec son identifiant si un autre élève porte le même.</summary>
+    private static string NameFolder(Student student, IReadOnlyList<Student> students)
+    {
+        string name = SafeName.From(student.Label, student.Id);
+        return students.Count(s => SafeName.From(s.Label, s.Id).Equals(name, StringComparison.OrdinalIgnoreCase)) == 1 ? name : $"{name} ({student.Id})";
     }
 }
