@@ -8,6 +8,7 @@ internal sealed partial class FinishState : ObservableObject
 {
     private bool _done;
     private string _content = "";
+    private bool _isEmpty;
     private bool _isSingle;
 
     [ObservableProperty]
@@ -57,10 +58,10 @@ internal sealed partial class FinishState : ObservableObject
             1 => $"{Path.GetFileName(work.Files[0].RelativePath)}, sur ce PC, à {time}",
             _ => $"{files} fichiers, sur ce PC, à {time}",
         };
+        _isEmpty = files == 0;
         _isSingle = files == 1 && pdfs == 0;
         _content = (files, pdfs) switch
         {
-            (0, _) => "Aucun fichier",
             (1, 0) => "La copie",
             (1, _) => "La copie et son PDF",
             (_, 0) => $"Les {files} fichiers",
@@ -82,6 +83,12 @@ internal sealed partial class FinishState : ObservableObject
     {
         if (_done || !IsIdle)
         {
+            return;
+        }
+
+        if (_isEmpty)
+        {
+            (Keys, Picture, KeyTitle, KeyText) = ([], "fin-1", "Rien à copier sur une clé", "La session peut être fermée.");
             return;
         }
 

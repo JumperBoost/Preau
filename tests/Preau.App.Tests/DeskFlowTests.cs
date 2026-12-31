@@ -473,11 +473,20 @@ public class DeskFlowTests
         await page.AddFolderCommand.ExecuteAsync(null);
         Assert.Null(page.Editor);
         Assert.Contains("« Journaux »", page.Note, StringComparison.Ordinal);
+        Assert.Contains("seulement le programme utile", page.Note, StringComparison.Ordinal);
+
+        _pc.Writable = _pc.Folder; // Aucun programme n'y est sûr : ne pas proposer d'en choisir un.
+        await page.AddFolderCommand.ExecuteAsync(null);
+        Assert.EndsWith("Choisir un autre logiciel.", page.Note, StringComparison.Ordinal);
 
         page.AddCommand.Execute(null);
         await page.AddFileCommand.ExecuteAsync(null);
         Assert.Null(page.Editor);
-        Assert.Contains("remplacer", page.Note, StringComparison.Ordinal);
+        Assert.EndsWith("Choisir un autre logiciel.", page.Note, StringComparison.Ordinal);
+
+        _pc.File = "/ailleurs/pdf24.exe";
+        await page.AddFileCommand.ExecuteAsync(null);
+        Assert.Contains("dans Program Files", page.Note, StringComparison.Ordinal);
     }
 
     private void AddSecondStudent()

@@ -57,7 +57,11 @@
                               <TextBlock Classes="fort" Text="{Binding Card.DayName}" FontSize="{DynamicResource T21}" />
                             </Border>
                             <TextBlock Grid.Column="1" Text="{Binding Card.Time}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="{Binding Card.OwnedMode}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                              <TextBlock Text="{Binding Card.Owner}" FontSize="{DynamicResource T18}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                         IsVisible="{Binding Card.Owner, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                              <TextBlock Text="{Binding Card.Mode}" FontSize="{DynamicResource T17}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
                             <k:KeyMark Grid.Column="3" DataContext="{Binding Card}" IsOnPaper="True" VerticalAlignment="Center" />
                           </Grid>
                         </Panel>

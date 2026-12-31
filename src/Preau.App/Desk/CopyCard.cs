@@ -29,9 +29,6 @@ internal sealed class CopyCard(StoredCopy copy, PreauSettings settings, int inde
     /// <summary>L'élève, ou null si toutes les copies sont à la même personne.</summary>
     public string? Owner { get; } = showsOwner ? settings.FindStudent(copy.StudentId)?.Label : null;
 
-    /// <summary>« Maths », ou « Camille, Maths ».</summary>
-    public string OwnedMode => Owner is null ? Mode : $"{Owner}, {Mode}";
-
     public string Date => Day(Start);
 
     public string LongDate => Capital(Start.ToString("dddd ", French)) + Date;

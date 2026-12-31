@@ -187,7 +187,9 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
         AidEditor editor = new(file);
         if (!editor.IsExtension && await FindWritableAsync(file) is not null)
         {
-            Note = "L'élève peut remplacer ce programme par un autre. Réinstaller ce logiciel dans Program Files, pour tout le PC.";
+            Note = "L'élève peut remplacer ce programme par un autre. " + (AidCatalog.IsProtectedPath(AidCatalog.ToPortablePath(file))
+                ? "Choisir un autre logiciel."
+                : "Réinstaller ce logiciel dans Program Files, pour tout le PC.");
             return;
         }
 
@@ -219,7 +221,9 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
 
         if (await FindWritableAsync(folder) is { } open)
         {
-            Note = $"L'élève peut écrire dans « {Path.GetFileName(open)} » et y mettre un autre programme. Réinstaller ce logiciel, ou ajouter seulement le programme utile.";
+            // Si seul un dossier du logiciel est ouvert, ses programmes peuvent être sûrs, un par un.
+            Note = $"L'élève peut écrire dans « {Path.GetFileName(open)} » et y mettre un autre programme. "
+                + (open == folder ? "Choisir un autre logiciel." : "Ajouter seulement le programme utile.");
             return;
         }
 

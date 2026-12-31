@@ -503,7 +503,7 @@ internal sealed partial class ExamFlow : ObservableObject
     [RelayCommand]
     private Task CloseSessionAsync()
     {
-        if (Finish.CanDeliver && _saved.Files.Count > 0)
+        if (Finish.CanDeliver)
         {
             Message = Message.Create(
                 "attention",

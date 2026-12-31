@@ -192,10 +192,16 @@ public class ExamFlowTests
     public async Task An_empty_sheet_is_pointed_out()
     {
         _desk.Files.Clear();
+        _desk.Keys = [FakeDesk.Teacher];
         await WriteAsync();
         await _flow.FinishCommand.ExecuteAsync(null);
 
         Assert.Equal("La feuille est vide", _flow.Message?.Title);
+
+        await _flow.Message!.SecondaryCommand!.ExecuteAsync(null); // Finir quand même.
+        Assert.Equal("Pas de copie", _flow.Finish.SavedTitle);
+        Assert.Null(_flow.Finish.OnlyKey);
+        Assert.Equal("Rien à copier sur une clé", _flow.Finish.KeyTitle);
     }
 
     [AvaloniaFact]
