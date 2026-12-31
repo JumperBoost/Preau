@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -23,7 +24,7 @@ internal sealed class ExamScreens(ExamFlow flow)
     private readonly Window _label = new()
     {
         Title = "Préau, contrôle en cours",
-        Content = new LabelView { DataContext = flow },
+        Content = new LabelView { DataContext = flow, HorizontalAlignment = HorizontalAlignment.Left },
         SizeToContent = SizeToContent.WidthAndHeight,
         WindowDecorations = WindowDecorations.None,
         CanResize = false,
@@ -40,10 +41,12 @@ internal sealed class ExamScreens(ExamFlow flow)
         _main.Closing += KeepOpen;
         _label.Closing += KeepOpen;
         _label.SizeChanged += (_, _) => PlaceLabel();
+        _label.ScalingChanged += (_, _) => PlaceLabel();
+        _main.Screens.Changed += (_, _) => FitScreen();
         flow.PropertyChanged += OnFlowChanged;
         _main.Show();
         Repeat(TimeSpan.FromSeconds(2), flow.RefreshAsync);
-        Repeat(TimeSpan.FromSeconds(1), flow.WatchExplorerAsync);
+        Repeat(TimeSpan.FromSeconds(1), WatchAsync);
         _ = flow.StartAsync();
     }
 
@@ -93,13 +96,40 @@ internal sealed class ExamScreens(ExamFlow flow)
         }
     }
 
+    private Task WatchAsync()
+    {
+        PlaceLabel(); // Windows peut déplacer l'étiquette après avoir annoncé le changement d'écran.
+        return flow.WatchExplorerAsync();
+    }
+
+    /// <summary>Après un changement de résolution, le grand écran garderait l'ancienne taille.</summary>
+    private void FitScreen()
+    {
+        if (_main.IsVisible)
+        {
+            _main.WindowState = WindowState.Normal;
+            _main.WindowState = WindowState.FullScreen;
+        }
+
+        PlaceLabel();
+    }
+
     /// <summary>En haut, au milieu : sur la barre de titre de LibreOffice, sans cacher ses boutons.</summary>
     private void PlaceLabel()
     {
-        if (_label.Screens.Primary is { } screen)
+        if (!_label.IsVisible || _label.Screens.Primary is not { } screen || _label.Content is not LabelView view)
         {
-            int width = (int)(_label.Bounds.Width * screen.Scaling);
-            _label.Position = new PixelPoint(screen.WorkingArea.X + ((screen.WorkingArea.Width - width) / 2), screen.WorkingArea.Y);
+            return;
+        }
+
+        PixelRect room = screen.WorkingArea;
+        int usual = (int)(view.UsualWidth * screen.Scaling);
+        int width = (int)(view.Bounds.Width * screen.Scaling);
+        int left = Math.Clamp(room.X + ((room.Width - usual) / 2), room.X, Math.Max(room.X, room.Right - width));
+        PixelPoint place = new(left, room.Y);
+        if (_label.Position != place)
+        {
+            _label.Position = place;
         }
     }
 }

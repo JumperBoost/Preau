@@ -12,29 +12,31 @@ internal static class PreauWindow
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(4);
 
-    /// <summary>Elle tient sur un petit écran : tout le dessin rapetisse avec elle.</summary>
+    /// <summary>Elle s'ouvre à la taille de son dessin, ou de l'écran s'il est plus petit.</summary>
     public static Window Create(string title, Control content, double width, double height)
     {
+        const double smallestWidth = 760;
+        const double smallestHeight = 460;
+        const double shareOfScreen = 0.94;
         Window window = new()
         {
             Title = title,
             Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Preau/Assets/preau.ico"))),
             Content = content,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            MinWidth = width / 2,
-            MinHeight = height / 2,
+            MinWidth = smallestWidth,
+            MinHeight = smallestHeight,
+            Width = width,
+            Height = height,
         };
-        double scale = 1;
         if (window.Screens.Primary is { } screen)
         {
-            const double part = 0.86;
-            scale = Math.Min(1, Math.Min(
-                screen.WorkingArea.Width / screen.Scaling * part / width,
-                screen.WorkingArea.Height / screen.Scaling * part / height));
+            Size room = screen.WorkingArea.Size.ToSize(screen.Scaling) * shareOfScreen;
+            window.MinWidth = Math.Min(smallestWidth, room.Width);
+            window.MinHeight = Math.Min(smallestHeight, room.Height);
+            window.Width = Math.Min(width, room.Width);
+            window.Height = Math.Min(height, room.Height);
         }
-
-        window.Width = width * scale;
-        window.Height = height * scale;
 
         // Une case en cours de frappe s'enregistre quand on la quitte, donc aussi en fermant la fenêtre.
         window.Closing += (_, _) => window.FocusManager?.Focus(null);

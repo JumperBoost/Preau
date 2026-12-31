@@ -1,25 +1,21 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="using:Preau.App.Drawing" xmlns:e="using:Preau.App.Exam"
+             xmlns:a="using:Preau.App" xmlns:d="using:Preau.App.Drawing" xmlns:e="using:Preau.App.Exam"
              x:Class="Preau.App.Exam.ExamView" x:DataType="e:ExamFlow"
              FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T20}">
-  <!-- Dessiné sur 1280 × 720, puis agrandi à la taille de l'écran. La feuille déborde en bas exprès. -->
+  <!-- Toujours en plein écran : le dessin en prend toute la place, de la tablette au vidéoprojecteur. -->
   <Panel Background="{Binding Selected.Color}">
-    <Viewbox Stretch="Uniform" ClipToBounds="False">
-      <Panel Width="1280" Height="720" ClipToBounds="False">
+    <d:Stage MinScale="0" MaxScale="8">
+      <Panel ClipToBounds="False">
         <Panel IsVisible="{Binding Page, Converter={x:Static e:PageIs.Desk}}" ClipToBounds="False">
-          <d:Picture Source="{Binding Selected.Picture}" Width="430" Height="720" HorizontalAlignment="Right" />
-          <Canvas>
-            <Border Canvas.Left="73" Canvas.Top="53" Width="800" Height="1200" Background="{DynamicResource Ombre}" />
-            <Border Canvas.Left="60" Canvas.Top="40" Width="800" Height="1200" Background="{DynamicResource Papier}" />
-            <Border Canvas.Left="152" Canvas.Top="40" Width="2" Height="1200" Background="{DynamicResource Rouge}" />
-          </Canvas>
+          <d:Picture Source="{Binding Selected.Picture}" Width="430" Height="720" HorizontalAlignment="Right" VerticalAlignment="Top" />
+          <d:Paper MarginWidth="92" IsLong="True" Margin="60,40,420,0" />
 
           <!-- Choix du mode -->
           <Panel Margin="60,40,420,0" IsVisible="{Binding Page, Converter={x:Static e:PageIs.Choice}}">
             <StackPanel>
               <StackPanel Margin="122,22,32,0">
                 <ContentControl Classes="entete" Content="{Binding Today}" />
-                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,18,0,2">
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,18,0,2" ClipToBounds="False">
                   <TextBlock Classes="titre" Text="Quel contrôle aujourd'hui ?" />
                 </Viewbox>
                 <TextBlock Text="Choisir un mode. En cas de doute, demander au professeur." Margin="0,0,0,22" />
@@ -95,37 +91,53 @@
 
         <!-- Fin du contrôle -->
         <Panel IsVisible="{Binding Page, Converter={x:Static e:PageIs.Finish}}">
-        <Panel DataContext="{Binding Finish}" x:DataType="e:FinishState">
-          <d:Picture Source="{Binding Picture}" Width="460" Height="720" HorizontalAlignment="Left" />
-          <Canvas>
-            <Border Canvas.Left="473" Canvas.Top="125" Width="740" Height="496" Background="{DynamicResource Ombre}" />
-            <Border Canvas.Left="460" Canvas.Top="112" Width="740" Height="496" Background="{DynamicResource Papier}" />
-          </Canvas>
-          <DockPanel Margin="508,150,128,152" LastChildFill="False">
-            <TextBlock DockPanel.Dock="Top" Classes="titre" Text="{Binding Title}" />
-            <Border DockPanel.Dock="Top" Classes="fluo choisi" Margin="-12,18,0,6">
-              <TextBlock Text="La copie est enregistrée" FontSize="{DynamicResource T25}" FontWeight="Bold" />
-            </Border>
-            <TextBlock DockPanel.Dock="Top" Text="{Binding Files}" />
-            <Border DockPanel.Dock="Top" Margin="0,22,0,0" Padding="0,20" BorderThickness="0,2" BorderBrush="{DynamicResource Encre}">
-              <DockPanel MinHeight="60">
-                <Button DockPanel.Dock="Right" Classes="preau contour" Content="Copier sur la clé" IsVisible="{Binding CanDeliver}" x:Name="DeliverButton"
-                        Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).DeliverCommand}" />
-                <d:Picture DockPanel.Dock="Left" Source="coche" Width="40" Height="40" Margin="0,0,16,0" IsVisible="{Binding IsDelivered}" />
-                <StackPanel VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Classes="fort" Text="{Binding KeyTitle}" />
-                  <TextBlock Text="{Binding KeyText}" />
-                </StackPanel>
+          <Panel DataContext="{Binding Finish}" x:DataType="e:FinishState" Height="720" VerticalAlignment="Center" ClipToBounds="False">
+            <d:Picture Source="{Binding Picture}" Width="460" Height="720" HorizontalAlignment="Left" />
+            <d:Paper Margin="460,40,80,40" MinHeight="496" VerticalAlignment="Center">
+              <DockPanel Margin="48,38,48,40" LastChildFill="False">
+                <TextBlock DockPanel.Dock="Top" Classes="titre" Text="{Binding Title}" />
+                <Border DockPanel.Dock="Top" Classes="fluo choisi" Margin="-12,18,0,6">
+                  <TextBlock Text="La copie est enregistrée" FontSize="{DynamicResource T25}" FontWeight="Bold" />
+                </Border>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Files}" />
+                <Border DockPanel.Dock="Top" Margin="0,22,0,0" Padding="0,20" BorderThickness="0,2" BorderBrush="{DynamicResource Encre}">
+                  <StackPanel>
+                    <DockPanel MinHeight="60">
+                      <Button DockPanel.Dock="Right" Classes="preau contour" Content="Copier sur la clé" Margin="14,0,0,0"
+                              IsVisible="{Binding OnlyKey, Converter={x:Static ObjectConverters.IsNotNull}}" CommandParameter="{Binding OnlyKey}"
+                              Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).DeliverCommand}" />
+                      <d:Picture DockPanel.Dock="Left" Source="coche" Width="40" Height="40" Margin="0,0,16,0" IsVisible="{Binding IsDelivered}" />
+                      <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="fort" Text="{Binding KeyTitle}" />
+                        <TextBlock Text="{Binding KeyText}" />
+                      </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding Choices.Count}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel ItemSpacing="12" LineSpacing="10" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="a:UsbKey">
+                          <Button Classes="preau contour" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Action}" MaxWidth="310"
+                                  Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).DeliverCommand}">
+                            <TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+                <UniformGrid DockPanel.Dock="Bottom" Columns="2" ColumnSpacing="14" Margin="0,24,0,0">
+                  <Button Classes="preau doux" Height="64" Content="Continuer" IsEnabled="{Binding IsIdle}" HorizontalAlignment="Stretch"
+                          Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).BackToWorkCommand}" />
+                  <Button Classes="preau" Height="64" Content="Fermer la session" IsEnabled="{Binding IsIdle}" HorizontalAlignment="Stretch" Padding="12,0"
+                          Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).CloseSessionCommand}" />
+                </UniformGrid>
               </DockPanel>
-            </Border>
-            <UniformGrid DockPanel.Dock="Bottom" Columns="2" ColumnSpacing="14">
-              <Button Classes="preau doux" Height="64" Content="Continuer" IsEnabled="{Binding IsIdle}" HorizontalAlignment="Stretch"
-                      Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).BackToWorkCommand}" />
-              <Button Classes="preau" Height="64" Content="Fermer la session" IsEnabled="{Binding IsIdle}" HorizontalAlignment="Stretch"
-                      Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).CloseSessionCommand}" />
-            </UniformGrid>
-          </DockPanel>
-        </Panel>
+            </d:Paper>
+          </Panel>
         </Panel>
 
         <!-- Message par-dessus -->
@@ -134,29 +146,26 @@
           <ContentControl Content="{Binding Message}" Width="620" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="False">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="e:Message">
-                <Panel ClipToBounds="False">
-                  <Border Background="{DynamicResource Ombre}" Margin="10,10,-10,-10" />
-                  <DockPanel Background="{DynamicResource Papier}" MinHeight="210">
-                    <Border DockPanel.Dock="Left" Width="72" BorderThickness="0,0,2,0" BorderBrush="{DynamicResource Rouge}" Padding="0,24,0,0">
-                      <d:Picture Source="{Binding Picture}" Width="40" Height="40" VerticalAlignment="Top" HorizontalAlignment="Center" />
-                    </Border>
+                <d:Paper MarginWidth="72" MinHeight="210">
+                  <DockPanel>
+                    <d:Picture DockPanel.Dock="Left" Source="{Binding Picture}" Width="40" Height="40" Margin="16,24" VerticalAlignment="Top" />
                     <DockPanel Margin="24,22" LastChildFill="False">
                       <TextBlock DockPanel.Dock="Top" Classes="fort" FontSize="{DynamicResource T23}" Text="{Binding Title}" />
                       <TextBlock DockPanel.Dock="Top" FontSize="{DynamicResource T19}" Text="{Binding Text}" Margin="0,8,0,22" />
-                      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12">
+                      <WrapPanel DockPanel.Dock="Bottom" ItemSpacing="12" LineSpacing="10">
                         <Button Classes="preau doux" Height="52" FontSize="{DynamicResource T19}" Content="{Binding Secondary}" Command="{Binding SecondaryCommand}"
                                 IsVisible="{Binding Secondary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         <Button Classes="preau" Height="52" FontSize="{DynamicResource T19}" Content="{Binding Primary}" Command="{Binding PrimaryCommand}" />
-                      </StackPanel>
+                      </WrapPanel>
                     </DockPanel>
                   </DockPanel>
-                </Panel>
+                </d:Paper>
               </DataTemplate>
             </ContentControl.ContentTemplate>
           </ContentControl>
         </Panel>
       </Panel>
-    </Viewbox>
+    </d:Stage>
   </Panel>
 
   <UserControl.Styles>
@@ -164,7 +173,7 @@
       <Setter Property="ContentTemplate">
         <DataTemplate x:DataType="x:String">
           <DockPanel>
-            <d:Picture DockPanel.Dock="Left" Source="logo-petit" Width="26" Height="26" Margin="0,0,9,0" />
+            <d:Picture DockPanel.Dock="Left" Source="logo" Width="26" Height="26" Margin="0,0,9,0" />
             <TextBlock DockPanel.Dock="Left" Classes="fort" FontSize="{DynamicResource T18}" Text="Préau" VerticalAlignment="Center" />
             <TextBlock Classes="fort" FontSize="{DynamicResource T18}" Text="{Binding}" TextAlignment="Right" VerticalAlignment="Center" />
           </DockPanel>

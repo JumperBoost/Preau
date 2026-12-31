@@ -1,12 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.SettingsView" x:DataType="k:SettingsPage" ClipToBounds="False">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-24,0">
-    <StackPanel Margin="0,0,24,24">
+  <ScrollViewer Classes="page">
+    <StackPanel Classes="page">
+      <Border Classes="note" Margin="0,0,0,14" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" />
+      </Border>
       <k:LookView DataContext="{Binding Look}" />
       <Border Classes="ligne">
         <DockPanel>
-          <TextBox DockPanel.Dock="Right" Classes="preau" Width="260" VerticalAlignment="Center" PlaceholderText="Prénom Nom" MaxLength="60"
+          <TextBox DockPanel.Dock="Right" Classes="preau" Width="240" Margin="16,8,0,8" VerticalAlignment="Center" PlaceholderText="Prénom Nom" MaxLength="60"
                    Text="{Binding StudentName, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Nom sur les copies" />
           <StackPanel VerticalAlignment="Center">
             <TextBlock Classes="fort" Text="Nom sur les copies" FontSize="{DynamicResource T21}" />
@@ -16,7 +19,20 @@
       </Border>
       <Border Classes="ligne">
         <DockPanel>
-          <CheckBox DockPanel.Dock="Right" Classes="preau" IsChecked="{Binding AutomaticUpdates}" AutomationProperties.Name="Mises à jour automatiques" />
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0" VerticalAlignment="Center">
+            <Button Classes="preau contour choix" Width="48" Padding="0" Content="−" Command="{Binding ShortenResumeCommand}" ToolTip.Tip="Moins longtemps" AutomationProperties.Name="Reprendre moins longtemps" />
+            <TextBlock Classes="fort" Text="{Binding ResumeText}" Width="126" TextAlignment="Center" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+            <Button Classes="preau contour choix" Width="48" Padding="0" Content="+" Command="{Binding ExtendResumeCommand}" ToolTip.Tip="Plus longtemps" AutomationProperties.Name="Reprendre plus longtemps" />
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="fort" Text="Reprendre une copie rendue" FontSize="{DynamicResource T21}" />
+            <TextBlock Text="Combien de temps après la fermeture" FontSize="{DynamicResource T17}" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Border Classes="ligne">
+        <DockPanel>
+          <CheckBox DockPanel.Dock="Right" Classes="preau" Margin="16,0,0,0" IsChecked="{Binding AutomaticUpdates}" AutomationProperties.Name="Mises à jour automatiques" />
           <StackPanel VerticalAlignment="Center">
             <TextBlock Classes="fort" Text="Mises à jour automatiques" FontSize="{DynamicResource T21}" />
             <TextBlock Text="Jamais pendant un contrôle" FontSize="{DynamicResource T17}" />
@@ -25,7 +41,7 @@
       </Border>
       <Border Classes="ligne">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" Margin="16,0,0,0" VerticalAlignment="Center">
             <Button Classes="preau contour choix" Classes.retenu="{Binding IsAccountShown}" Content="Affiché" Command="{Binding ShowAccountCommand}" />
             <Button Classes="preau contour choix" Classes.retenu="{Binding IsAccountHidden}" Content="Masqué" Command="{Binding HideAccountCommand}" />
           </StackPanel>
@@ -51,9 +67,6 @@
             <TextBox Classes="preau" PasswordChar="•" PlaceholderText="Laisser vide : pas de mot de passe" Text="{Binding Password}" AutomationProperties.Name="Nouveau mot de passe du compte Examen" />
           </DockPanel>
         </Panel>
-      </Border>
-      <Border Background="{DynamicResource Fluo}" Padding="16,8" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" Foreground="{DynamicResource SurFluo}" />
       </Border>
     </StackPanel>
   </ScrollViewer>

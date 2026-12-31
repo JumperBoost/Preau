@@ -3,16 +3,8 @@
              xmlns:s="using:Preau.App.Sheets"
              x:Class="Preau.App.Desk.PageView" x:DataType="k:DeskPage" ClipToBounds="False">
   <UserControl.Resources>
-    <DataTemplate x:Key="LigneDePage" x:DataType="s:SheetRow">
-      <Border Classes="ligne" MinHeight="96" ClipToBounds="False">
-        <Panel ClipToBounds="False">
-          <d:Picture Source="{Binding Picture}" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T21}" />
-            <TextBlock Text="{Binding Text}" FontSize="{DynamicResource T18}" />
-          </StackPanel>
-        </Panel>
-      </Border>
+    <DataTemplate x:Key="LigneDeFeuille" x:DataType="s:SheetRow">
+      <s:SheetRowView />
     </DataTemplate>
   </UserControl.Resources>
   <UserControl.DataTemplates>
@@ -29,35 +21,68 @@
       <k:SettingsView />
     </DataTemplate>
     <DataTemplate x:DataType="k:InternetPage">
-      <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource LigneDePage}" ClipToBounds="False" />
+      <ScrollViewer Classes="page">
+        <ItemsControl Classes="page" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource LigneDeFeuille}" ClipToBounds="False" />
+      </ScrollViewer>
     </DataTemplate>
     <DataTemplate x:DataType="k:VersionPage">
-      <StackPanel ClipToBounds="False">
-        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource LigneDePage}" ClipToBounds="False" />
-        <Border Height="1" Background="{DynamicResource Ligne}" />
-        <Button Classes="preau" Content="{Binding ActionLabel}" Command="{Binding ActCommand}" Margin="0,24,0,0" HorizontalAlignment="Left" />
-      </StackPanel>
+      <ScrollViewer Classes="page">
+        <ItemsControl Classes="page" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource LigneDeFeuille}" ClipToBounds="False" />
+      </ScrollViewer>
+    </DataTemplate>
+    <DataTemplate x:DataType="k:DeparturePage">
+      <ScrollViewer Classes="page">
+        <StackPanel Classes="page" Spacing="28">
+          <k:DepartureView DataContext="{Binding Departure}" />
+          <Button Classes="preau" Height="60" HorizontalAlignment="Left" Content="Continuer" Command="{Binding Departure.ContinueCommand}" />
+        </StackPanel>
+      </ScrollViewer>
     </DataTemplate>
   </UserControl.DataTemplates>
+
   <!-- La feuille commune à toutes les pages, sauf la trousse. -->
-  <Panel ClipToBounds="False">
-    <d:Picture Source="{Binding Picture}" Width="364" Height="720" HorizontalAlignment="Right" />
-    <Panel Width="{Binding SheetWidth}" Margin="56,36,0,0" HorizontalAlignment="Left" ClipToBounds="False">
-      <Border Background="{DynamicResource Ombre}" Margin="13,13,-13,-600" />
-      <Border Background="{DynamicResource Papier}" Margin="0,0,0,-600" />
-      <Border Background="{DynamicResource Rouge}" Width="2" HorizontalAlignment="Left" Margin="92,0,0,-600" />
-      <Button Classes="preau" Width="50" Height="50" Padding="0" Margin="22,62,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
-              Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" AutomationProperties.Name="Retour à l'accueil">
-        <d:Picture Source="retour" Width="24" Height="24" />
-      </Button>
-      <DockPanel Margin="124,20,40,0" ClipToBounds="False">
-        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,20">
-          <TextBlock Classes="fort" Text="Préau, gestion" FontSize="{DynamicResource T17}" />
-          <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T38}" Margin="0,8,0,4" />
-          <TextBlock Text="{Binding Text}" />
-        </StackPanel>
-        <ContentControl Content="{Binding}" ClipToBounds="False" />
-      </DockPanel>
-    </Panel>
-  </Panel>
+  <Grid ColumnDefinitions="*,Auto" ClipToBounds="False">
+    <d:Paper MarginWidth="92" IsLong="True" Margin="56,36,0,0">
+      <Panel ClipToBounds="False">
+        <Button Classes="preau" Width="50" Height="50" Padding="0" Margin="22,58,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip.Tip="Retour à l'accueil"
+                Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" AutomationProperties.Name="Retour à l'accueil">
+          <d:Picture Source="retour" Width="24" Height="24" />
+        </Button>
+        <DockPanel Margin="124,20,40,0" ClipToBounds="False">
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+            <TextBlock Classes="fort" Text="Préau, gestion" FontSize="{DynamicResource T17}" />
+            <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T36}" Margin="0,4" />
+            <TextBlock Text="{Binding Text}" />
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Un instant" FontSize="{DynamicResource T21}" IsVisible="{Binding IsLoading}" />
+          <ContentControl Content="{Binding}" IsVisible="{Binding !IsLoading}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ClipToBounds="False" />
+        </DockPanel>
+      </Panel>
+    </d:Paper>
+    <ContentControl Grid.Column="1" Classes="large" Content="{Binding Side}" MinWidth="56" ClipToBounds="False">
+      <ContentControl.DataTemplates>
+        <DataTemplate x:DataType="k:TablePicture">
+          <d:Picture Source="{Binding Name}" Width="364" Height="720" VerticalAlignment="Top" />
+        </DataTemplate>
+        <DataTemplate x:DataType="k:CopiesPage">
+          <k:CopySide />
+        </DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
+    <Panel Grid.Column="1" Classes="etroit" Width="56" />
+  </Grid>
+
+  <UserControl.Styles>
+    <!-- Le contenu défile sur toute la feuille, marge comprise : les signes y sont posés. -->
+    <Style Selector="ScrollViewer.page">
+      <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+      <Setter Property="Margin" Value="-124,0,-30,0" />
+    </Style>
+    <Style Selector=":is(Layoutable).page">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+    <Style Selector="ItemsControl.page, StackPanel.page">
+      <Setter Property="Margin" Value="124,0,30,28" />
+    </Style>
+  </UserControl.Styles>
 </UserControl>

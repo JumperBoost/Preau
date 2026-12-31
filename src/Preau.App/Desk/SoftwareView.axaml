@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.SoftwareView" x:DataType="k:SoftwarePage" ClipToBounds="False">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="-124,0,-24,0">
-    <StackPanel Margin="124,0,24,24" ClipToBounds="False">
+  <ScrollViewer Classes="page">
+    <StackPanel Classes="page">
       <ItemsControl ItemsSource="{Binding Problems}" ClipToBounds="False">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="k:SoftwareProblem">
@@ -49,20 +49,17 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="k:SoftwareLine">
                 <Border Classes="ligne" MinHeight="46" Padding="0,8">
-                  <StackPanel Orientation="Horizontal" Spacing="12">
-                    <d:Picture Source="croix" Width="22" Height="22" VerticalAlignment="Center" />
+                  <DockPanel>
+                    <d:Picture DockPanel.Dock="Left" Source="croix" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" />
                     <TextBlock Classes="fort" Text="{Binding Name}" VerticalAlignment="Center" />
-                  </StackPanel>
+                  </DockPanel>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
       </Grid>
-      <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,24,0,0">
-        <Button Classes="preau contour" Height="50" FontSize="{DynamicResource T18}" Content="Ajouter un logiciel" Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).AddAidCommand}" />
-        <Button Classes="preau doux" Height="50" FontSize="{DynamicResource T18}" Content="{Binding CopyLabel}" Command="{Binding CopyReportCommand}" />
-      </StackPanel>
+      <Button Classes="preau contour petit" Content="Ajouter un logiciel" Margin="0,24,0,0" HorizontalAlignment="Left" Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).AddAidCommand}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

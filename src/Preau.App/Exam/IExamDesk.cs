@@ -29,7 +29,7 @@ internal interface IExamDesk
     /// <summary>Fait enregistrer tous les documents ouverts, avec leur PDF.</summary>
     Task<SavedWork> SaveAllAsync(DateTimeOffset start);
 
-    UsbKey? FindKey();
+    Task<IReadOnlyList<UsbKey>> ListKeysAsync();
 
     Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work);
 

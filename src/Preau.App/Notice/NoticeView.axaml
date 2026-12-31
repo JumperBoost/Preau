@@ -5,7 +5,7 @@
   <Border Background="{DynamicResource Papier}" BorderBrush="{DynamicResource Bord}" BorderThickness="1" Padding="20,18,20,20" Width="420">
     <StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="10">
-        <d:Picture Source="logo-petit" Width="22" Height="22" />
+        <d:Picture Source="logo" Width="22" Height="22" />
         <TextBlock Text="Préau" FontSize="{DynamicResource T15}" VerticalAlignment="Center" />
       </StackPanel>
       <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T19}" Margin="0,12,0,4" />

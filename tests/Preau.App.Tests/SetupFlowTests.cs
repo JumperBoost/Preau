@@ -19,12 +19,12 @@ public class SetupFlowTests
         await flow.StartAsync();
         Assert.Equal("Ce PC convient", flow.Title);
         await Press(flow, "Continuer");
-        flow.Password = "secret";
+        Row(flow, "Mot de passe").Password = "secret";
         await Press(flow, "Continuer");
         Assert.Equal("Remplir la trousse", flow.Title);
         Assert.True(Row(flow, "LibreOffice").IsChecked);
         Assert.Null(Row(flow, "Grammalecte").IsChecked);
-        Row(flow, "Syllabes en couleur").IsChecked = false;
+        Row(flow, "LireCouleur").IsChecked = false;
         await Press(flow, "Continuer");
 
         Assert.Equal("Prêt à installer", flow.Title);
@@ -48,14 +48,13 @@ public class SetupFlowTests
         SetupFlow flow = new(pc, kit);
         await GoToSummaryAsync(flow, async () =>
         {
-            Row(flow, "Syllabes en couleur").IsChecked = false;
+            Row(flow, "LireCouleur").IsChecked = false;
             await Press(Row(flow, "Cartable Fantastique").Buttons.Single());
         });
         await Press(flow, "Installer");
 
         Assert.True(pc.ProgramInstalled);
         Assert.Equal("secret", pc.Requests.Single(r => r.Kind == RequestKind.CreateAccount).Password);
-        Assert.Equal("", flow.Password);
         Assert.Equal(["libreoffice", "cartable-fantastique"], kit.Installed);
         Assert.Equal("Préau est installé", flow.Title);
         Assert.All(flow.Rows, r => Assert.Equal("coche", r.Picture));
@@ -174,7 +173,7 @@ public class SetupFlowTests
     {
         await flow.StartAsync();
         await Press(flow, "Continuer");
-        flow.Password = "secret";
+        Row(flow, "Mot de passe").Password = "secret";
         await Press(flow, "Continuer");
         if (choose is not null)
         {
@@ -259,9 +258,9 @@ public class SetupFlowTests
         public Task<IReadOnlyList<KitEntry>> ListAsync() => Task.FromResult<IReadOnlyList<KitEntry>>(
         [
             new("libreoffice", "LibreOffice", "Écrire, avec le correcteur", Installed.Contains("libreoffice"), KitAction.Install),
-            new("lecture-vocale", "Voix haute", "Voix française, hors ligne", true, KitAction.OpenSettings),
+            new("voix", "Voix française", "Hors ligne, pour le bouton Lire", true, KitAction.OpenSettings),
             new("grammalecte", "Grammalecte", "Grammaire, dans LibreOffice", true, KitAction.Install),
-            new("lirecouleur", "Syllabes en couleur", "LireCouleur, dans LibreOffice", false, KitAction.Install),
+            new("lirecouleur", "LireCouleur", "Syllabes en couleur, dans LibreOffice", false, KitAction.Install),
             new("cartable-fantastique", "Cartable Fantastique", "Fractions, opérations posées, tableaux", Installed.Contains("cartable-fantastique"), KitAction.ChooseFile),
         ]);
 

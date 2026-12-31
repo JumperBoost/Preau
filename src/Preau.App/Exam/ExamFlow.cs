@@ -238,7 +238,7 @@ internal sealed partial class ExamFlow : ObservableObject
     {
         if (Page == ExamPage.Finish)
         {
-            Finish.SetKey(_desk.FindKey());
+            Finish.SetKeys(await _desk.ListKeysAsync());
             return;
         }
 
@@ -296,7 +296,7 @@ internal sealed partial class ExamFlow : ObservableObject
     [RelayCommand]
     private async Task FinishAsync()
     {
-        Label.Busy("Enregistrement en cours");
+        Label.Save();
         DateTimeOffset now = _clock.GetLocalNow();
         _saved = await _desk.SaveAllAsync(_start);
         if (_saved.IsComplete)
@@ -359,15 +359,9 @@ internal sealed partial class ExamFlow : ObservableObject
     }
 
     [RelayCommand]
-    private async Task DeliverAsync()
+    private async Task DeliverAsync(UsbKey key)
     {
         Message = null;
-        if (_desk.FindKey() is not { } key)
-        {
-            Finish.SetKey(null);
-            return;
-        }
-
         Finish.Copying();
         DeliveryResult result = await _desk.DeliverAsync(key, _start, _saved);
         if (result.Succeeded)
@@ -377,7 +371,7 @@ internal sealed partial class ExamFlow : ObservableObject
             return;
         }
 
-        Finish.Reset(_desk.FindKey());
+        Finish.Reset(await _desk.ListKeysAsync());
         (string title, string text) = result.Problem switch
         {
             DeliveryProblem.KeyFull => ("La clé est pleine", "La copie reste sur ce PC. Il faut une autre clé."),
@@ -386,7 +380,7 @@ internal sealed partial class ExamFlow : ObservableObject
             DeliveryProblem.NothingToDeliver => ("Rien à copier", "Aucun fichier n'a été écrit pendant ce contrôle."),
             _ => ("La copie n'est pas arrivée sur la clé", "Elle reste sur ce PC. Recommencer, ou prendre une autre clé."),
         };
-        Message = Message.Create("croix", title, text, ("Réessayer", DeliverAsync), ("Fermer", CloseMessageAsync));
+        Message = Message.Create("croix", title, text, ("Réessayer", () => DeliverAsync(key)), ("Fermer", CloseMessageAsync));
     }
 
     [RelayCommand]
@@ -398,7 +392,7 @@ internal sealed partial class ExamFlow : ObservableObject
                 "attention",
                 "Fermer sans copier sur la clé ?",
                 "La copie reste sur ce PC, mais le professeur ne l'a pas encore.",
-                ("Copier sur la clé", DeliverAsync),
+                Finish.OnlyKey is { } key ? ("Copier sur la clé", () => DeliverAsync(key)) : ("Choisir une clé", CloseMessageAsync),
                 ("Fermer", CloseNowAsync));
             return Task.CompletedTask;
         }
@@ -413,7 +407,7 @@ internal sealed partial class ExamFlow : ObservableObject
         Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Close });
         if (!reply.Ok)
         {
-            Finish.Reset(_desk.FindKey());
+            Finish.Reset(await _desk.ListKeysAsync());
             Message = Message.Create(
                 "attention",
                 "Appeler le professeur",
@@ -423,13 +417,12 @@ internal sealed partial class ExamFlow : ObservableObject
         }
     }
 
-    private Task ShowFinishAsync()
+    private async Task ShowFinishAsync()
     {
         Message = null;
-        Finish.Reset(_desk.FindKey());
+        Finish.Reset(await _desk.ListKeysAsync());
         Finish.Describe(_saved.Files, Time(_clock.GetLocalNow()));
         Page = ExamPage.Finish;
-        return Task.CompletedTask;
     }
 
     private Task CloseMessageAsync()

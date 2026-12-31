@@ -1,12 +1,16 @@
 using Avalonia.Controls;
-using Avalonia.Media;
+using Preau.Core.Settings;
 
 namespace Preau.App.Desk;
 
 internal sealed partial class LookView : UserControl
 {
-    public LookView() => InitializeComponent();
+    public LookView()
+    {
+        InitializeComponent();
 
-    /// <summary>Le bouton montre la police qu'il propose.</summary>
-    public static FontFamily OpenDyslexic => Fonts.OpenDyslexic;
+        // Chaque bouton montre la police qu'il propose, quelle que soit celle de l'écran.
+        Fonts.Use(LucioleButton.Resources, FontChoice.Luciole, isSpaced: false);
+        Fonts.Use(DyslexicButton.Resources, FontChoice.OpenDyslexic, isSpaced: false);
+    }
 }

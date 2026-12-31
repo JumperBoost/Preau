@@ -2,6 +2,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Preau.Core.Aids;
+using Preau.Core.Checks;
 using Preau.Core.Settings;
 
 namespace Preau.App.Desk;
@@ -51,14 +52,16 @@ internal sealed record ColorChoice(string Hex, string Name)
     public IBrush Brush => Colors.Of(Hex);
 }
 
-internal sealed partial class ModesPage(Func<PreauSettings> settings, Action<PreauSettings> save, Func<AidCatalog> catalog)
+internal sealed partial class ModesPage(Func<PreauSettings> settings, Action<PreauSettings> save, Func<AidCatalog> catalog, Func<HealthReport?> report)
     : DeskPage("Modes", "Cocher ce que chaque mode permet.")
 {
     private const int MaximumModes = 4; // Au-delà, l'écran de choix de l'élève devient une liste à lire.
 
-    public override string Picture => "table-modes";
+    public override object? Side { get; } = new TablePicture("table-modes");
 
-    public override double SheetWidth => 900;
+    /// <summary>Ce qui met un « ! » sur un mode.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<AidProblem> Problems { get; private set; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRoom))]
@@ -127,6 +130,7 @@ internal sealed partial class ModesPage(Func<PreauSettings> settings, Action<Pre
     private void Load()
     {
         IReadOnlyList<ExamMode> modes = settings().Modes;
+        Problems = AidProblem.List(report(), settings());
         Columns = [.. modes.Select(m => new ModeColumn(m, Colors.Of(m.Color)))];
         Lines =
         [

@@ -3,106 +3,79 @@
              x:Class="Preau.App.Sheets.SheetView" x:DataType="s:SheetFlow"
              FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T20}">
   <Panel Background="{DynamicResource Table}">
-    <Viewbox Stretch="Uniform" ClipToBounds="False">
-      <Panel Width="1280" Height="720" ClipToBounds="False">
-        <Panel IsVisible="{Binding !HasSteps}">
-          <d:Picture Source="{Binding TablePicture}" Width="364" Height="720" HorizontalAlignment="Right" />
-        </Panel>
-        <Panel IsVisible="{Binding HasSteps}">
-          <d:Picture Source="{Binding TablePicture}" Width="300" Height="330" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,410,0,0" />
-          <StackPanel Margin="56,44,0,0" HorizontalAlignment="Left" TextElement.Foreground="White">
-            <StackPanel Orientation="Horizontal" Spacing="14">
-              <d:Picture Source="logo-table" Width="50" Height="50" />
-              <TextBlock Classes="fort" Text="Préau" FontSize="{DynamicResource T34}" VerticalAlignment="Center" />
+    <d:Stage NarrowWidth="1180">
+      <Grid ColumnDefinitions="Auto,*,Auto" ClipToBounds="False">
+        <Panel Classes="large">
+          <Panel Width="300" IsVisible="{Binding HasSteps}">
+            <d:Picture Source="{Binding TablePicture}" Width="300" Height="330" VerticalAlignment="Bottom" Margin="0,0,0,-20" />
+            <StackPanel Margin="56,44,0,0" TextElement.Foreground="White">
+              <StackPanel Orientation="Horizontal" Spacing="14">
+                <d:Picture Source="logo" Width="54" Height="54" />
+                <TextBlock Classes="fort" Text="Préau" FontSize="{DynamicResource T34}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Text="Place aux idées." FontSize="{DynamicResource T18}" Margin="0,10,0,0" />
+              <ItemsControl ItemsSource="{Binding Steps}" Margin="0,26,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="s:SheetStep">
+                    <StackPanel Classes="etape" Classes.finie="{Binding IsDone}" Classes.actuelle="{Binding IsCurrent}" Orientation="Horizontal" Spacing="14" Height="60">
+                      <Border Width="42" Height="42" BorderBrush="White" BorderThickness="3" VerticalAlignment="Center">
+                        <Panel>
+                          <TextBlock Classes="fort" Text="{Binding Number}" FontSize="{DynamicResource T22}" IsVisible="{Binding !IsDone}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsDone}">
+                            <d:Picture Source="coche" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </ThemeVariantScope>
+                        </Panel>
+                      </Border>
+                      <Viewbox StretchDirection="DownOnly" MaxWidth="180" ClipToBounds="False">
+                        <TextBlock Classes="nom" Text="{Binding Name}" FontSize="{DynamicResource T20}" />
+                      </Viewbox>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
-            <ItemsControl ItemsSource="{Binding Steps}" Margin="0,44,0,0">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="s:SheetStep">
-                  <StackPanel Classes="etape" Classes.finie="{Binding IsDone}" Classes.actuelle="{Binding IsCurrent}" Orientation="Horizontal" Spacing="14" Height="64">
-                    <Border Width="44" Height="44" BorderBrush="White" BorderThickness="3" VerticalAlignment="Center">
-                      <Panel>
-                        <TextBlock Classes="fort" Text="{Binding Number}" FontSize="{DynamicResource T22}" IsVisible="{Binding !IsDone}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsDone}">
-                          <d:Picture Source="coche" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </ThemeVariantScope>
-                      </Panel>
-                    </Border>
-                    <TextBlock Text="{Binding Name}" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
+          </Panel>
+        </Panel>
+        <Panel Grid.Column="2" Classes="large" ClipToBounds="False">
+          <d:Picture Source="{Binding TablePicture}" Width="364" Height="720" Margin="-60,0,0,0" VerticalAlignment="Top" IsVisible="{Binding !HasSteps}" />
         </Panel>
 
-        <Panel Margin="{Binding SheetMargin}" ClipToBounds="False">
-          <Border Background="{DynamicResource Ombre}" Margin="13,13,-13,-600" />
-          <Border Background="{DynamicResource Papier}" Margin="0,0,0,-600" />
-          <Border Background="{DynamicResource Rouge}" Width="2" HorizontalAlignment="Left" Margin="92,0,0,-600" />
-          <DockPanel Margin="126,34,44,40">
-            <TextBlock DockPanel.Dock="Top" Classes="titre" FontSize="{DynamicResource T40}" Text="{Binding Title}" />
-            <TextBlock DockPanel.Dock="Top" Text="{Binding Text}" Margin="0,8,0,22" />
+        <d:Paper Grid.Column="1" MarginWidth="92" IsLong="True" Margin="40,40,60,0">
+          <DockPanel Margin="126,32,40,36">
+            <TextBlock DockPanel.Dock="Top" Classes="fort etroit" Text="{Binding StepText}" FontSize="{DynamicResource T17}" Margin="0,0,0,6" />
+            <TextBlock DockPanel.Dock="Top" Classes="titre" FontSize="{DynamicResource T38}" Text="{Binding Title}" />
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Text}" Margin="0,6,0,18" />
             <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Buttons}" Margin="0,16,0,0">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Right" />
+                  <WrapPanel ItemSpacing="14" LineSpacing="10" ItemsAlignment="End" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="s:SheetButton">
-                  <Button Classes="preau" Classes.doux="{Binding IsSoft}" Classes.contour="{Binding IsOutlined}" Height="60" Content="{Binding Label}" Command="{Binding Command}" AutomationProperties.Name="{Binding SpokenName}" />
+                  <Button Classes="preau" Classes.doux="{Binding IsSoft}" Classes.contour="{Binding IsOutlined}" Height="58" Content="{Binding Label}" Command="{Binding Command}" AutomationProperties.Name="{Binding SpokenName}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fluo}" Padding="18,12"
-                    IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-              <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T19}" Foreground="{DynamicResource SurFluo}" />
+            <Border DockPanel.Dock="Bottom" Classes="note" Margin="0,12,0,0" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" />
             </Border>
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="-126,0,0,0" VerticalAlignment="Top">
-              <StackPanel Margin="126,0,0,0" ClipToBounds="False">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="-126,0,-24,0" VerticalAlignment="Top">
+              <StackPanel Margin="126,0,24,0" ClipToBounds="False">
                 <ItemsControl ItemsSource="{Binding Rows}" ClipToBounds="False">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="s:SheetRow">
-                      <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Ligne}" MinHeight="70" ClipToBounds="False">
-                        <Panel ClipToBounds="False">
-                          <d:Picture Source="{Binding Picture}" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                          <CheckBox Classes="preau" Width="36" Height="36" Margin="-98,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                    IsVisible="{Binding HasCheck}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Title}" />
-                          <DockPanel Margin="0,8" VerticalAlignment="Center">
-                            <TextBox DockPanel.Dock="Right" Classes="preau" Width="220" Margin="16,0,0,0" PasswordChar="•" PlaceholderText="Aucun"
-                                     IsVisible="{Binding HasPassword}" AutomationProperties.Name="Mot de passe du compte Examen"
-                                     Text="{Binding $parent[UserControl].((s:SheetFlow)DataContext).Password}" />
-                            <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Buttons}" VerticalAlignment="Center" Margin="16,0,0,0"
-                                          IsVisible="{Binding Buttons.Count}">
-                              <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                  <StackPanel Orientation="Horizontal" Spacing="10" />
-                                </ItemsPanelTemplate>
-                              </ItemsControl.ItemsPanel>
-                              <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="s:SheetButton">
-                                  <Button Classes="preau" Classes.contour="{Binding IsOutlined}" Classes.retenu="{Binding IsSelected}"
-                                          Height="46" FontSize="{DynamicResource T18}" Content="{Binding Label}" Command="{Binding Command}" AutomationProperties.Name="{Binding SpokenName}" />
-                                </DataTemplate>
-                              </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <StackPanel VerticalAlignment="Center">
-                              <TextBlock Classes="fort" FontSize="{DynamicResource T21}" Text="{Binding Title}" />
-                              <TextBlock FontSize="{DynamicResource T18}" Text="{Binding Text}" IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            </StackPanel>
-                          </DockPanel>
-                        </Panel>
-                      </Border>
+                      <s:SheetRowView />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Border Height="1" Background="{DynamicResource Ligne}" />
+                <Border Height="1" Background="{DynamicResource Ligne}" IsVisible="{Binding Rows.Count}" />
               </StackPanel>
             </ScrollViewer>
           </DockPanel>
-        </Panel>
-      </Panel>
-    </Viewbox>
+        </d:Paper>
+      </Grid>
+    </d:Stage>
   </Panel>
 
   <UserControl.Styles>
@@ -114,7 +87,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource Fluo}" />
       <Setter Property="TextElement.Foreground" Value="{DynamicResource SurFluo}" />
     </Style>
-    <Style Selector="StackPanel.etape.actuelle > TextBlock">
+    <Style Selector="StackPanel.etape.actuelle TextBlock.nom">
       <Setter Property="FontWeight" Value="Bold" />
     </Style>
   </UserControl.Styles>

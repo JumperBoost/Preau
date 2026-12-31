@@ -6,6 +6,11 @@ namespace Preau.App.Exam;
 /// <summary>L'étiquette posée sur la barre de titre : discrète si tout va bien, jaune s'il faut réagir.</summary>
 internal sealed partial class LabelState : ObservableObject
 {
+    /// <summary>Le plus long des textes ordinaires, avec son heure.</summary>
+    public const string WidestSaved = "Enregistré à 00 h 00";
+
+    public const string Saving = "Enregistrement en cours";
+
     [ObservableProperty]
     public partial string Mode { get; set; } = "";
 
@@ -40,11 +45,11 @@ internal sealed partial class LabelState : ObservableObject
         Text = text;
     }
 
-    public void Busy(string text)
+    public void Save()
     {
         IsBusy = true;
         IsWarning = false;
         Picture = null;
-        Text = text;
+        Text = Saving;
     }
 }

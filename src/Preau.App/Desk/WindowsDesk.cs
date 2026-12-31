@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 using Avalonia.Controls;
-using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using Preau.Core;
 using Preau.Core.Copies;
@@ -35,7 +35,7 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
     public void OpenAllCopies() => Open(paths.Copies);
 
-    public UsbKey? FindKey() => UsbKey.Find();
+    public Task<IReadOnlyList<UsbKey>> ListKeysAsync() => UsbKey.ListAsync();
 
     public Task<DeliveryResult> DeliverAsync(UsbKey key, StoredCopy copy, string studentName) => Task.Run(() =>
     {
@@ -88,7 +88,32 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
     public void CopyExtension(string file, string name) => File.Copy(file, Path.Combine(paths.Extensions, name), overwrite: true);
 
-    public Task CopyTextAsync(string text) => window()?.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask;
+    public async Task<bool> SaveReportAsync(PreauSettings settings)
+    {
+        if (window() is not { } owner)
+        {
+            return false;
+        }
+
+        IStorageFile? file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Enregistrer le rapport",
+            SuggestedFileName = $"Rapport Préau {DateTime.Now:yyyy-MM-dd}.txt",
+            DefaultExtension = "txt",
+            SuggestedStartLocation = await owner.StorageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Desktop),
+        });
+        if (file?.TryGetLocalPath() is not { } path)
+        {
+            return false;
+        }
+
+        Reply status = await _link.SendAsync(new Request { Kind = RequestKind.Status });
+        await Task.Run(() => File.WriteAllText(path, SupportReport.Write(paths, status, settings), Encoding.UTF8));
+        Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\""))?.Dispose();
+        return true;
+    }
+
+    public void OpenPage(Uri address) => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose();
 
     public void StartUpdate()
     {

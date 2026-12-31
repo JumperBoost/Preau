@@ -18,7 +18,7 @@ internal sealed partial class CopyRow(CopyCard card) : ObservableObject
 internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> settings)
     : DeskPage("Copies", "Elles restent sur ce PC, même après la copie sur une clé.")
 {
-    public override double SheetWidth => 800;
+    public override object? Side => this;
 
     [ObservableProperty]
     public partial IReadOnlyList<CopyMonth> Months { get; private set; } = [];
@@ -30,13 +30,17 @@ internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> setting
     [ObservableProperty]
     public partial string? Note { get; private set; }
 
-    public override Task OpenAsync()
-    {
-        Load(null);
-        return Task.CompletedTask;
-    }
+    /// <summary>Plusieurs clés sont branchées : c'est à la personne de dire laquelle.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<UsbKey> Keys { get; private set; } = [];
 
-    public void Select(string folder) => Load(folder);
+    /// <summary>Faux : la page dit à quoi elle servira, plutôt que de rester vide.</summary>
+    [ObservableProperty]
+    public partial bool IsEmpty { get; private set; }
+
+    public override Task OpenAsync() => LoadAsync(null);
+
+    public Task SelectAsync(string folder) => LoadAsync(folder);
 
     [RelayCommand]
     private void Select(CopyRow row)
@@ -48,6 +52,7 @@ internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> setting
 
         Selected = row.Card;
         Note = null;
+        Keys = [];
     }
 
     [RelayCommand]
@@ -56,18 +61,27 @@ internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> setting
     [RelayCommand]
     private async Task DeliverAsync()
     {
-        CopyCard card = Selected!;
-        if (desk.FindKey() is not { } key)
+        IReadOnlyList<UsbKey> keys = await desk.ListKeysAsync();
+        if (keys.Count == 1)
         {
-            Note = "Brancher une clé, puis recommencer.";
+            await DeliverToAsync(keys[0]);
             return;
         }
 
+        Keys = keys;
+        Note = keys.Count == 0 ? "Brancher une clé, puis recommencer." : "Plusieurs clés sont branchées. Choisir la bonne.";
+    }
+
+    [RelayCommand]
+    private async Task DeliverToAsync(UsbKey key)
+    {
+        CopyCard card = Selected!;
+        Keys = [];
         Note = "Copie en cours, ne pas retirer la clé.";
         DeliveryResult result = await desk.DeliverAsync(key, card.Copy, settings().StudentName);
         if (result.Succeeded)
         {
-            Load(card.Copy.Folder);
+            await LoadAsync(card.Copy.Folder);
         }
 
         Note = result.Problem switch
@@ -80,20 +94,19 @@ internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> setting
         };
     }
 
-    private void Load(string? folder)
+    private async Task LoadAsync(string? folder)
     {
         PreauSettings current = settings();
-        CopyRow[] rows = [.. desk.ListCopies().Select((c, i) => new CopyRow(new CopyCard(c, current, i)))];
+        IReadOnlyList<StoredCopy> copies = await Task.Run(desk.ListCopies);
+        CopyRow[] rows = [.. copies.Select((c, i) => new CopyRow(new CopyCard(c, current, i)))];
         Months = [.. rows.GroupBy(r => r.Card.Month).Select(g => new CopyMonth(g.Key, [.. g]))];
+        IsEmpty = rows.Length == 0;
         Selected = null;
         Note = null;
+        Keys = [];
         if ((rows.FirstOrDefault(r => r.Card.Copy.Folder == folder) ?? rows.FirstOrDefault()) is { } row)
         {
             Select(row);
-        }
-        else
-        {
-            Text = "Aucune copie pour l'instant. Elles arriveront ici après chaque contrôle.";
         }
     }
 }

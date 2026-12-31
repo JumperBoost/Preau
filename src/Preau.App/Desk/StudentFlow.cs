@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Preau.Core.Copies;
 using Preau.Core.Link;
 using Preau.Core.Settings;
 
@@ -14,6 +15,7 @@ internal sealed partial class StudentFlow : ObservableObject
     private readonly TimeProvider _clock;
     private readonly Action<Appearance> _applyAppearance;
     private PreauSettings _settings;
+    private bool _isRefreshing;
 
     public StudentFlow(IDesk desk, PreauSettings settings, TimeProvider clock, Action<Appearance> applyAppearance)
     {
@@ -22,12 +24,19 @@ internal sealed partial class StudentFlow : ObservableObject
         _clock = clock;
         _applyAppearance = applyAppearance;
         Look = new LookEditor(() => _settings.Appearance, ChangeLook);
+        Departure = new Departure(desk, settings.AccountName);
+        Departure.Left += (_, _) => IsLeaving = false;
     }
 
     public LookEditor Look { get; }
 
+    public Departure Departure { get; }
+
     [ObservableProperty]
-    public partial Readiness Status { get; private set; } = new(true, "", null);
+    [NotifyPropertyChangedFor(nameof(IsLoading))]
+    public partial Readiness Status { get; private set; } = Readiness.Loading;
+
+    public bool IsLoading => ReferenceEquals(Status, Readiness.Loading);
 
     [ObservableProperty]
     public partial string CheckedText { get; private set; } = "";
@@ -37,6 +46,9 @@ internal sealed partial class StudentFlow : ObservableObject
 
     [ObservableProperty]
     public partial bool HasMoreCopies { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasNoCopies { get; private set; }
 
     /// <summary>L'écran qui explique le passage à l'autre compte.</summary>
     [ObservableProperty]
@@ -52,26 +64,30 @@ internal sealed partial class StudentFlow : ObservableObject
     [ObservableProperty]
     public partial string? Problem { get; private set; }
 
-    public string CurrentInitial { get; } = Environment.UserName[..1].ToUpperInvariant();
-
-    public string AccountName => _settings.AccountName;
-
     public async Task RefreshAsync()
     {
+        if (_isRefreshing)
+        {
+            return;
+        }
+
+        _isRefreshing = true;
+        Task<IReadOnlyList<StoredCopy>> stored = Task.Run(_desk.ListCopies);
         Reply status = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
-        Status = Readiness.From(status, status.Report, _settings) is var readiness && readiness.IsReady && status.Report is not null
-            ? readiness with { Title = "Prêt pour un contrôle" }
-            : readiness;
+        Readiness readiness = Readiness.From(status, status.Report, _settings);
+        Status = readiness.IsReady && status.Report is not null ? readiness with { Title = "Prêt pour un contrôle" } : readiness;
         CheckedText = status.Report is { } report ? Readiness.DescribeTime(report.Time, _clock.GetLocalNow()) : "";
-        CopyCard[] copies = [.. _desk.ListCopies().Select((c, i) => new CopyCard(c, _settings, i))];
+        CopyCard[] copies = [.. (await stored).Select((c, i) => new CopyCard(c, _settings, i))];
         Copies = [.. copies.Take(RecentCopies)];
         HasMoreCopies = copies.Length > RecentCopies;
+        HasNoCopies = copies.Length == 0;
+        _isRefreshing = false;
     }
 
     [RelayCommand]
     private void Leave()
     {
-        Problem = null;
+        Departure.Problem = null;
         IsLeaving = true;
     }
 
@@ -80,21 +96,6 @@ internal sealed partial class StudentFlow : ObservableObject
 
     [RelayCommand]
     private void GoBack() => (IsLeaving, IsChangingLook) = (false, false);
-
-    [RelayCommand]
-    private async Task ContinueAsync()
-    {
-        // Un compte masqué doit réapparaître sur l'écran de connexion avant d'y aller.
-        Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.ShowAccount });
-        if (!reply.Ok)
-        {
-            Problem = reply.Message;
-            return;
-        }
-
-        IsLeaving = false;
-        _desk.ShowSignIn();
-    }
 
     [RelayCommand]
     private void OpenCopy(CopyCard card) => _desk.OpenCopy(card.Copy.Folder);

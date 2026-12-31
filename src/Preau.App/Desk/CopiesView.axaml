@@ -1,9 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+             xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.CopiesView" x:DataType="k:CopiesPage" ClipToBounds="False">
-  <Panel ClipToBounds="False">
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="-124,0,0,0">
-      <ItemsControl ItemsSource="{Binding Months}" Margin="124,0,8,30" ClipToBounds="False">
+  <DockPanel ClipToBounds="False">
+    <Panel DockPanel.Dock="Bottom" Classes="etroit">
+      <Border BorderThickness="0,2,0,0" BorderBrush="{DynamicResource Encre}" Padding="0,14,0,20" IsVisible="{Binding !IsEmpty}">
+        <k:CopyActions />
+      </Border>
+    </Panel>
+    <k:EmptyCopies DockPanel.Dock="Top" Margin="0,16,0,0" IsVisible="{Binding IsEmpty}" />
+    <ScrollViewer Classes="page">
+      <ItemsControl Classes="page" ItemsSource="{Binding Months}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="k:CopyMonth">
             <StackPanel ClipToBounds="False">
@@ -37,27 +43,5 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
-
-    <!-- Hors de la feuille, sur la table. -->
-    <Panel Width="320" Margin="0,-90,-404,0" HorizontalAlignment="Right" VerticalAlignment="Top" ClipToBounds="False"
-           IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}" TextElement.Foreground="White">
-      <k:CopySheet DataContext="{Binding Selected}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,90,0,0">
-        <k:CopySheet.RenderTransform>
-          <TransformGroup>
-            <ScaleTransform ScaleX="1.5" ScaleY="1.5" />
-            <RotateTransform Angle="4" />
-          </TransformGroup>
-        </k:CopySheet.RenderTransform>
-      </k:CopySheet>
-      <StackPanel Margin="0,352,0,0" Spacing="9">
-        <WrapPanel>
-          <TextBlock Classes="fort" Text="{Binding Selected.LongDate}" FontSize="{DynamicResource T20}" />
-          <TextBlock Text="{Binding Selected.Time, StringFormat=', {0}'}" FontSize="{DynamicResource T20}" />
-        </WrapPanel>
-        <Button Classes="preau retenu" Content="Copier sur une clé" Command="{Binding DeliverCommand}" HorizontalAlignment="Stretch" />
-        <Button Classes="preau table" Content="Ouvrir" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch" />
-        <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T17}" />
-      </StackPanel>
-    </Panel>
-  </Panel>
+  </DockPanel>
 </UserControl>

@@ -18,7 +18,7 @@
   <Panel ClipToBounds="False">
     <DockPanel Margin="56,28,56,0" VerticalAlignment="Top" TextElement.Foreground="White">
       <Button DockPanel.Dock="Left" Classes="preau table" Width="50" Height="50" Padding="0" Margin="0,0,22,0" VerticalAlignment="Center"
-              Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" AutomationProperties.Name="Retour à l'accueil">
+              Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" ToolTip.Tip="Retour à l'accueil" AutomationProperties.Name="Retour à l'accueil">
         <ThemeVariantScope RequestedThemeVariant="Light">
           <d:Picture Source="retour" Width="24" Height="24" />
         </ThemeVariantScope>
@@ -33,10 +33,10 @@
     <!-- La pochette garde ses couleurs dans les deux thèmes, comme les vrais objets. -->
     <ThemeVariantScope RequestedThemeVariant="Light" Margin="56,124,56,0">
       <Panel ClipToBounds="False" TextElement.Foreground="#17203D">
-        <Border Background="#61080E22" CornerRadius="18" Margin="13,13,-13,-600" />
-        <Border Background="#C9D6FA" CornerRadius="18" Margin="0,0,0,-600" />
+        <Border Background="#61080E22" CornerRadius="18" Margin="13,13,-13,-2000" />
+        <Border Background="#C9D6FA" CornerRadius="18" Margin="0,0,0,-2000" />
         <Border Background="#17203D" CornerRadius="18,18,0,0" Height="26" VerticalAlignment="Top" />
-        <d:Picture Source="trousse-fermeture" Width="1168" Height="26" VerticalAlignment="Top" />
+        <d:Zipper Height="26" VerticalAlignment="Top" />
         <DockPanel Margin="36,44,36,0">
           <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Legend}" Margin="0,0,0,16">
             <ItemsControl.ItemsPanel>
@@ -73,20 +73,23 @@
             </StackPanel>
           </Border>
 
-          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-24,0">
+          <TextBlock DockPanel.Dock="Top" Text="Un instant" FontSize="{DynamicResource T21}" IsVisible="{Binding IsLoading}" />
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-24,0" IsVisible="{Binding !IsLoading}">
             <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,24,24">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <UniformGrid Columns="2" ColumnSpacing="48" />
+                  <UniformGrid Classes="aides" ColumnSpacing="48" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="k:KitItem">
                   <Panel MinHeight="104">
-                    <Line StartPoint="0,1" EndPoint="524,1" Stroke="#8FA6EC" StrokeThickness="2" StrokeDashArray="4,3" />
+                    <Panel Height="2" VerticalAlignment="Top" ClipToBounds="True">
+                      <Line StartPoint="0,1" EndPoint="1400,1" Stroke="#8FA6EC" StrokeThickness="2" StrokeDashArray="4,3" HorizontalAlignment="Left" />
+                    </Panel>
                     <DockPanel>
                       <d:Picture DockPanel.Dock="Left" Source="{Binding Picture}" Width="130" Height="38" Margin="0,0,18,0" VerticalAlignment="Center" />
-                      <Button DockPanel.Dock="Right" Classes="preau" Height="46" FontSize="{DynamicResource T18}" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ActionLabel}" AutomationProperties.Name="{Binding SpokenAction}"
+                      <Button DockPanel.Dock="Right" Classes="preau petit" Margin="14,0,0,0" VerticalAlignment="Center" Content="{Binding ActionLabel}" AutomationProperties.Name="{Binding SpokenAction}"
                               Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsMissing}" IsEnabled="{Binding !IsBusy}" />
                       <StackPanel DockPanel.Dock="Right" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding !IsMissing}">
                         <ItemsControl ItemsSource="{Binding Chips}" ItemTemplate="{StaticResource Lettre}">
@@ -122,4 +125,13 @@
       </Panel>
     </ThemeVariantScope>
   </Panel>
+
+  <UserControl.Styles>
+    <Style Selector="UniformGrid.aides">
+      <Setter Property="Columns" Value="2" />
+    </Style>
+    <Style Selector="d|Stage:etroit UniformGrid.aides">
+      <Setter Property="Columns" Value="1" />
+    </Style>
+  </UserControl.Styles>
 </UserControl>

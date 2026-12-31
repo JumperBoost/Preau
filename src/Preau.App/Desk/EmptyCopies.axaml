@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Preau.App.Desk.EmptyCopies" ClipToBounds="False">
+  <!-- La place des copies, tant qu'il n'y en a pas. La couleur vient de l'endroit : la table ou le papier. -->
+  <StackPanel ClipToBounds="False" Spacing="22">
+    <StackPanel Orientation="Horizontal" Spacing="30" ClipToBounds="False">
+      <Rectangle Classes="place" RenderTransform="rotate(-2deg)" />
+      <Rectangle Classes="place" RenderTransform="rotate(1.5deg)" Opacity="0.35" />
+    </StackPanel>
+    <TextBlock Text="La copie de chaque contrôle sera gardée ici, avec la date et le mode." FontSize="{DynamicResource T18}" />
+  </StackPanel>
+  <UserControl.Styles>
+    <Style Selector="Rectangle.place">
+      <Setter Property="Width" Value="138" />
+      <Setter Property="Height" Value="172" />
+      <Setter Property="Stroke" Value="{Binding $parent[UserControl].Foreground}" />
+      <Setter Property="StrokeThickness" Value="2.5" />
+      <Setter Property="StrokeDashArray" Value="4,4" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>

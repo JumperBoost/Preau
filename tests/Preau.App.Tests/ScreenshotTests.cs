@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -25,6 +26,7 @@ public class ScreenshotTests
 
     private readonly SortedSet<string> _problems = [];
     private string _look = "";
+    private Size? _size;
 
     /// <summary>Un texte plus large ou plus espacé ne doit rien rendre illisible de plus.</summary>
     [AvaloniaTheory]
@@ -33,7 +35,7 @@ public class ScreenshotTests
     [InlineData(FontChoice.OpenDyslexic, true)]
     public async Task Texts_stay_readable_with_every_font(FontChoice font, bool isSpaced)
     {
-        App app = (App)Avalonia.Application.Current!;
+        App app = (App)Application.Current!;
         await DrawAllAsync();
         string[] before = [.. _problems];
         _problems.Clear();
@@ -50,6 +52,25 @@ public class ScreenshotTests
 
         string[] added = [.. _problems.Except(before)];
         Assert.True(added.Length == 0, string.Join(Environment.NewLine, added));
+    }
+
+    /// <summary>Une fenêtre ordinaire se redimensionne : rien ne doit y devenir illisible.</summary>
+    [AvaloniaTheory]
+    [InlineData(1920, 1040)]
+    [InlineData(1366, 700)]
+    [InlineData(1100, 580)]
+    [InlineData(1030, 1150)]
+    [InlineData(760, 720)]
+    public async Task Ordinary_windows_can_be_resized(double width, double height)
+    {
+        _size = new Size(width, height);
+        _look = $"-{width}x{height}";
+        await Many_modes(4);
+        await Setup_screens();
+        await Removal_screens();
+        await Management_screens("");
+        await Student_screens();
+        Assert.True(_problems.Count == 0, string.Join(Environment.NewLine, _problems));
     }
 
     private async Task DrawAllAsync()
@@ -80,12 +101,15 @@ public class ScreenshotTests
         await flow.BeginCommand.ExecuteAsync(null);
         await flow.FinishCommand.ExecuteAsync(null);
         Save(window, "eleve-3-fin");
-        desk.Key = new UsbKey("E:\\");
+        desk.Keys = [FakeDesk.Teacher, FakeDesk.Other];
+        await flow.RefreshAsync();
+        Save(window, "eleve-3-fin-deux-cles");
+        desk.Keys = [FakeDesk.Teacher];
         await flow.RefreshAsync();
         Save(window, "eleve-3-fin-cle");
         await flow.CloseSessionCommand.ExecuteAsync(null);
         Save(window, "eleve-4-message-cle");
-        await flow.DeliverCommand.ExecuteAsync(null);
+        await flow.DeliverCommand.ExecuteAsync(FakeDesk.Teacher);
         Save(window, "eleve-3-fin-verifiee");
     }
 
@@ -105,7 +129,7 @@ public class ScreenshotTests
         };
         HealthReport missing = FakePc.Report(
             new CheckItem("grammalecte", "Grammalecte", CheckState.Missing) { AidId = "grammalecte" },
-            new CheckItem("lirecouleur", "Syllabes en couleur", CheckState.Missing) { AidId = "lirecouleur" },
+            new CheckItem("lirecouleur", "LireCouleur", CheckState.Missing) { AidId = "lirecouleur" },
             new CheckItem("cartable-fantastique", "Cartable Fantastique", CheckState.Missing) { AidId = "cartable-fantastique" });
         ExamFlow exam = new(new FakeDesk { Report = missing }, settings, new FakeDesk.Clock());
         Window window = Show(new ExamView { DataContext = exam });
@@ -224,8 +248,7 @@ public class ScreenshotTests
     {
         FakePc pc = new();
         StudentFlow flow = new(pc, new PreauSettings(), new FakeDesk.Clock(), _ => { });
-        Window window = new() { Content = new StudentView { DataContext = flow }, Width = 980, Height = 566 };
-        window.Show();
+        Window window = Show(new StudentView { DataContext = flow }, 980, 566);
         await flow.RefreshAsync();
         Save(window, "acces-1-accueil");
         flow.LeaveCommand.Execute(null);
@@ -237,9 +260,9 @@ public class ScreenshotTests
 
     private static ExamFlow Create(FakeDesk desk) => new(desk, new PreauSettings(), new FakeDesk.Clock());
 
-    private static Window Show(Control content)
+    private Window Show(Control content, double width = 1280, double height = 720)
     {
-        Window window = new() { Content = content, Width = 1280, Height = 720 };
+        Window window = new() { Content = content, Width = _size?.Width ?? width, Height = _size?.Height ?? height };
         window.Show();
         return window;
     }

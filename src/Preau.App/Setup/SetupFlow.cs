@@ -21,6 +21,7 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(10);
 
     private readonly SheetRow _version = new($"Préau {machine.Version}", "Recherche d'une version plus récente", "points");
+    private readonly SheetRow _password = new("Mot de passe", "Facultatif. Sans lui, l'élève ouvre le compte en un clic.") { Password = "" };
     private readonly List<KitChoice> _choices = [];
     private bool _hasAccount;
 
@@ -125,7 +126,7 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
             "Un compte Windows à part, réservé aux contrôles. Il apparaîtra sur l'écran de connexion.",
             [
                 new SheetRow("Rien de personnel dedans", "Il est remis à neuf avant chaque contrôle.", "coche"),
-                new SheetRow("Mot de passe", "Facultatif. Sans lui, l'élève ouvre le compte en un clic.") { HasPassword = true },
+                _password,
             ],
             new SheetButton("Retour", ShowWindowsAsync, ButtonLook.Soft),
             new SheetButton("Continuer", ShowKitAsync));
@@ -184,7 +185,7 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
         List<SheetRow> rows = [new($"Préau {machine.Version}", "Dans Program Files, avec un service, et un raccourci sur le Bureau")];
         if (!_hasAccount)
         {
-            rows.Add(new SheetRow("Compte Examen", Password.Length == 0 ? "Un compte Windows standard, sans mot de passe" : "Un compte Windows standard, avec mot de passe"));
+            rows.Add(new SheetRow("Compte Examen", string.IsNullOrEmpty(_password.Password) ? "Un compte Windows standard, sans mot de passe" : "Un compte Windows standard, avec mot de passe"));
         }
 
         if (wanted.Length > 0)
@@ -291,14 +292,14 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
     private async Task CreateAccountAsync()
     {
         Reply reply = await machine.SendAsync(
-            new Request { Kind = RequestKind.CreateAccount, Password = Password.Length == 0 ? null : Password }, AccountTimeout);
+            new Request { Kind = RequestKind.CreateAccount, Password = _password.Password }, AccountTimeout);
         if (!reply.Ok)
         {
             throw new InvalidOperationException(reply.Message ?? "Le compte n'a pas pu être créé.");
         }
 
         _hasAccount = true;
-        Password = "";
+        _password.Password = "";
     }
 
     private Task InstallAsync(KitChoice choice, SheetRow row) => choice.File is { } file

@@ -57,8 +57,12 @@ internal sealed partial class SheetRow(string title, string text, string? pictur
     /// <summary>La phrase à montrer une fois la ligne réussie, si elle n'est pas celle d'avant.</summary>
     public string? Outcome { get; set; }
 
-    /// <summary>La ligne contient la case du mot de passe.</summary>
-    public bool HasPassword { get; init; }
+    /// <summary>Null : pas de case pour un mot de passe.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPassword))]
+    public partial string? Password { get; set; }
+
+    public bool HasPassword => Password is not null;
 }
 
 /// <summary>Une étape de la colonne de gauche.</summary>

@@ -69,7 +69,7 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
     : DeskPage("La trousse", "Toutes les aides, et les modes qui les utilisent.")
 {
     private static readonly HashSet<string> Drawn =
-        ["correcteur", "grammalecte", "pdf", "lecture-vocale", "cartable-fantastique", "calculatrice", "geogebra"];
+        ["correcteur", "grammalecte", "pdf", "lecture-vocale", "loupe", "cartable-fantastique", "calculatrice", "geogebra"];
 
     [ObservableProperty]
     public partial IReadOnlyList<ModeChip> Legend { get; private set; } = [];

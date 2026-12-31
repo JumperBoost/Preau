@@ -23,7 +23,11 @@ internal sealed class FakeDesk : IExamDesk
 
     public bool CloseWorks { get; set; } = true;
 
-    public UsbKey? Key { get; set; }
+    public static UsbKey Teacher { get; } = new(@"E:\", "PROF (E:)");
+
+    public static UsbKey Other { get; } = new(@"F:\", "PHOTOS (F:)");
+
+    public IReadOnlyList<UsbKey> Keys { get; set; } = [];
 
     public DeliveryProblem Problem { get; set; }
 
@@ -72,10 +76,15 @@ internal sealed class FakeDesk : IExamDesk
 
     public Task<bool> SaveChangedAsync() => Task.FromResult(OfficeAnswers);
 
-    public UsbKey? FindKey() => Key;
+    public Task<IReadOnlyList<UsbKey>> ListKeysAsync() => Task.FromResult(Keys);
 
-    public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work) =>
-        Task.FromResult(new DeliveryResult(Problem, "Copie"));
+    public UsbKey? Delivered { get; private set; }
+
+    public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work)
+    {
+        Delivered = key;
+        return Task.FromResult(new DeliveryResult(Problem, "Copie"));
+    }
 
     /// <summary>L'élève a ouvert un dossier interdit.</summary>
     public bool HasStrayed { get; set; }

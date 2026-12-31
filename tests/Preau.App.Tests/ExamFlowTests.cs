@@ -63,10 +63,10 @@ public class ExamFlowTests
         Assert.Equal(ExamPage.Finish, _flow.Page);
         Assert.False(_flow.Finish.CanDeliver);
 
-        _desk.Key = new UsbKey("E:\\");
+        _desk.Keys = [FakeDesk.Teacher];
         await _flow.RefreshAsync();
-        Assert.True(_flow.Finish.CanDeliver);
-        await _flow.DeliverCommand.ExecuteAsync(null);
+        Assert.Equal(FakeDesk.Teacher, _flow.Finish.OnlyKey);
+        await _flow.DeliverCommand.ExecuteAsync(_flow.Finish.OnlyKey);
         Assert.True(_flow.Finish.IsDelivered);
         Assert.Contains(_desk.Requests, r => r.Kind == RequestKind.Delivered);
 
@@ -78,7 +78,7 @@ public class ExamFlowTests
     [AvaloniaFact]
     public async Task Closing_with_an_unused_key_asks_first()
     {
-        _desk.Key = new UsbKey("E:\\");
+        _desk.Keys = [FakeDesk.Teacher];
         await WriteAsync();
         await _flow.FinishCommand.ExecuteAsync(null);
         await _flow.CloseSessionCommand.ExecuteAsync(null);
@@ -89,17 +89,31 @@ public class ExamFlowTests
         Assert.Contains(_desk.Requests, r => r.Kind == RequestKind.Close);
     }
 
+    [AvaloniaFact]
+    public async Task With_several_keys_the_pupil_says_which_one()
+    {
+        _desk.Keys = [FakeDesk.Teacher, FakeDesk.Other];
+        await WriteAsync();
+        await _flow.FinishCommand.ExecuteAsync(null);
+
+        Assert.Null(_flow.Finish.OnlyKey);
+        Assert.Equal(_desk.Keys, _flow.Finish.Choices);
+        await _flow.DeliverCommand.ExecuteAsync(FakeDesk.Other);
+        Assert.Equal(FakeDesk.Other, _desk.Delivered);
+        Assert.Empty(_flow.Finish.Choices);
+    }
+
     [AvaloniaTheory]
     [InlineData(DeliveryProblem.KeyFull, "La clé est pleine")]
     [InlineData(DeliveryProblem.KeyRemoved, "La clé a été retirée trop tôt")]
     [InlineData(DeliveryProblem.CopyDiffers, "La copie n'est pas arrivée sur la clé")]
     public async Task A_key_problem_is_explained(DeliveryProblem problem, string title)
     {
-        _desk.Key = new UsbKey("E:\\");
+        _desk.Keys = [FakeDesk.Teacher];
         _desk.Problem = problem;
         await WriteAsync();
         await _flow.FinishCommand.ExecuteAsync(null);
-        await _flow.DeliverCommand.ExecuteAsync(null);
+        await _flow.DeliverCommand.ExecuteAsync(FakeDesk.Teacher);
 
         Assert.Equal(title, _flow.Message?.Title);
         Assert.False(_flow.Finish.IsDelivered);

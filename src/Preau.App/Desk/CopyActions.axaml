@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:a="using:Preau.App" xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+             x:Class="Preau.App.Desk.CopyActions" x:DataType="k:CopiesPage">
+  <!-- Ce qu'on peut faire de la copie choisie : sur la table, ou en bas de la feuille si la fenêtre est étroite. -->
+  <StackPanel Spacing="10">
+    <WrapPanel>
+      <TextBlock Classes="fort" Text="{Binding Selected.LongDate}" FontSize="{DynamicResource T20}" />
+      <TextBlock Text="{Binding Selected.Time, StringFormat=', {0}'}" FontSize="{DynamicResource T20}" />
+    </WrapPanel>
+    <UniformGrid Classes="boutons" ColumnSpacing="12" RowSpacing="10">
+      <Button Classes="preau" Classes.retenu="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
+              Content="Copier sur une clé" Command="{Binding DeliverCommand}" HorizontalAlignment="Stretch" Padding="12,0" />
+      <Button Classes="preau contour" Classes.table="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
+              Content="Ouvrir" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch" Padding="12,0" />
+    </UniformGrid>
+    <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <ItemsControl ItemsSource="{Binding Keys}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="a:UsbKey">
+          <Button Classes="preau contour petit" HorizontalAlignment="Stretch" Command="{Binding $parent[k:CopyActions].((k:CopiesPage)DataContext).DeliverToCommand}" CommandParameter="{Binding}"
+                  AutomationProperties.Name="{Binding Action}">
+            <TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+  <UserControl.Styles>
+    <Style Selector="UniformGrid.boutons">
+      <Setter Property="Columns" Value="1" />
+    </Style>
+    <Style Selector="d|Stage:etroit UniformGrid.boutons">
+      <Setter Property="Columns" Value="2" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>

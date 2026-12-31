@@ -6,6 +6,7 @@ using Preau.App.Kit;
 using Preau.App.Sheets;
 using Preau.Core.Aids;
 using Preau.Core.Checks;
+using Preau.Core.Copies;
 using Preau.Core.Link;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
@@ -15,7 +16,8 @@ namespace Preau.App.Desk;
 
 /// <summary>Un mode sur l'accueil.</summary>
 /// <param name="Size">Hauteur de la tuile.</param>
-internal sealed record ModeTile(string Name, string Aids, IBrush Color, string Picture, bool IsReady, double Size)
+/// <param name="Problem">Ce qui manque à ce mode, ou null.</param>
+internal sealed record ModeTile(string Name, string Aids, IBrush Color, string Picture, string? Problem, double Size)
 {
     private const double Tall = 110;
     private const double Short = 80;
@@ -24,14 +26,34 @@ internal sealed record ModeTile(string Name, string Aids, IBrush Color, string P
     public bool IsTall => Size > Tall;
 
     public bool HasAids => Size > Short;
+
+    public bool IsReady => Problem is null;
 }
 
 /// <summary>Une ligne de l'accueil, qui ouvre une page.</summary>
 internal sealed record HomeLine(string? Number, string? Sign, string Name, string Value, IRelayCommand Command);
 
-/// <summary>Ce qu'il faut savoir avant le prochain contrôle, en une phrase.</summary>
-internal sealed record Readiness(bool IsReady, string Title, string? Detail)
+/// <summary>La page de Gestion qui règle un problème.</summary>
+internal enum Remedy
 {
+    None,
+    Kit,
+    Software,
+}
+
+/// <summary>Ce qu'il faut savoir avant le prochain contrôle, en une phrase.</summary>
+internal sealed record Readiness(bool IsReady, string Title, string? Detail, Remedy Remedy = Remedy.None)
+{
+    /// <summary>Ce qui s'affiche avant la première réponse du service.</summary>
+    public static Readiness Loading { get; } = new(true, "Un instant", "Préau regarde si tout est prêt.");
+
+    public string? RemedyLabel => Remedy switch
+    {
+        Remedy.Kit => "Installer",
+        Remedy.Software => "Voir le détail",
+        _ => null,
+    };
+
     public static Readiness From(Reply status, HealthReport? report, PreauSettings settings)
     {
         if (!status.Ok)
@@ -51,21 +73,21 @@ internal sealed record Readiness(bool IsReady, string Title, string? Detail)
 
         CheckItem[] broken = [.. report.Items.Where(i => i.State is CheckState.Blocked or CheckState.Open or CheckState.Failed)];
         CheckItem[] missing = [.. report.Items.Where(i => i.State == CheckState.Missing)];
-        if (missing.FirstOrDefault(i => i.AidId is null) is { } required)
+        if (missing.FirstOrDefault(AidProblem.IsLibreOffice) is { } required)
         {
-            return new(false, $"{required.Name} n'est pas installé", "Il est dans la trousse, à installer.");
+            return new(false, $"{required.Name} n'est pas installé", "Sans lui, aucune feuille ne s'ouvre.", Remedy.Kit);
         }
 
         if (broken.Length > 0)
         {
-            return new(false, "À vérifier avant le prochain contrôle", string.Join(", ", broken.Select(i => i.Name)));
+            return new(false, "À vérifier avant le prochain contrôle", string.Join(", ", broken.Select(i => i.Name)), Remedy.Software);
         }
 
         return missing.Length switch
         {
             0 => new(true, "Prêt pour le prochain contrôle", null),
-            1 => new(true, "Prêt, mais il manque une aide", missing[0].Name),
-            _ => new(true, $"Prêt, mais il manque {missing.Length} aides", string.Join(", ", missing.Select(i => i.Name))),
+            1 => new(true, "Prêt, mais il manque une aide", missing[0].Name, Remedy.Kit),
+            _ => new(true, $"Prêt, mais il manque {missing.Length} aides", string.Join(", ", missing.Select(i => i.Name)), Remedy.Kit),
         };
     }
 
@@ -88,6 +110,7 @@ internal sealed partial class DeskFlow : ObservableObject
     private const double ModesHeight = 190;
     private const double ModesSpacing = 12;
 
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(10);
 
     private readonly IDesk _desk;
@@ -100,9 +123,11 @@ internal sealed partial class DeskFlow : ObservableObject
     private readonly SettingsPage _settingsPage;
     private readonly VersionPage _version;
     private readonly InternetPage _internet = new();
+    private readonly DeparturePage _departure;
     private PreauSettings _settings;
     private HealthReport? _report;
     private UpdateStatus? _update;
+    private bool _isRefreshing;
 
     public DeskFlow(IDesk desk, IKit kit, PreauSettings settings, TimeProvider clock, Action<Appearance> applyAppearance)
     {
@@ -112,10 +137,13 @@ internal sealed partial class DeskFlow : ObservableObject
         _applyAppearance = applyAppearance;
         _copies = new CopiesPage(desk, () => _settings);
         _kit = new KitPage(desk, kit, () => _settings, Save, () => Catalog);
-        _modes = new ModesPage(() => _settings, Save, () => Catalog);
+        _modes = new ModesPage(() => _settings, Save, () => Catalog, () => _report);
         _software = new SoftwarePage(desk, () => _settings, () => Catalog, () => _report);
-        _version = new VersionPage(desk);
+        _version = new VersionPage(desk, () => _settings);
         _settingsPage = new SettingsPage(desk, () => _settings, Save);
+        Departure departure = new(desk, settings.AccountName);
+        departure.Left += (_, _) => Page = null;
+        _departure = new DeparturePage(departure);
     }
 
     /// <summary>Null : l'accueil.</summary>
@@ -126,7 +154,10 @@ internal sealed partial class DeskFlow : ObservableObject
     public bool IsHome => Page is null;
 
     [ObservableProperty]
-    public partial Readiness Status { get; private set; } = new(true, "", null);
+    [NotifyPropertyChangedFor(nameof(IsLoading))]
+    public partial Readiness Status { get; private set; } = Readiness.Loading;
+
+    public bool IsLoading => ReferenceEquals(Status, Readiness.Loading);
 
     [ObservableProperty]
     public partial string CheckedText { get; private set; } = "";
@@ -148,8 +179,12 @@ internal sealed partial class DeskFlow : ObservableObject
     [ObservableProperty]
     public partial IReadOnlyList<CopyCard> Copies { get; private set; } = [];
 
+    /// <summary>Faux : la table montre où elles arriveront.</summary>
     [ObservableProperty]
-    public partial string CopiesTitle { get; private set; } = "";
+    public partial bool HasNoCopies { get; private set; }
+
+    [ObservableProperty]
+    public partial string CopiesTitle { get; private set; } = "Copies";
 
     [ObservableProperty]
     public partial bool HasMoreCopies { get; private set; }
@@ -165,17 +200,20 @@ internal sealed partial class DeskFlow : ObservableObject
     /// <summary>À l'ouverture, puis toutes les quelques secondes : une vérification ou un contrôle a pu passer.</summary>
     public async Task RefreshAsync()
     {
-        if (!IsHome || IsChecking)
+        if (!IsHome || IsChecking || _isRefreshing)
         {
             return;
         }
 
+        _isRefreshing = true;
+        Task<IReadOnlyList<StoredCopy>> copies = Task.Run(_desk.ListCopies);
         Reply status = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         _report = status.Report ?? _report;
         _update = status.Update ?? _update;
-        Status = Readiness.From(status, _report, _settings);
+        LoadHome(await copies);
         CheckedText = _report is { } report ? Readiness.DescribeTime(report.Time, _clock.GetLocalNow()) : "";
-        LoadHome();
+        Status = Readiness.From(status, _report, _settings);
+        _isRefreshing = false;
     }
 
     [RelayCommand(CanExecute = nameof(CanCheck))]
@@ -197,8 +235,8 @@ internal sealed partial class DeskFlow : ObservableObject
     [RelayCommand]
     private async Task OpenCopyAsync(CopyCard card)
     {
-        await OpenAsync(_copies);
-        _copies.Select(card.Copy.Folder);
+        Page = _copies;
+        await _copies.SelectAsync(card.Copy.Folder);
     }
 
     [RelayCommand]
@@ -227,19 +265,35 @@ internal sealed partial class DeskFlow : ObservableObject
     private Task OpenSettingsAsync() => OpenAsync(_settingsPage);
 
     [RelayCommand]
+    private Task OpenDepartureAsync() => OpenAsync(_departure);
+
+    /// <summary>Le bouton à côté du problème annoncé sur l'accueil.</summary>
+    [RelayCommand]
+    private Task FixAsync() => OpenAsync(Status.Remedy == Remedy.Kit ? _kit : _software);
+
+    [RelayCommand]
     private async Task GoHomeAsync()
     {
         Page = null;
         await RefreshAsync();
     }
 
+    /// <summary>La page s'ouvre tout de suite. Si son contenu tarde, elle le dit.</summary>
     private async Task OpenAsync(DeskPage page)
     {
-        await page.OpenAsync();
+        Task opening = page.OpenAsync();
+        if (await Task.WhenAny(opening, Task.Delay(Patience)) != opening)
+        {
+            page.IsLoading = true;
+            Page = page;
+        }
+
+        await opening;
+        page.IsLoading = false;
         Page = page;
     }
 
-    private void LoadHome()
+    private void LoadHome(IReadOnlyList<StoredCopy> stored)
     {
         HashSet<string> missing = [.. (_report?.Items ?? []).Where(i => i.State != CheckState.Ok && i.AidId is not null).Select(i => i.AidId!)];
         int count = _settings.Modes.Count;
@@ -253,7 +307,7 @@ internal sealed partial class DeskFlow : ObservableObject
                 m.Aids.Count switch { 0 => "aucune aide", 1 => "1 aide", int n => $"{n} aides" },
                 Colors.Of(m.Color),
                 $"mode-{(i % ModePictures) + 1}",
-                !m.Aids.Any(missing.Contains),
+                DescribeProblem(m, missing),
                 size)),
         ];
         _software.Load();
@@ -266,13 +320,20 @@ internal sealed partial class DeskFlow : ObservableObject
             new(null, version.Sign, $"Préau {_desk.Version}", version.Value, OpenVersionCommand),
             new(null, null, "Réglages", "police, thème, compte", OpenSettingsCommand),
         ];
-        CopyCard[] copies = [.. _desk.ListCopies().Select((c, i) => new CopyCard(c, _settings, i))];
+        CopyCard[] copies = [.. stored.Select((c, i) => new CopyCard(c, _settings, i))];
         Copies = [.. copies.Take(RecentCopies)];
         HasMoreCopies = copies.Length > RecentCopies;
-        CopiesTitle = copies.Length switch { 0 => "Les copies arriveront ici", 1 => "1 copie", int n => $"{n} copies" };
+        HasNoCopies = copies.Length == 0;
+        CopiesTitle = copies.Length switch { 0 => "Copies", 1 => "1 copie", int n => $"{n} copies" };
         Aid[] ready = [.. Catalog.All.Where(a => _settings.Modes.Any(m => m.Allows(a.Id)) && !missing.Contains(a.Id))];
         KitTitle = ready.Length switch { 0 => "La trousse est vide", 1 => "1 aide dans la trousse", int n => $"{n} aides dans la trousse" };
         KitText = string.Join(", ", ready.Select(a => a.Name));
+    }
+
+    private string? DescribeProblem(ExamMode mode, HashSet<string> missing)
+    {
+        string[] names = [.. mode.Aids.Where(missing.Contains).Select(id => Catalog.Find(id)?.Name).OfType<string>()];
+        return names.Length == 0 ? null : $"Il manque : {string.Join(", ", names)}";
     }
 
     private void Save(PreauSettings settings)
@@ -286,7 +347,7 @@ internal sealed partial class DeskFlow : ObservableObject
 /// <summary>Ce que Préau fait d'Internet. Rien à régler : c'est la même chose dans tous les modes.</summary>
 internal sealed class InternetPage() : DeskPage("Internet", "Coupé à l'ouverture du contrôle, rétabli à la fermeture.")
 {
-    public override string Picture => "table-internet";
+    public override object? Side { get; } = new TablePicture("table-internet");
 
     public IReadOnlyList<SheetRow> Rows { get; } =
     [

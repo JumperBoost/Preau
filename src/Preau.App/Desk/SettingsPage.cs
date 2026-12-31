@@ -9,7 +9,18 @@ namespace Preau.App.Desk;
 internal sealed partial class SettingsPage(IDesk desk, Func<PreauSettings> settings, Action<PreauSettings> save)
     : DeskPage("Réglages", "Ils changent les écrans de Préau, jamais la copie.")
 {
-    public override string Picture => "table-reglages";
+    // En minutes, après la fermeture de la session.
+    private static readonly int[] ResumeSteps = [0, 5, 15, 30, 60, 120, PreauSettings.LongestResume];
+
+    public override object? Side { get; } = new TablePicture("table-reglages");
+
+    public string ResumeText => settings().ResumeMinutes switch
+    {
+        0 => "Jamais",
+        < 60 and int minutes => $"{minutes} minutes",
+        60 => "1 heure",
+        int minutes => $"{minutes / 60} heures",
+    };
 
     public LookEditor Look { get; } = new(() => settings().Appearance, look => save(settings() with { Appearance = look }));
 
@@ -38,11 +49,32 @@ internal sealed partial class SettingsPage(IDesk desk, Func<PreauSettings> setti
     [ObservableProperty]
     public partial string? Note { get; private set; }
 
-    public override Task OpenAsync()
+    public override async Task OpenAsync()
     {
         IsChangingPassword = false;
         Note = null;
-        return Task.CompletedTask;
+        Reply status = await desk.SendAsync(new Request { Kind = RequestKind.Status });
+        if (status.AccountRecreated is { } time)
+        {
+            Note = $"Le compte Examen avait été supprimé. Préau l'a refait le {time.LocalDateTime:dd/MM à HH:mm}, sans mot de passe. Les copies sont toujours là.";
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanShortenResume))]
+    private void ShortenResume() => ChangeResume(ResumeSteps.Last(s => s < settings().ResumeMinutes));
+
+    private bool CanShortenResume() => settings().ResumeMinutes > ResumeSteps[0];
+
+    [RelayCommand(CanExecute = nameof(CanExtendResume))]
+    private void ExtendResume() => ChangeResume(ResumeSteps.First(s => s > settings().ResumeMinutes));
+
+    private bool CanExtendResume() => settings().ResumeMinutes < ResumeSteps[^1];
+
+    private void ChangeResume(int minutes)
+    {
+        Change(settings() with { ResumeMinutes = minutes });
+        ShortenResumeCommand.NotifyCanExecuteChanged();
+        ExtendResumeCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand]

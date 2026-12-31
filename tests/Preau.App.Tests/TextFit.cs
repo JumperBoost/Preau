@@ -41,23 +41,40 @@ internal static class TextFit
                 }
             }
 
-            Rect inside = block.TextLayout.HitTestTextRange(0, text.Length).Aggregate((a, b) => a.Union(b));
-            Rect area = inside.TransformToAABB(matrix);
-            Rect visible = FindVisible(block, window);
-            if (visible.Width <= 0 || visible.Height <= 0)
+            Rect[] parts = [.. block.TextLayout.HitTestTextRange(0, text.Length)];
+            if (parts.Length == 0)
             {
-                continue; // Plus bas dans une page qui défile.
+                problems.Add($"sans place : {text}");
+                continue;
             }
 
+            Rect inside = parts.Aggregate((a, b) => a.Union(b));
+            Rect area = inside.TransformToAABB(matrix);
+            Rect visible = FindVisible(block, window);
             bool isScrolled = block.FindAncestorOfType<ScrollViewer>() is not null;
+            if (visible.Width <= 0 || visible.Height <= 0 || !visible.Intersects(area))
+            {
+                if (!isScrolled)
+                {
+                    problems.Add($"caché : {text}");
+                }
+
+                continue; // Sinon, plus bas dans une page qui défile.
+            }
+
             if (area.Left < visible.Left - Tolerance || area.Right > visible.Right + Tolerance
                 || (!isScrolled && (area.Top < visible.Top - Tolerance || area.Bottom > visible.Bottom + Tolerance)))
             {
-                problems.Add($"dépasse : {text}");
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"dépasse : {text} ({area} dans {visible})"));
             }
 
             if (block.FindAncestorOfType<Button>() is { } button && button.TransformToVisual(window) is { } place)
             {
+                if (button.FindAncestorOfType<WrapPanel>() is { } row && button.TranslatePoint(new Point(0, button.Bounds.Height), row) is { } bottom && bottom.Y > row.Bounds.Height + Tolerance)
+                {
+                    problems.Add($"bouton sous sa rangée : {text}");
+                }
+
                 Rect slot = new Rect(button.Bounds.Size).TransformToAABB(place);
                 if (area.Top < slot.Top - Tolerance || area.Bottom > slot.Bottom + Tolerance)
                 {

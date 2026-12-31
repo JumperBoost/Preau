@@ -1,4 +1,3 @@
-using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Preau.App.Sheets;
@@ -16,7 +15,9 @@ internal abstract partial class SheetFlow : ObservableObject
 
     public bool HasSteps => Steps.Count > 0;
 
-    public Thickness SheetMargin => HasSteps ? new Thickness(340, 40, 60, 0) : new Thickness(56, 40, 364, 0);
+    /// <summary>« Étape 2 sur 4, Trousse » : remplace la colonne quand la fenêtre est étroite.</summary>
+    [ObservableProperty]
+    public partial string? StepText { get; private set; }
 
     [ObservableProperty]
     public partial string Title { get; protected set; } = "";
@@ -33,9 +34,6 @@ internal abstract partial class SheetFlow : ObservableObject
 
     [ObservableProperty]
     public partial IReadOnlyList<SheetButton> Buttons { get; protected set; } = [];
-
-    [ObservableProperty]
-    public partial string Password { get; set; } = "";
 
     /// <summary>La fenêtre se ferme.</summary>
     public event EventHandler? Finished;
@@ -56,6 +54,8 @@ internal abstract partial class SheetFlow : ObservableObject
             Steps[i].IsDone = i < current;
             Steps[i].IsCurrent = i == current;
         }
+
+        StepText = $"Étape {Steps[current].Number} sur {Steps.Count}, {Steps[current].Name}";
     }
 
     /// <summary>Le premier écran, avant même de savoir quoi dire : une fenêtre vide ferait croire à une panne.</summary>

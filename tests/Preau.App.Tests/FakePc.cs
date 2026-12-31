@@ -33,7 +33,9 @@ internal sealed class FakePc : IDesk
 
     public PreauSettings? Saved { get; private set; }
 
-    public UsbKey? Key { get; set; }
+    public IReadOnlyList<UsbKey> Keys { get; set; } = [];
+
+    public UsbKey? Delivered { get; private set; }
 
     public DeliveryProblem Problem { get; set; }
 
@@ -41,7 +43,8 @@ internal sealed class FakePc : IDesk
 
     public string? CopiedExtension { get; private set; }
 
-    public string? CopiedText { get; private set; }
+    /// <summary>Faux : l'administrateur a fermé la fenêtre « Enregistrer sous ».</summary>
+    public bool ReportWanted { get; set; } = true;
 
     public string? Opened { get; private set; }
 
@@ -76,10 +79,11 @@ internal sealed class FakePc : IDesk
 
     public void OpenAllCopies() => Opened = "toutes";
 
-    public UsbKey? FindKey() => Key;
+    public Task<IReadOnlyList<UsbKey>> ListKeysAsync() => Task.FromResult(Keys);
 
     public Task<DeliveryResult> DeliverAsync(UsbKey key, StoredCopy copy, string studentName)
     {
+        Delivered = key;
         if (Problem == DeliveryProblem.None)
         {
             Copies[Copies.IndexOf(copy)] = copy with { Record = copy.Record with { DeliveredToKey = true } };
@@ -94,11 +98,9 @@ internal sealed class FakePc : IDesk
 
     public void CopyExtension(string file, string name) => CopiedExtension = name;
 
-    public Task CopyTextAsync(string text)
-    {
-        CopiedText = text;
-        return Task.CompletedTask;
-    }
+    public Task<bool> SaveReportAsync(PreauSettings settings) => Task.FromResult(ReportWanted);
+
+    public void OpenPage(Uri address) => Opened = address.AbsoluteUri;
 
     public bool UpdateStarted { get; private set; }
 

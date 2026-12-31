@@ -23,7 +23,7 @@ internal interface IDesk
 
     void OpenAllCopies();
 
-    UsbKey? FindKey();
+    Task<IReadOnlyList<UsbKey>> ListKeysAsync();
 
     Task<DeliveryResult> DeliverAsync(UsbKey key, StoredCopy copy, string studentName);
 
@@ -34,7 +34,11 @@ internal interface IDesk
 
     void CopyExtension(string file, string name);
 
-    Task CopyTextAsync(string text);
+    /// <summary>Écrit le rapport de panne à l'endroit choisi, puis le montre dans l'Explorateur.</summary>
+    /// <returns>Faux si l'administrateur n'a pas choisi d'endroit.</returns>
+    Task<bool> SaveReportAsync(PreauSettings settings);
+
+    void OpenPage(Uri address);
 
     /// <summary>Lance la version déjà téléchargée et ferme Gestion, qui se rouvrira ensuite.</summary>
     void StartUpdate();

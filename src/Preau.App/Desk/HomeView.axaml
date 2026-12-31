@@ -1,6 +1,145 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.HomeView" x:DataType="k:DeskFlow" ClipToBounds="False">
+  <DockPanel ClipToBounds="False">
+    <!-- Ce qu'il faut savoir, et ce qu'on peut faire tout de suite. -->
+    <DockPanel DockPanel.Dock="Top" Margin="56,24,56,20" TextElement.Foreground="White">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="18" VerticalAlignment="Top" Margin="24,4,0,0">
+        <Button Classes="preau table petit" Content="Passer en contrôle" Command="{Binding OpenDepartureCommand}" />
+        <d:Picture Classes="large" Source="logo" Width="48" Height="48" />
+      </StackPanel>
+      <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,4,20,0" VerticalAlignment="Top">
+        <Panel IsVisible="{Binding !IsLoading}">
+          <d:Picture Source="coche-blanche" IsVisible="{Binding Status.IsReady}" />
+          <Border Background="{DynamicResource Fluo}" CornerRadius="22" IsVisible="{Binding !Status.IsReady}">
+            <d:Picture Source="attention-encre" Width="30" Height="30" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </Panel>
+      </Panel>
+      <StackPanel Spacing="6">
+        <TextBlock Classes="fort" Text="{Binding Status.Title}" FontSize="{DynamicResource T34}" />
+        <WrapPanel ItemSpacing="16" LineSpacing="6">
+          <Border Classes="note" Padding="10,2" IsVisible="{Binding Status.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Status.Detail}" FontSize="{DynamicResource T18}" />
+          </Border>
+          <Button Classes="preau lien blanc" Command="{Binding FixCommand}" FontSize="{DynamicResource T18}" VerticalAlignment="Center"
+                  IsVisible="{Binding Status.RemedyLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding Status.RemedyLabel}" TextDecorations="Underline" />
+          </Button>
+          <TextBlock Text="{Binding CheckedText}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" IsVisible="{Binding !IsLoading}" />
+          <Button Classes="preau lien blanc" Command="{Binding CheckCommand}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" IsVisible="{Binding !IsChecking}">
+            <TextBlock Text="Vérifier maintenant" TextDecorations="Underline" />
+          </Button>
+        </WrapPanel>
+      </StackPanel>
+    </DockPanel>
+
+    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled" ClipToBounds="True" IsVisible="{Binding !IsLoading}">
+      <Grid ColumnDefinitions="600*,44,544*" RowDefinitions="Auto,*,Auto" Margin="56,0,40,0" ClipToBounds="False"
+            MinHeight="{Binding #Scroll.Viewport.Height}">
+        <d:Paper Classes="feuille" MarginWidth="92">
+          <StackPanel Margin="118,24,30,16">
+            <Button Classes="preau objet" Command="{Binding OpenModesCommand}" AutomationProperties.Name="Modes">
+              <ItemsControl ItemsSource="{Binding Modes}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="{Binding $parent[UserControl].((k:DeskFlow)DataContext).ModeColumns}" ColumnSpacing="12" RowSpacing="12" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="k:ModeTile">
+                    <Border Background="{Binding Color}" Height="{Binding Size}" ClipToBounds="True" ToolTip.Tip="{Binding Problem}">
+                      <Panel TextElement.Foreground="White">
+                        <d:Picture Source="{Binding Picture}" Width="142" Height="110" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsTall}" />
+                        <Border Classes="signe" Classes.haut="{Binding IsTall}" Width="34" Height="34" Margin="8" Background="White">
+                          <Panel>
+                            <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsReady}">
+                              <d:Picture Source="coche" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </ThemeVariantScope>
+                            <d:Picture Source="attention-encre" Width="24" Height="24" IsVisible="{Binding !IsReady}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Panel>
+                        </Border>
+                        <Viewbox Classes="nom" Classes.haut="{Binding IsTall}" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                          <StackPanel MaxWidth="165">
+                            <TextBlock Classes="fort" Text="{Binding Name}" />
+                            <TextBlock Text="{Binding Aids}" FontSize="{DynamicResource T17}" IsVisible="{Binding HasAids}" />
+                          </StackPanel>
+                        </Viewbox>
+                      </Panel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Button>
+            <ItemsControl ItemsSource="{Binding Lines}" Margin="0,18,0,0" ClipToBounds="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="k:HomeLine">
+                  <Button Classes="preau objet" Command="{Binding Command}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Value}">
+                    <Border Height="64" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}" ClipToBounds="False">
+                      <Panel ClipToBounds="False">
+                        <Panel Width="90" Margin="-117,0,0,0" HorizontalAlignment="Left">
+                          <TextBlock Classes="fort" Text="{Binding Number}" FontSize="{DynamicResource T30}" Foreground="{DynamicResource Stylo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          <d:Picture Source="{Binding Sign}" Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Panel>
+                        <DockPanel>
+                          <TextBlock DockPanel.Dock="Left" Classes="fort" Text="{Binding Name}" FontSize="{DynamicResource T22}" VerticalAlignment="Center" />
+                          <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" Margin="12,0,0,0" VerticalAlignment="Center" />
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" />
+                          <Panel Margin="10,0" Height="4" ClipToBounds="True" VerticalAlignment="Center">
+                            <Line StartPoint="2,2" EndPoint="1200,2" Stroke="{DynamicResource Bord}" StrokeThickness="2.5" StrokeDashArray="0,3.2" StrokeLineCap="Round" HorizontalAlignment="Left" />
+                          </Panel>
+                        </DockPanel>
+                      </Panel>
+                    </Border>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </d:Paper>
+
+        <StackPanel Classes="copies" TextElement.Foreground="White" ClipToBounds="False">
+          <WrapPanel ItemSpacing="14" Margin="0,0,0,20">
+            <TextBlock Classes="fort" Text="{Binding CopiesTitle}" FontSize="{DynamicResource T28}" />
+            <Button Classes="preau lien blanc" Command="{Binding OpenCopiesCommand}" FontSize="{DynamicResource T18}" IsVisible="{Binding HasMoreCopies}" VerticalAlignment="Center">
+              <TextBlock Text="Voir plus" TextDecorations="Underline" />
+            </Button>
+          </WrapPanel>
+          <k:EmptyCopies Foreground="White" IsVisible="{Binding HasNoCopies}" />
+          <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" ClipToBounds="False">
+            <ItemsControl ItemsSource="{Binding Copies}" ClipToBounds="False">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="20" ClipToBounds="False" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="k:CopyCard">
+                  <k:CopyButton Command="{Binding $parent[UserControl].((k:DeskFlow)DataContext).OpenCopyCommand}" CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Viewbox>
+        </StackPanel>
+
+        <Viewbox Classes="trousse" MaxWidth="640">
+          <Button Classes="preau objet" Command="{Binding OpenKitCommand}" Width="544" Height="210" AutomationProperties.Name="{Binding KitTitle}">
+            <Panel>
+              <d:Picture Source="trousse-accueil" />
+              <DockPanel Margin="28,94,28,0" VerticalAlignment="Top">
+                <ThemeVariantScope DockPanel.Dock="Right" RequestedThemeVariant="Light">
+                  <d:Picture Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
+                </ThemeVariantScope>
+                <TextBlock Classes="fort" Text="{Binding KitTitle}" FontSize="{DynamicResource T22}" Foreground="#17203D" />
+              </DockPanel>
+              <TextBlock Text="{Binding KitText}" FontSize="{DynamicResource T17}" Foreground="#17203D" Margin="28,130,60,0" VerticalAlignment="Top" MaxLines="3" TextTrimming="CharacterEllipsis" />
+            </Panel>
+          </Button>
+        </Viewbox>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+
   <UserControl.Styles>
     <Style Selector="Border.signe">
       <Setter Property="HorizontalAlignment" Value="Right" />
@@ -17,131 +156,47 @@
     </Style>
     <Style Selector="Viewbox.nom.haut">
       <Setter Property="VerticalAlignment" Value="Bottom" />
-      <Setter Property="Margin" Value="10,0,6,10" />
+      <Setter Property="Margin" Value="10,0,6,8" />
       <Setter Property="TextElement.FontSize" Value="{DynamicResource T21}" />
     </Style>
+
+    <!-- Sur deux colonnes : la feuille à gauche, les copies et la trousse à droite. -->
+    <Style Selector="d|Paper.feuille">
+      <Setter Property="Grid.RowSpan" Value="3" />
+      <Setter Property="IsLong" Value="True" />
+    </Style>
+    <Style Selector="StackPanel.copies">
+      <Setter Property="Grid.Column" Value="2" />
+    </Style>
+    <Style Selector="Viewbox.trousse">
+      <Setter Property="Grid.Column" Value="2" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.RowSpan" Value="2" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="MinHeight" Value="180" />
+      <Setter Property="Margin" Value="0,20,0,0" />
+    </Style>
+
+    <!-- Fenêtre étroite : tout sur une colonne, qui défile. -->
+    <Style Selector="d|Stage:etroit d|Paper.feuille">
+      <Setter Property="Grid.RowSpan" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="IsLong" Value="False" />
+    </Style>
+    <Style Selector="d|Stage:etroit StackPanel.copies">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,40,0,0" />
+    </Style>
+    <Style Selector="d|Stage:etroit Viewbox.trousse">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="Grid.Row" Value="2" />
+      <Setter Property="Grid.RowSpan" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,30,0,0" />
+    </Style>
   </UserControl.Styles>
-  <Panel ClipToBounds="False">
-    <DockPanel Margin="56,24,56,0" VerticalAlignment="Top" TextElement.Foreground="White">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Top" Margin="24,2,0,0">
-        <d:Picture Source="logo-table" Width="38" Height="38" />
-        <TextBlock Classes="fort" Text="Préau" FontSize="{DynamicResource T26}" VerticalAlignment="Center" />
-      </StackPanel>
-      <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,8,20,0" VerticalAlignment="Top">
-        <d:Picture Source="coche-blanche" IsVisible="{Binding Status.IsReady}" />
-        <Border Background="{DynamicResource Fluo}" CornerRadius="22" IsVisible="{Binding !Status.IsReady}">
-          <d:Picture Source="attention-encre" Width="30" Height="30" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Border>
-      </Panel>
-      <StackPanel Spacing="4">
-        <TextBlock Classes="fort" Text="{Binding Status.Title}" FontSize="{DynamicResource T36}" />
-        <StackPanel Orientation="Horizontal" Spacing="16">
-          <Border Background="{DynamicResource Fluo}" Padding="8,1" IsVisible="{Binding Status.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Text="{Binding Status.Detail}" FontSize="{DynamicResource T18}" Foreground="{DynamicResource SurFluo}" MaxWidth="420" />
-          </Border>
-          <TextBlock Text="{Binding CheckedText}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" />
-          <Button Classes="preau lien blanc" Command="{Binding CheckCommand}" FontSize="{DynamicResource T18}" IsVisible="{Binding !IsChecking}">
-            <TextBlock Text="Vérifier maintenant" TextDecorations="Underline" />
-          </Button>
-        </StackPanel>
-      </StackPanel>
-    </DockPanel>
-
-    <Panel Width="600" Margin="56,130,0,0" HorizontalAlignment="Left" ClipToBounds="False">
-      <Border Background="{DynamicResource Ombre}" Margin="13,13,-13,-600" />
-      <Border Background="{DynamicResource Papier}" Margin="0,0,0,-600" />
-      <Border Background="{DynamicResource Rouge}" Width="2" HorizontalAlignment="Left" Margin="92,0,0,-600" />
-      <StackPanel Margin="118,24,30,0">
-        <Button Classes="preau objet" Command="{Binding OpenModesCommand}" AutomationProperties.Name="Modes">
-          <ItemsControl ItemsSource="{Binding Modes}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Columns="{Binding $parent[UserControl].((k:DeskFlow)DataContext).ModeColumns}" ColumnSpacing="12" RowSpacing="12" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="k:ModeTile">
-                <Border Background="{Binding Color}" Height="{Binding Size}" ClipToBounds="True">
-                  <Panel TextElement.Foreground="White">
-                    <d:Picture Source="{Binding Picture}" Width="142" Height="110" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsTall}" />
-                    <Border Classes="signe" Classes.haut="{Binding IsTall}" Width="34" Height="34" Margin="8" Background="White">
-                      <Panel>
-                        <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsReady}">
-                          <d:Picture Source="coche" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </ThemeVariantScope>
-                        <d:Picture Source="attention-encre" Width="24" Height="24" IsVisible="{Binding !IsReady}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      </Panel>
-                    </Border>
-                    <Viewbox Classes="nom" Classes.haut="{Binding IsTall}" StretchDirection="DownOnly" HorizontalAlignment="Left">
-                      <StackPanel MaxWidth="165">
-                        <TextBlock Classes="fort" Text="{Binding Name}" />
-                        <TextBlock Text="{Binding Aids}" FontSize="{DynamicResource T17}" IsVisible="{Binding HasAids}" />
-                      </StackPanel>
-                    </Viewbox>
-                  </Panel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Button>
-        <ItemsControl ItemsSource="{Binding Lines}" Margin="0,24,0,0" ClipToBounds="False">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="k:HomeLine">
-              <Button Classes="preau objet" Command="{Binding Command}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Value}">
-                <Border Height="66" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}" ClipToBounds="False">
-                  <Panel ClipToBounds="False">
-                    <Panel Width="90" Margin="-117,0,0,0" HorizontalAlignment="Left">
-                      <TextBlock Classes="fort" Text="{Binding Number}" FontSize="{DynamicResource T30}" Foreground="{DynamicResource Stylo}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      <d:Picture Source="{Binding Sign}" Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Panel>
-                    <DockPanel>
-                      <TextBlock DockPanel.Dock="Left" Classes="fort" Text="{Binding Name}" FontSize="{DynamicResource T22}" VerticalAlignment="Center" />
-                      <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" Margin="12,0,0,0" VerticalAlignment="Center" />
-                      <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" />
-                      <Panel Margin="10,0" Height="4" ClipToBounds="True" VerticalAlignment="Center">
-                        <Line StartPoint="2,2" EndPoint="600,2" Stroke="{DynamicResource Bord}" StrokeThickness="2.5" StrokeDashArray="0,3.2" StrokeLineCap="Round" HorizontalAlignment="Left" />
-                      </Panel>
-                    </DockPanel>
-                  </Panel>
-                </Border>
-              </Button>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
-    </Panel>
-
-    <StackPanel Orientation="Horizontal" Spacing="14" Margin="700,126,0,0" VerticalAlignment="Top" TextElement.Foreground="White">
-      <TextBlock Classes="fort" Text="{Binding CopiesTitle}" FontSize="{DynamicResource T28}" />
-      <Button Classes="preau lien blanc" Command="{Binding OpenCopiesCommand}" FontSize="{DynamicResource T18}" IsVisible="{Binding HasMoreCopies}" VerticalAlignment="Center">
-        <TextBlock Text="Voir plus" TextDecorations="Underline" />
-      </Button>
-    </StackPanel>
-    <ItemsControl ItemsSource="{Binding Copies}" Margin="700,188,0,0" VerticalAlignment="Top" ClipToBounds="False">
-      <ItemsControl.ItemsPanel>
-        <ItemsPanelTemplate>
-          <StackPanel Orientation="Horizontal" Spacing="20" ClipToBounds="False" />
-        </ItemsPanelTemplate>
-      </ItemsControl.ItemsPanel>
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="k:CopyCard">
-          <k:CopyButton Command="{Binding $parent[UserControl].((k:DeskFlow)DataContext).OpenCopyCommand}" CommandParameter="{Binding}" />
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
-
-    <Button Classes="preau objet" Command="{Binding OpenKitCommand}" Width="544" Height="210" Margin="696,510,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
-            AutomationProperties.Name="{Binding KitTitle}">
-      <Panel>
-        <d:Picture Source="trousse-accueil" />
-        <DockPanel Margin="28,94,28,0" VerticalAlignment="Top">
-          <ThemeVariantScope DockPanel.Dock="Right" RequestedThemeVariant="Light">
-            <d:Picture Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
-          </ThemeVariantScope>
-          <TextBlock Classes="fort" Text="{Binding KitTitle}" FontSize="{DynamicResource T22}" Foreground="#17203D" />
-        </DockPanel>
-        <TextBlock Text="{Binding KitText}" FontSize="{DynamicResource T17}" Foreground="#17203D" Margin="28,132,60,0" VerticalAlignment="Top" MaxLines="3" TextTrimming="CharacterEllipsis" />
-      </Panel>
-    </Button>
-  </Panel>
 </UserControl>

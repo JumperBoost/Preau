@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+             x:Class="Preau.App.Desk.DepartureView" x:DataType="k:Departure">
+  <StackPanel Spacing="20">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="30">
+      <!-- L'écran de connexion de Windows, en petit. -->
+      <Border Background="#17203D" CornerRadius="10" Width="300" Height="216" BorderBrush="#6B7690" BorderThickness="1" VerticalAlignment="Top">
+        <StackPanel VerticalAlignment="Center" Margin="20,0,16,0" Spacing="6" TextElement.Foreground="White">
+          <StackPanel Orientation="Horizontal" Spacing="16" Margin="16,10">
+            <Border Width="58" Height="58" CornerRadius="29" Background="#6C93D9">
+              <TextBlock Classes="fort" Text="{Binding CurrentInitial}" FontSize="{DynamicResource T26}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock Classes="fort" Text="Ce compte" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
+          </StackPanel>
+          <Border Background="{DynamicResource Fluo}">
+            <StackPanel Orientation="Horizontal" Spacing="16" Margin="16,10">
+              <Border Width="58" Height="58" CornerRadius="29" Background="White">
+                <d:Picture Source="logo" Width="38" Height="38" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Classes="fort" Text="{Binding AccountName}" FontSize="{DynamicResource T21}" Foreground="{DynamicResource SurFluo}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Border>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+        <TextBlock Classes="fort" Text="L'écran de connexion va s'afficher." FontSize="{DynamicResource T20}" />
+        <TextBlock Text="{Binding AccountName, StringFormat='Cliquer sur « {0} ».'}" FontSize="{DynamicResource T20}" />
+        <TextBlock Text="Cette session reste ouverte, tout y sera encore après le contrôle." FontSize="{DynamicResource T20}" Margin="0,18,0,0" />
+      </StackPanel>
+    </Grid>
+    <Border Classes="note" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding Problem}" />
+    </Border>
+  </StackPanel>
+</UserControl>

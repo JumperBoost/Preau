@@ -17,9 +17,7 @@ internal sealed partial class SoftwarePage(IDesk desk, Func<PreauSettings> setti
 {
     private const int Shown = 5;
 
-    public override double SheetWidth => 900;
-
-    public override string Picture => "table-logiciels";
+    public override object? Side { get; } = new TablePicture("table-logiciels");
 
     public IReadOnlyList<SoftwareLine> Blocked { get; } =
         [new("Tout le reste"), new("PowerShell"), new("Invite de commandes"), new("Gestionnaire des tâches"), new("Bloc-notes et Paint")];
@@ -35,9 +33,6 @@ internal sealed partial class SoftwarePage(IDesk desk, Func<PreauSettings> setti
     [ObservableProperty]
     public partial IReadOnlyList<SoftwareProblem> Problems { get; private set; } = [];
 
-    [ObservableProperty]
-    public partial string CopyLabel { get; private set; } = "Copier le rapport";
-
     public string Count => $"{Allowed.Count} autorisés";
 
     public IReadOnlyList<SoftwareLine> Visible => IsExpanded ? Allowed : [.. Allowed.Take(Shown)];
@@ -49,7 +44,6 @@ internal sealed partial class SoftwarePage(IDesk desk, Func<PreauSettings> setti
     {
         Load();
         IsExpanded = false;
-        CopyLabel = "Copier le rapport";
         return Task.CompletedTask;
     }
 
@@ -77,11 +71,4 @@ internal sealed partial class SoftwarePage(IDesk desk, Func<PreauSettings> setti
 
     [RelayCommand]
     private void Expand() => IsExpanded = true;
-
-    [RelayCommand]
-    private async Task CopyReportAsync()
-    {
-        await desk.CopyTextAsync(report()?.ToText() ?? "Préau n'a pas encore fait de vérification.");
-        CopyLabel = "Rapport copié";
-    }
 }

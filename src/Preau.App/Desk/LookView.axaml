@@ -4,11 +4,12 @@
   <StackPanel>
     <Border Classes="ligne">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-          <Button Classes="preau contour choix" Classes.retenu="{Binding IsLuciole}" Content="Luciole" Command="{Binding SetFontCommand}" CommandParameter="{x:Static c:FontChoice.Luciole}" />
-          <Button Classes="preau contour choix" Classes.retenu="{Binding IsOpenDyslexic}" Content="OpenDyslexic" FontFamily="{x:Static k:LookView.OpenDyslexic}"
+        <WrapPanel DockPanel.Dock="Right" ItemSpacing="10" LineSpacing="8" MaxWidth="480" Margin="12,10,0,10" VerticalAlignment="Center" HorizontalAlignment="Right">
+          <Button x:Name="LucioleButton" Classes="preau contour choix" Classes.retenu="{Binding IsLuciole}" Content="Luciole" FontFamily="{DynamicResource Police}"
+                  Command="{Binding SetFontCommand}" CommandParameter="{x:Static c:FontChoice.Luciole}" />
+          <Button x:Name="DyslexicButton" Classes="preau contour choix" Classes.retenu="{Binding IsOpenDyslexic}" Content="OpenDyslexic" FontFamily="{DynamicResource Police}"
                   Command="{Binding SetFontCommand}" CommandParameter="{x:Static c:FontChoice.OpenDyslexic}" />
-        </StackPanel>
+        </WrapPanel>
         <TextBlock Classes="fort" Text="Police" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
       </DockPanel>
     </Border>
@@ -23,11 +24,11 @@
     </Border>
     <Border Classes="ligne">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <WrapPanel DockPanel.Dock="Right" ItemSpacing="10" LineSpacing="8" MaxWidth="480" Margin="12,10,0,10" VerticalAlignment="Center" HorizontalAlignment="Right">
           <Button Classes="preau contour choix" Classes.retenu="{Binding IsLight}" Content="Clair" Command="{Binding SetThemeCommand}" CommandParameter="{x:Static c:ThemeChoice.Light}" />
           <Button Classes="preau contour choix" Classes.retenu="{Binding IsDark}" Content="Sombre" Command="{Binding SetThemeCommand}" CommandParameter="{x:Static c:ThemeChoice.Dark}" />
           <Button Classes="preau contour choix" Classes.retenu="{Binding IsLikeWindows}" Content="Comme Windows" Command="{Binding SetThemeCommand}" CommandParameter="{x:Static c:ThemeChoice.Windows}" />
-        </StackPanel>
+        </WrapPanel>
         <TextBlock Classes="fort" Text="Thème" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
       </DockPanel>
     </Border>

@@ -3,115 +3,114 @@
              x:Class="Preau.App.Desk.StudentView" x:DataType="k:StudentFlow"
              FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T18}">
   <Panel Background="{DynamicResource Table}">
-    <Viewbox Stretch="Uniform" ClipToBounds="False">
-      <Panel Width="980" Height="566" ClipToBounds="False">
-        <Panel IsVisible="{Binding IsHome}" ClipToBounds="False">
-          <Panel Width="470" Margin="40,36,0,0" HorizontalAlignment="Left" ClipToBounds="False">
-            <Border Background="{DynamicResource Ombre}" Margin="13,13,-13,-600" />
-            <Border Background="{DynamicResource Papier}" Margin="0,0,0,-600" />
-            <Border Background="{DynamicResource Rouge}" Width="2" HorizontalAlignment="Left" Margin="82,0,0,-600" />
-            <Panel Width="44" Height="44" Margin="20,32,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-              <d:Picture Source="coche" IsVisible="{Binding Status.IsReady}" />
-              <d:Picture Source="attention" IsVisible="{Binding !Status.IsReady}" />
-            </Panel>
-            <StackPanel Margin="108,28,28,0">
-              <TextBlock Classes="fort" Text="{Binding Status.Title}" FontSize="{DynamicResource T32}" />
-              <TextBlock Text="{Binding Status.Detail}" Margin="0,8,0,0" IsVisible="{Binding Status.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              <TextBlock Text="{Binding CheckedText}" Margin="0,8,0,0" />
-              <Button Classes="preau" Height="72" Content="Commencer un contrôle" Command="{Binding LeaveCommand}" HorizontalAlignment="Stretch" Margin="0,26,0,14" />
-              <TextBlock Text="Penser à enregistrer son travail avant." FontSize="{DynamicResource T17}" />
-              <StackPanel Margin="0,28,0,0">
-                <Border Height="1" Background="{DynamicResource Ligne}" />
-                <Button Classes="preau objet" Command="{Binding OpenLookCommand}" AutomationProperties.Name="Police et thème">
-                  <Border Height="58" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}">
-                    <DockPanel>
-                      <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
-                      <TextBlock Classes="fort" Text="Police et thème" FontSize="{DynamicResource T20}" VerticalAlignment="Center" />
-                    </DockPanel>
-                  </Border>
-                </Button>
-                <Button Classes="preau objet" Command="{Binding ManageCommand}" AutomationProperties.Name="Gestion, pour un adulte">
-                  <Border Height="58" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}">
-                    <DockPanel>
-                      <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
-                      <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
-                        <TextBlock Classes="fort" Text="Gestion, pour un adulte" FontSize="{DynamicResource T20}" />
-                      </Viewbox>
-                    </DockPanel>
-                  </Border>
-                </Button>
-              </StackPanel>
-            </StackPanel>
-          </Panel>
-          <StackPanel Orientation="Horizontal" Spacing="14" Margin="556,30,0,0" VerticalAlignment="Top" TextElement.Foreground="White">
-            <TextBlock Classes="fort" Text="Mes copies" FontSize="{DynamicResource T26}" />
-            <Button Classes="preau lien blanc" Command="{Binding OpenCopiesCommand}" FontSize="{DynamicResource T18}" IsVisible="{Binding HasMoreCopies}" VerticalAlignment="Center">
-              <TextBlock Text="Voir plus" TextDecorations="Underline" />
-            </Button>
-          </StackPanel>
-          <TextBlock Text="Elles arriveront ici après chaque contrôle." Foreground="White" Margin="556,76,40,0" IsVisible="{Binding !Copies.Count}" />
-          <ItemsControl ItemsSource="{Binding Copies}" Margin="560,90,0,0" VerticalAlignment="Top" ClipToBounds="False">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="40" ClipToBounds="False" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="k:CopyCard">
-                <k:CopyButton Command="{Binding $parent[k:StudentView].((k:StudentFlow)DataContext).OpenCopyCommand}" CommandParameter="{Binding}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Panel>
-
-        <Panel IsVisible="{Binding !IsHome}" Margin="40,36,53,43" ClipToBounds="False">
-          <Border Background="{DynamicResource Ombre}" Margin="13,13,-13,-13" />
-          <Border Background="{DynamicResource Papier}" />
-          <Border Background="{DynamicResource Rouge}" Width="2" HorizontalAlignment="Left" Margin="82,0,0,0" />
-          <DockPanel Margin="108,28,32,36" IsVisible="{Binding IsLeaving}">
-            <TextBlock DockPanel.Dock="Top" Classes="fort" Text="Passer au contrôle" FontSize="{DynamicResource T32}" Margin="0,0,0,24" />
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="14">
-              <Button Classes="preau doux" Height="60" Content="Annuler" Command="{Binding GoBackCommand}" />
-              <Button Classes="preau" Height="60" Content="Continuer" Command="{Binding ContinueCommand}" />
-            </StackPanel>
-            <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fluo}" Padding="16,8" Margin="0,0,0,16" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-              <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource SurFluo}" />
-            </Border>
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="30" VerticalAlignment="Top">
-              <!-- L'écran de connexion de Windows, en petit. -->
-              <Border Background="#17203D" CornerRadius="10" Width="304" Height="228" BorderBrush="#6B7690" BorderThickness="1">
-                <StackPanel VerticalAlignment="Center" Margin="52,0,36,0" Spacing="6" TextElement.Foreground="White">
-                  <StackPanel Orientation="Horizontal" Spacing="18" Margin="18,10">
-                    <Border Width="60" Height="60" CornerRadius="30" Background="#6C93D9">
-                      <TextBlock Classes="fort" Text="{Binding CurrentInitial}" FontSize="{DynamicResource T26}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <d:Stage DesignSize="980,566" NarrowWidth="860">
+      <Panel ClipToBounds="False">
+        <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsHome}">
+          <Grid ColumnDefinitions="470*,46,384*" RowDefinitions="Auto,*" Margin="40,36,40,0" ClipToBounds="False"
+                MinHeight="{Binding #Scroll.Viewport.Height, Converter={x:Static k:StudentView.BelowMargin}}">
+            <d:Paper Classes="feuille" MarginWidth="82">
+              <Panel ClipToBounds="False">
+                <Panel Width="44" Height="44" Margin="20,32,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding !IsLoading}">
+                  <d:Picture Source="coche" IsVisible="{Binding Status.IsReady}" />
+                  <d:Picture Source="attention" IsVisible="{Binding !Status.IsReady}" />
+                </Panel>
+                <StackPanel Margin="108,28,28,28">
+                  <TextBlock Classes="fort" Text="{Binding Status.Title}" FontSize="{DynamicResource T32}" />
+                  <TextBlock Text="{Binding Status.Detail}" Margin="0,8,0,0" IsVisible="{Binding Status.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Text="{Binding CheckedText}" Margin="0,8,0,0" IsVisible="{Binding CheckedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <Button Classes="preau" Height="72" Content="Commencer un contrôle" Command="{Binding LeaveCommand}" HorizontalAlignment="Stretch" Margin="0,26,0,14" Padding="12,0" />
+                  <TextBlock Text="Penser à enregistrer son travail avant." FontSize="{DynamicResource T17}" />
+                  <Border Height="1" Background="{DynamicResource Ligne}" Margin="0,28,0,0" />
+                  <Button Classes="preau objet" Command="{Binding OpenLookCommand}" AutomationProperties.Name="Police et thème">
+                    <Border MinHeight="58" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}">
+                      <DockPanel>
+                        <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
+                        <TextBlock Classes="fort" Text="Police et thème" FontSize="{DynamicResource T20}" VerticalAlignment="Center" />
+                      </DockPanel>
                     </Border>
-                    <TextBlock Classes="fort" Text="Ce compte" FontSize="{DynamicResource T21}" VerticalAlignment="Center" />
-                  </StackPanel>
-                  <Border Background="{DynamicResource Fluo}">
-                    <StackPanel Orientation="Horizontal" Spacing="18" Margin="18,10">
-                      <Border Width="60" Height="60" CornerRadius="30" Background="White">
-                        <d:Picture Source="logo-petit" Width="38" Height="38" />
-                      </Border>
-                      <TextBlock Classes="fort" Text="{Binding AccountName}" FontSize="{DynamicResource T21}" Foreground="{DynamicResource SurFluo}" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </Border>
+                  </Button>
+                  <Button Classes="preau objet" Command="{Binding ManageCommand}" AutomationProperties.Name="Gestion, pour un adulte">
+                    <Border MinHeight="58" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}">
+                      <DockPanel>
+                        <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
+                        <TextBlock Classes="fort" Text="Gestion, pour un adulte" FontSize="{DynamicResource T20}" VerticalAlignment="Center" />
+                      </DockPanel>
+                    </Border>
+                  </Button>
                 </StackPanel>
-              </Border>
-              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                <TextBlock Classes="fort" Text="L'écran de connexion va s'afficher." FontSize="{DynamicResource T20}" />
-                <TextBlock Text="{Binding AccountName, StringFormat='Cliquer sur « {0} ».'}" FontSize="{DynamicResource T20}" />
-                <TextBlock Text="Cette session reste ouverte, tout y sera encore après le contrôle." FontSize="{DynamicResource T20}" Margin="0,22,0,0" />
-              </StackPanel>
-            </Grid>
-          </DockPanel>
-          <DockPanel Margin="108,28,32,36" IsVisible="{Binding IsChangingLook}">
-            <TextBlock DockPanel.Dock="Top" Classes="fort" Text="Police et thème" FontSize="{DynamicResource T32}" Margin="0,0,0,24" />
-            <Button DockPanel.Dock="Bottom" Classes="preau" Height="60" Content="Terminé" Command="{Binding GoBackCommand}" HorizontalAlignment="Left" />
-            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" Foreground="{DynamicResource RougeTexte}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <k:LookView DataContext="{Binding Look}" VerticalAlignment="Top" />
-          </DockPanel>
-        </Panel>
+              </Panel>
+            </d:Paper>
+            <StackPanel Classes="copies" TextElement.Foreground="White" ClipToBounds="False" IsVisible="{Binding !IsLoading}">
+              <WrapPanel ItemSpacing="14" Margin="0,0,0,22">
+                <TextBlock Classes="fort" Text="Mes copies" FontSize="{DynamicResource T26}" />
+                <Button Classes="preau lien blanc" Command="{Binding OpenCopiesCommand}" FontSize="{DynamicResource T18}" IsVisible="{Binding HasMoreCopies}" VerticalAlignment="Center">
+                  <TextBlock Text="Voir plus" TextDecorations="Underline" />
+                </Button>
+              </WrapPanel>
+              <k:EmptyCopies Foreground="White" IsVisible="{Binding HasNoCopies}" />
+              <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" ClipToBounds="False">
+                <ItemsControl ItemsSource="{Binding Copies}" ClipToBounds="False">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="36" ClipToBounds="False" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="k:CopyCard">
+                      <k:CopyButton Command="{Binding $parent[k:StudentView].((k:StudentFlow)DataContext).OpenCopyCommand}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Viewbox>
+            </StackPanel>
+          </Grid>
+        </ScrollViewer>
+
+        <d:Paper MarginWidth="82" Margin="40,36,53,43" IsVisible="{Binding !IsHome}">
+          <Panel>
+            <DockPanel Margin="108,28,32,30" IsVisible="{Binding IsLeaving}">
+              <TextBlock DockPanel.Dock="Top" Classes="fort" Text="Passer en contrôle" FontSize="{DynamicResource T32}" Margin="0,0,0,24" />
+              <WrapPanel DockPanel.Dock="Bottom" ItemSpacing="14" LineSpacing="10" Margin="0,16,0,0">
+                <Button Classes="preau doux" Height="60" Content="Annuler" Command="{Binding GoBackCommand}" />
+                <Button Classes="preau" Height="60" Content="Continuer" Command="{Binding Departure.ContinueCommand}" />
+              </WrapPanel>
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <k:DepartureView DataContext="{Binding Departure}" />
+              </ScrollViewer>
+            </DockPanel>
+            <DockPanel Margin="108,28,32,30" IsVisible="{Binding IsChangingLook}">
+              <TextBlock DockPanel.Dock="Top" Classes="fort" Text="Police et thème" FontSize="{DynamicResource T32}" Margin="0,0,0,24" />
+              <Button DockPanel.Dock="Bottom" Classes="preau" Height="60" Content="Terminé" Command="{Binding GoBackCommand}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+              <TextBlock DockPanel.Dock="Bottom" Text="{Binding Problem}" Foreground="{DynamicResource RougeTexte}" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <k:LookView DataContext="{Binding Look}" />
+              </ScrollViewer>
+            </DockPanel>
+          </Panel>
+        </d:Paper>
       </Panel>
-    </Viewbox>
+    </d:Stage>
   </Panel>
+
+  <UserControl.Styles>
+    <!-- La feuille à gauche et les copies à droite, ou l'une sous l'autre. -->
+    <Style Selector="d|Paper.feuille">
+      <Setter Property="Grid.RowSpan" Value="2" />
+      <Setter Property="IsLong" Value="True" />
+    </Style>
+    <Style Selector="StackPanel.copies">
+      <Setter Property="Grid.Column" Value="2" />
+    </Style>
+    <Style Selector="d|Stage:etroit d|Paper.feuille">
+      <Setter Property="Grid.RowSpan" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="IsLong" Value="False" />
+    </Style>
+    <Style Selector="d|Stage:etroit StackPanel.copies">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,44,0,30" />
+    </Style>
+  </UserControl.Styles>
 </UserControl>

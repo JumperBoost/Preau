@@ -7,6 +7,7 @@ namespace Preau.Core.Settings;
 public sealed record PreauSettings
 {
     public const int CurrentSchema = 1;
+    public const int LongestResume = 240;
 
     public int Schema { get; set; } = CurrentSchema;
 
@@ -40,7 +41,7 @@ public sealed record PreauSettings
             Name = "Contrôle",
             Description = "Correcteur, syllabes en couleur, lecture à voix haute",
             Color = "#0E7C66",
-            Aids = [AidIds.SpellChecker, AidIds.Grammalecte, AidIds.LireCouleur, AidIds.PdfReader, AidIds.ReadAloud],
+            Aids = [AidIds.SpellChecker, AidIds.Grammalecte, AidIds.LireCouleur, AidIds.PdfReader, AidIds.ReadAloud, AidIds.Magnifier],
         },
         new()
         {
@@ -57,7 +58,7 @@ public sealed record PreauSettings
             Color = "#2A4FC4",
             Aids =
             [
-                AidIds.SpellChecker, AidIds.Grammalecte, AidIds.LireCouleur, AidIds.PdfReader, AidIds.ReadAloud,
+                AidIds.SpellChecker, AidIds.Grammalecte, AidIds.LireCouleur, AidIds.PdfReader, AidIds.ReadAloud, AidIds.Magnifier,
                 AidIds.CartableFantastique,
             ],
         },
@@ -116,9 +117,9 @@ public sealed record PreauSettings
             }
         }
 
-        if (ResumeMinutes is < 0 or > 240)
+        if (ResumeMinutes is < 0 or > LongestResume)
         {
-            problems.Add("Le délai de reprise doit être compris entre 0 et 240 minutes.");
+            problems.Add($"Le délai de reprise doit être compris entre 0 et {LongestResume} minutes.");
         }
 
         if (LowBatteryPercent is < 5 or > 50)

@@ -11,11 +11,11 @@
     </DataTemplate>
   </UserControl.DataTemplates>
   <Panel Background="{DynamicResource Table}">
-    <Viewbox Stretch="Uniform" ClipToBounds="False">
-      <Panel Width="1280" Height="720" ClipToBounds="False">
+    <d:Stage NarrowWidth="1180">
+      <Panel ClipToBounds="False">
         <k:HomeView IsVisible="{Binding IsHome}" />
-        <ContentControl Content="{Binding Page}" ClipToBounds="False" />
+        <ContentControl Content="{Binding Page}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ClipToBounds="False" />
       </Panel>
-    </Viewbox>
+    </d:Stage>
   </Panel>
 </UserControl>

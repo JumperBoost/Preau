@@ -23,9 +23,17 @@ internal sealed partial class FinishState : ObservableObject
     [ObservableProperty]
     public partial string KeyText { get; private set; } = "";
 
-    /// <summary>Une clé est branchée et la copie n'y est pas encore.</summary>
+    /// <summary>Les clés où la copie peut aller. Vide si elle est déjà arrivée sur l'une d'elles.</summary>
     [ObservableProperty]
-    public partial bool CanDeliver { get; private set; }
+    [NotifyPropertyChangedFor(nameof(CanDeliver), nameof(OnlyKey), nameof(Choices))]
+    public partial IReadOnlyList<UsbKey> Keys { get; private set; } = [];
+
+    public bool CanDeliver => Keys.Count > 0;
+
+    public UsbKey? OnlyKey => Keys.Count == 1 ? Keys[0] : null;
+
+    /// <summary>Plusieurs clés : c'est à l'élève de dire laquelle est celle du professeur.</summary>
+    public IReadOnlyList<UsbKey> Choices => Keys.Count > 1 ? Keys : [];
 
     [ObservableProperty]
     public partial bool IsDelivered { get; private set; }
@@ -40,33 +48,41 @@ internal sealed partial class FinishState : ObservableObject
         _ => $"{files.Count} fichiers, sur ce PC, à {time}",
     };
 
-    public void Reset(UsbKey? key)
+    public void Reset(IReadOnlyList<UsbKey> keys)
     {
         _done = false;
         IsDelivered = false;
         IsIdle = true;
         Title = "Contrôle terminé ?";
-        SetKey(key);
+        SetKeys(keys);
     }
 
     /// <summary>Une clé vient d'être branchée ou retirée.</summary>
-    public void SetKey(UsbKey? key)
+    public void SetKeys(IReadOnlyList<UsbKey> keys)
     {
         if (_done || !IsIdle)
         {
             return;
         }
 
-        CanDeliver = key is not null;
-        Picture = key is null ? "fin-1" : "fin-2";
-        KeyTitle = key is null ? "Pas de clé branchée" : "Clé branchée";
-        KeyText = key is null ? "Brancher une clé pour remettre la copie au professeur." : "La copie et son PDF";
+        if (!keys.SequenceEqual(Keys))
+        {
+            Keys = keys;
+        }
+
+        Picture = keys.Count == 0 ? "fin-1" : "fin-2";
+        (KeyTitle, KeyText) = keys.Count switch
+        {
+            0 => ("Pas de clé branchée", "Brancher une clé pour remettre la copie au professeur."),
+            1 => ("Clé branchée", "La copie et son PDF"),
+            int n => ($"{n} clés branchées", "Choisir celle du professeur."),
+        };
     }
 
     public void Copying()
     {
         IsIdle = false;
-        CanDeliver = false;
+        Keys = [];
         Title = "La copie part sur la clé";
         Picture = "fin-3";
         KeyTitle = "Laisser la clé branchée";
@@ -87,7 +103,7 @@ internal sealed partial class FinishState : ObservableObject
     public void Closing()
     {
         IsIdle = false;
-        CanDeliver = false;
+        Keys = [];
         Title = "La session se ferme";
     }
 }
