@@ -16,6 +16,9 @@ public enum RequestKind
     /// <summary>Police, espacement et thème des écrans de Préau. Ouvert à tous les comptes, sauf pendant un contrôle.</summary>
     SetAppearance,
 
+    /// <summary>Un écran de Préau vient de planter : le service le note dans son journal. Ouvert à tous les comptes.</summary>
+    ReportCrash,
+
     // Réservé au compte de contrôle.
     Start,
     Save,
@@ -54,6 +57,9 @@ public sealed record Request
     public string? AidId { get; init; }
 
     public Appearance? Appearance { get; init; }
+
+    /// <summary>L'erreur qui a fermé un écran de Préau.</summary>
+    public string? Crash { get; init; }
 
     /// <summary>Avec <see cref="RequestKind.Status"/>, depuis le compte de contrôle : les programmes qui montrent une fenêtre.</summary>
     public IReadOnlyList<int>? Windows { get; init; }

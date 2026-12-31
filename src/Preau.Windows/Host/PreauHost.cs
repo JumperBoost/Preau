@@ -414,7 +414,7 @@ public sealed class PreauHost : IDisposable
         bool isExam = _installation is not null && caller.Sid == _installation.AccountSid;
         bool allowed = request.Kind switch
         {
-            RequestKind.Status or RequestKind.ShowAccount => true,
+            RequestKind.Status or RequestKind.ShowAccount or RequestKind.ReportCrash => true,
             RequestKind.SetAppearance => !isExam,
             RequestKind.Start or RequestKind.Save or RequestKind.Delivered or RequestKind.Close => isExam,
             _ => caller.IsAdministrator,
@@ -428,6 +428,7 @@ public sealed class PreauHost : IDisposable
         {
             RequestKind.Status => Describe(isExam ? request.Windows : null),
             RequestKind.ShowAccount => ShowAccount(),
+            RequestKind.ReportCrash => NoteCrash(request.Crash),
             RequestKind.SetAppearance when request.Appearance is { } look => SetAppearance(look),
             RequestKind.Start => Exam(c => c.Start(request.ModeId ?? "", request.Start)),
             RequestKind.Save => Exam(c => c.SaveNow(), "La copie n'a pas pu être enregistrée."),
@@ -443,6 +444,13 @@ public sealed class PreauHost : IDisposable
             RequestKind.Undo => await Task.Run(() => Undo(request.Step)).ConfigureAwait(false),
             _ => Reply.Failure("Demande inconnue."),
         };
+    }
+
+    private Reply NoteCrash(string? crash)
+    {
+        const int limit = 4000; // Tout compte du PC peut l'écrire : le journal ne doit pas se remplir d'un coup.
+        _log.Write($"Un écran de Préau s'est fermé sur une erreur :\r\n{(crash is { Length: > limit } ? crash[..limit] : crash)}");
+        return Reply.Success;
     }
 
     /// <param name="windows">Les programmes qui montrent une fenêtre, quand la demande vient du compte de contrôle.</param>

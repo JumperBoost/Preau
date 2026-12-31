@@ -49,6 +49,8 @@ try {
     Verifier (Envoyer @{ kind = 'SetAppearance'; appearance = @{ theme = 'Dark' } }).ok 'le thème change depuis la session de l''élève'
     $reglages = Get-Content "$donnees\reglages.json" -Raw | ConvertFrom-Json
     Verifier ($reglages.hideAccount -and $reglages.appearance.theme -eq 'Dark') 'les autres réglages restent'
+    Envoyer @{ kind = 'ReportCrash'; crash = 'Erreur d''essai' } | Out-Null
+    Verifier ([bool](Select-String "$donnees\Service\journal.txt" -Pattern 'Erreur d''essai' -Quiet)) 'une panne d''écran est notée dans le journal'
     Verifier (Envoyer @{ kind = 'CheckSoon' }).ok 'une vérification se demande sans attendre'
     Verifier (Envoyer @{ kind = 'SetPassword'; password = 'Essai-2027!' }).ok 'le mot de passe du compte change'
     Verifier (Envoyer @{ kind = 'SetPassword' }).ok 'le mot de passe s''enlève'
