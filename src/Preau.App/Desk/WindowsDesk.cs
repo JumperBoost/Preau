@@ -46,6 +46,8 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
     public IReadOnlyList<StoredCopy> ListCopies(IEnumerable<string> studentIds) => _copies.List(studentIds);
 
+    public IReadOnlyList<string> ListStudentFolders() => _copies.ListStudents();
+
     public IReadOnlyList<StoredCopy> ListDeletedCopies() => _copies.ListDeleted();
 
     public void OpenCopy(StoredCopy copy) => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{FilesOf(copy)}\""))?.Dispose();

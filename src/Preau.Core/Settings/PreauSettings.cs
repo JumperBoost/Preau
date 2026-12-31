@@ -81,7 +81,12 @@ public sealed record PreauSettings
     /// <summary>Reprend les réglages d'une version plus ancienne.</summary>
     public PreauSettings Upgrade() => Schema >= CurrentSchema
         ? this
-        : this with { Schema = CurrentSchema, Students = [new Student { Id = Student.FirstId, Name = StudentName ?? "" }], StudentName = null };
+        : this with
+        {
+            Schema = CurrentSchema,
+            Students = [.. Students.Select((s, i) => i == 0 && s.Name.Length == 0 ? s with { Name = StudentName ?? "" } : s)],
+            StudentName = null,
+        };
 
     public ExamMode? FindMode(string? id) => Modes.FirstOrDefault(m => m.Id == id);
 

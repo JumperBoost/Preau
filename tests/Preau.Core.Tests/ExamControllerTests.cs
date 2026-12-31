@@ -371,6 +371,28 @@ public sealed class ExamControllerTests : IDisposable
     }
 
     [Fact]
+    public void The_work_of_another_student_never_stays_in_a_new_exam()
+    {
+        _settings = TwoStudents;
+        OpenSession("a");
+        Start("controle", StartKind.New);
+        Write("de Zoé");
+        _controller.Close();
+        using (File.Open(_machine.Sheet, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            CloseWindows();
+            OpenSession("b");
+            Assert.Throws<InvalidOperationException>(() => Start("controle", StartKind.New, "eleve-2"));
+            Assert.Equal(ExamPhase.Choosing, _controller.Status.Phase);
+        }
+
+        Start("controle", StartKind.New, "eleve-2"); // « Réessayer »
+        Assert.Null(Desktop);
+        Assert.Equal(ExamPhase.Working, _controller.Status.Phase);
+        Assert.Empty(Directory.EnumerateFiles(Path.Combine(_folder.Path, "Copies", "eleve-2"), "*.odt", SearchOption.AllDirectories));
+    }
+
+    [Fact]
     public void The_clock_keeps_counting_after_a_power_cut_and_can_go_back_to_zero()
     {
         OpenSession("a");

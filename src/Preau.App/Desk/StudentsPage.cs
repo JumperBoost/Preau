@@ -47,6 +47,7 @@ internal sealed partial class StudentsPage(IDesk desk, Func<PreauSettings> setti
     private readonly HashSet<string> _justRemoved = [];
     private IReadOnlyList<WindowsAccount> _accounts = [];
     private Dictionary<string, int> _copies = [];
+    private IReadOnlyList<string> _folders = [];
 
     public override object? Side { get; } = new TablePicture("table-eleves");
 
@@ -62,13 +63,14 @@ internal sealed partial class StudentsPage(IDesk desk, Func<PreauSettings> setti
         _justRemoved.Clear();
         PreauSettings current = settings();
         string[] ids = [.. current.Students.Select(s => s.Id)];
-        (_accounts, IReadOnlyList<StoredCopy> copies) = await Task.Run(() => (desk.ListAccounts(current.AccountName), desk.ListCopies(ids)));
+        (_accounts, IReadOnlyList<StoredCopy> copies, _folders) =
+            await Task.Run(() => (desk.ListAccounts(current.AccountName), desk.ListCopies(ids), desk.ListStudentFolders()));
         _copies = copies.CountBy(c => c.StudentId).ToDictionary();
         Load();
     }
 
     [RelayCommand]
-    private void Add() => Change(students => [.. students, new Student { Id = Student.CreateId(students.Select(s => s.Id)) }]);
+    private void Add() => Change(students => [.. students, new Student { Id = Student.CreateId([.. students.Select(s => s.Id), .. _folders]) }]);
 
     [RelayCommand]
     private void Remove(StudentRow row)

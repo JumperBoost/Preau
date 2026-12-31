@@ -113,6 +113,10 @@ public sealed class ExamController(
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan StartupTime = TimeSpan.FromSeconds(30);
 
+    // Un antivirus peut tenir un fichier un court instant.
+    private const int CleaningAttempts = 3;
+    private static readonly TimeSpan CleaningPause = TimeSpan.FromMilliseconds(400);
+
     private readonly Lock _lock = new();
     private readonly HashSet<string> _closedNames = [];
     private ExamSession? _session;
@@ -234,17 +238,9 @@ public sealed class ExamController(
             SessionState? resumed = (kind, opening) is (StartKind.Previous, Opening.OfferPrevious) or (StartKind.AfterFailure, Opening.ContinueAfterFailure)
                 ? _previous.First(p => p.StudentId == student.Id)
                 : null;
-            if (Last is { } last && last.StudentId != resumed?.StudentId && IsLeftOnDesktop(last))
+            if (Last is { } last && last.StudentId != resumed?.StudentId)
             {
-                // Le PC s'est éteint pendant un autre contrôle : ses fichiers sont gardés, puis quittent le Bureau.
-                Try("Remise à neuf du compte", () =>
-                {
-                    CopyVault left = copies.Of(last.StudentId);
-                    WorkFolder work = machine.OpenWorkFolder();
-                    left.RestoreMissing(last.CopyFolder, work); // Un fichier abîmé ne doit pas remplacer le bon.
-                    left.Save(last.CopyFolder, work);
-                    ClearWork();
-                });
+                PutAway(last, isOther: last.StudentId != student.Id);
             }
 
             if (resumed is not null)
@@ -282,6 +278,44 @@ public sealed class ExamController(
             _keptAt = default;
             _saveFailing = false;
             Try("Réglage du filtre", () => machine.ApplyMode(mode));
+        }
+    }
+
+    /// <summary>Le PC s'est éteint pendant un autre contrôle, ou un fichier a résisté : le tout est gardé, puis quitte le Bureau.</summary>
+    /// <param name="isOther">Le travail d'un autre élève. Il ne doit être ni lu, ni rangé avec la nouvelle copie : on ne commence pas sans l'avoir retiré.</param>
+    private void PutAway(SessionState last, bool isOther)
+    {
+        for (int attempt = 0; attempt < CleaningAttempts; attempt++)
+        {
+            Try("Remise à neuf du compte", () =>
+            {
+                WorkFolder work = machine.OpenWorkFolder();
+                if (IsLeftOnDesktop(last))
+                {
+                    CopyVault left = copies.Of(last.StudentId);
+                    left.RestoreMissing(last.CopyFolder, work); // Un fichier abîmé ne doit pas remplacer le bon.
+                    left.Save(last.CopyFolder, work);
+                    ClearWork();
+                }
+                else if (work.ListWork().Count > 0)
+                {
+                    ClearWork();
+                }
+            });
+
+            bool isLeft = false;
+            Try("Lecture du Bureau", () => isLeft = machine.OpenWorkFolder().ListWork().Count > 0);
+            if (!isLeft)
+            {
+                return;
+            }
+
+            Thread.Sleep(CleaningPause);
+        }
+
+        if (isOther)
+        {
+            throw new InvalidOperationException("Le travail d'un autre élève est encore ouvert. Réessayer, ou redémarrer le PC.");
         }
     }
 

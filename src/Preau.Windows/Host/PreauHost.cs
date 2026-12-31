@@ -202,9 +202,14 @@ public sealed class PreauHost : IDisposable
     /// <summary>Range ce que la version d'avant a laissé, avant que quoi que ce soit ne le lise.</summary>
     private void UpgradeData() => Try("Reprise de la version précédente", () =>
     {
-        if (DataUpgrade.Run(_paths))
+        bool isUpgraded = DataUpgrade.Run(_paths, _log.Write);
+        if (isUpgraded)
         {
             _log.Write("Les fichiers de la version précédente sont repris.");
+        }
+
+        if (isUpgraded || (_installation is not null && !File.Exists(_paths.Settings)))
+        {
             LinkStudent(null);
         }
     });

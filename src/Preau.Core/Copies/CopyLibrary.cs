@@ -19,6 +19,13 @@ public sealed class CopyLibrary(PreauPaths paths, TimeProvider clock, Action<str
     public IReadOnlyList<StoredCopy> List(IEnumerable<string> studentIds) =>
         [.. studentIds.SelectMany(id => Of(id).List()).OrderByDescending(c => c.Record.Start)];
 
+    /// <summary>Les dossiers déjà pris, même par un élève qui n'est plus dans les réglages.</summary>
+    public IReadOnlyList<string> ListStudents() =>
+    [
+        .. new[] { paths.Copies, paths.DeletedCopies }.Where(Directory.Exists)
+            .SelectMany(Directory.EnumerateDirectories).Select(d => Path.GetFileName(d)).Where(Student.IsId).Distinct(),
+    ];
+
     /// <summary>La dernière copie supprimée d'abord.</summary>
     public IReadOnlyList<StoredCopy> ListDeleted() => !Directory.Exists(paths.DeletedCopies)
         ? []

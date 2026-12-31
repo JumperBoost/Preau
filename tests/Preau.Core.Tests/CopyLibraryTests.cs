@@ -38,6 +38,16 @@ public sealed class CopyLibraryTests : IDisposable
     }
 
     [Fact]
+    public void A_forgotten_student_keeps_an_identifier_nobody_else_gets()
+    {
+        _folder.Write("Copies/eleve-4/2026-12-30 10h15/seance.json", "{}");
+        _folder.Write("Corbeille/eleve-7/2026-12-30 10h15/seance.json", "{}");
+        _folder.Write("Copies/autre/rien.txt", "");
+        Assert.Equal(["eleve-4", "eleve-7"], new CopyLibrary(new PreauPaths(_folder.Path, ""), TimeProvider.System).ListStudents().Order());
+        Assert.Equal("eleve-8", Student.CreateId(["eleve-4", "eleve-7"]));
+    }
+
+    [Fact]
     public void The_trash_empties_itself_after_a_month()
     {
         _copies.Delete("eleve-1", Add("eleve-1", "vieille"));

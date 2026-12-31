@@ -31,6 +31,9 @@ internal interface IDesk
     /// <summary>Les copies de ces élèves, la plus récente d'abord.</summary>
     IReadOnlyList<StoredCopy> ListCopies(IEnumerable<string> studentIds);
 
+    /// <summary>Les identifiants qui ont déjà un dossier de copies, même d'un élève oublié depuis.</summary>
+    IReadOnlyList<string> ListStudentFolders();
+
     IReadOnlyList<StoredCopy> ListDeletedCopies();
 
     void OpenCopy(StoredCopy copy);

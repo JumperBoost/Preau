@@ -118,6 +118,8 @@ internal sealed class FakePc : IDesk
 
     public bool IsInstalled(IReadOnlyList<string> paths) => !paths.Any(Missing.Contains);
 
+    public IReadOnlyList<string> ListStudentFolders() => [.. Copies.Select(c => c.StudentId).Distinct()];
+
     public IReadOnlyList<StoredCopy> ListCopies(IEnumerable<string> studentIds) => [.. Copies.Where(c => studentIds.Contains(c.StudentId))];
 
     public IReadOnlyList<StoredCopy> ListDeletedCopies() => Trash;
