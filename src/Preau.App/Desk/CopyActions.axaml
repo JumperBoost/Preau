@@ -4,9 +4,9 @@
   <!-- Ce qu'on peut faire de la copie choisie : sur la table, ou en bas de la feuille si la fenêtre est étroite. -->
   <StackPanel Spacing="10">
     <StackPanel Classes="haut" Spacing="10">
-      <WrapPanel>
+      <WrapPanel ItemSpacing="8">
         <TextBlock Classes="fort" Text="{Binding Selected.LongDate}" FontSize="{DynamicResource T20}" />
-        <TextBlock Text="{Binding Selected.Time, StringFormat=', {0}'}" FontSize="{DynamicResource T20}" />
+        <TextBlock Text="{Binding Selected.Time, StringFormat='à {0}'}" FontSize="{DynamicResource T20}" />
       </WrapPanel>
       <TextBlock Classes="fort" Text="{Binding Selected.Owner}" FontSize="{DynamicResource T18}" IsVisible="{Binding Selected.Owner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>

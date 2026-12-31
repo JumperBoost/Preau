@@ -149,7 +149,7 @@
               <DockPanel Margin="48,38,48,40" LastChildFill="False">
                 <TextBlock DockPanel.Dock="Top" Classes="titre" Text="{Binding Title}" />
                 <Border DockPanel.Dock="Top" Classes="fluo choisi" Margin="-12,18,0,6">
-                  <TextBlock Text="La copie est enregistrée" FontSize="{DynamicResource T25}" FontWeight="Bold" />
+                  <TextBlock Text="{Binding SavedTitle}" FontSize="{DynamicResource T25}" FontWeight="Bold" />
                 </Border>
                 <TextBlock DockPanel.Dock="Top" Text="{Binding Files}" />
                 <Border DockPanel.Dock="Top" Margin="0,22,0,0" Padding="0,20" BorderThickness="0,2" BorderBrush="{DynamicResource Encre}">

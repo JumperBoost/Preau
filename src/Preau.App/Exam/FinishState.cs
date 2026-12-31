@@ -14,6 +14,9 @@ internal sealed partial class FinishState : ObservableObject
     public partial string Title { get; private set; } = "";
 
     [ObservableProperty]
+    public partial string SavedTitle { get; private set; } = "";
+
+    [ObservableProperty]
     public partial string Files { get; private set; } = "";
 
     [ObservableProperty]
@@ -47,9 +50,10 @@ internal sealed partial class FinishState : ObservableObject
     public void Describe(SavedWork work, string time)
     {
         (int files, int pdfs) = (work.Files.Count, work.Pdfs.Count);
+        SavedTitle = files == 0 ? "Pas de copie" : "La copie est enregistrée";
         Files = files switch
         {
-            0 => $"Aucun fichier, à {time}",
+            0 => "Rien n'a été écrit pendant ce contrôle",
             1 => $"{Path.GetFileName(work.Files[0].RelativePath)}, sur ce PC, à {time}",
             _ => $"{files} fichiers, sur ce PC, à {time}",
         };

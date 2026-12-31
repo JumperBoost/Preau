@@ -23,8 +23,10 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="k:StudentFilter">
-                        <Button Classes="preau contour choix" Classes.retenu="{Binding IsSelected}" Content="{Binding Label}"
-                                Command="{Binding $parent[k:StudentView].((k:StudentFlow)DataContext).ChooseStudentCommand}" CommandParameter="{Binding}" />
+                        <Button Classes="preau contour choix" Classes.retenu="{Binding IsSelected}" MaxWidth="300" AutomationProperties.Name="{Binding Label}"
+                                Command="{Binding $parent[k:StudentView].((k:StudentFlow)DataContext).ChooseStudentCommand}" CommandParameter="{Binding}">
+                          <TextBlock Text="{Binding Label}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        </Button>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
