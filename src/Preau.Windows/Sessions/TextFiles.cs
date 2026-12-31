@@ -47,6 +47,9 @@ public static partial class TextFiles
         {
             ChangeNotify(AssociationsChanged, 0, 0, 0);
         }
+
+        // Tant que ce raccourci existe, Windows ouvre le nouveau même quand on lui demande l'ancien par son chemin.
+        File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\notepad.exe"));
     }
 
     [LibraryImport("shell32.dll", EntryPoint = "SHChangeNotify")]

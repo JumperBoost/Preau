@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Preau.Windows.Sessions;
 
@@ -5,15 +6,37 @@ namespace Preau.Windows.Tests;
 
 public sealed partial class TextFilesTests
 {
+    private static readonly string OldNotepad = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+
     [WindowsFact]
-    public void A_text_file_opens_with_the_old_notepad()
+    public async Task A_text_file_opens_with_the_old_notepad()
     {
         TextFiles.UseOldNotepad();
         char[] program = new char[260];
         int length = program.Length;
         const int executable = 2;
         Assert.Equal(0, FindAssociation(0, executable, ".txt", null, program, ref length));
-        Assert.Equal(Path.Combine(Environment.SystemDirectory, "notepad.exe"), new string(program, 0, length - 1), ignoreCase: true);
+        Assert.Equal(OldNotepad, new string(program, 0, length - 1), ignoreCase: true);
+
+        // Ouvert pour de vrai : Windows peut encore renvoyer l'ancien programme vers le nouveau.
+        string file = Path.Combine(Path.GetTempPath(), "Essai de Préau.txt");
+        await File.WriteAllTextAsync(file, "Essai");
+        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true })?.Dispose();
+        List<string> opened = [];
+        for (int i = 0; i < 40 && opened.Count == 0; i++)
+        {
+            await Task.Delay(500);
+            foreach (Process notepad in Process.GetProcessesByName("notepad"))
+            {
+                using (notepad)
+                {
+                    opened.Add(notepad.MainModule!.FileName);
+                    notepad.Kill();
+                }
+            }
+        }
+
+        Assert.Equal([OldNotepad], opened, StringComparer.OrdinalIgnoreCase);
     }
 
     [LibraryImport("shlwapi.dll", EntryPoint = "AssocQueryStringW", StringMarshalling = StringMarshalling.Utf16)]

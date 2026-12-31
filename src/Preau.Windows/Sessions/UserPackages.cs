@@ -6,6 +6,7 @@ namespace Preau.Windows.Sessions;
 public static unsafe partial class UserPackages
 {
     public const string Notepad = "Microsoft.WindowsNotepad_8wekyb3d8bbwe";
+    public const string Paint = "Microsoft.Paint_8wekyb3d8bbwe";
 
     private const uint Success = 0;
     private const uint InsufficientBuffer = 122;
