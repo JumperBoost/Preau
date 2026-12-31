@@ -8,6 +8,11 @@ $cible = Join-Path $env:ProgramFiles 'Preau'
 $donnees = Join-Path $env:ProgramData 'Preau'
 $politiques = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\SrpV2'
 Copy-Item $Programme $cible -Recurse
+
+# Un dossier préparé d'avance par un compte sans droits : le service ne doit pas s'en servir.
+New-Item $donnees -ItemType Directory -Force | Out-Null
+'{}' | Set-Content "$donnees\piege.json"
+icacls $donnees /setowner '*S-1-5-32-545' | Out-Null
 New-Service -Name 'Preau' -BinaryPathName "`"$cible\PreauService.exe`"" -StartupType Automatic | Out-Null
 $debut = Get-Date
 try {
@@ -15,6 +20,8 @@ try {
     Write-Host "Service démarré en $([int]((Get-Date) - $debut).TotalMilliseconds) ms"
     $etat = Envoyer @{ kind = 'Status' }
     Verifier ($etat.ok -and -not $etat.installed) 'le service répond, sans compte pour l''instant'
+    $proprietaire = (Get-Acl $donnees).GetOwner([Security.Principal.SecurityIdentifier]).Value
+    Verifier (-not (Test-Path "$donnees\piege.json") -and $proprietaire -eq 'S-1-5-18') 'un dossier préparé par un autre compte est mis de côté'
 
     $etat = Envoyer @{ kind = 'CreateAccount' }
     Verifier ($etat.ok -and $etat.installed -and $etat.accountName -eq 'Examen') 'le compte Examen est créé'
@@ -25,6 +32,7 @@ try {
     $rapport = (Envoyer @{ kind = 'Check' }).report
     $rapport.items | ForEach-Object { Write-Host ("    {0,-8} {1} {2}" -f $_.state, $_.name, $_.detail) }
     Verifier (@($rapport.items | Where-Object state -in 'Blocked', 'Open', 'Failed').Count -eq 0) 'chaque logiciel est ouvert ou bloqué comme prévu'
+    Verifier (@($rapport.items | Where-Object id -eq 'copies').state -eq 'Ok') 'une copie va dans le compte et en revient'
     Verifier ((Envoyer @{ kind = 'Start'; modeId = 'controle' }).ok -eq $false) 'un autre compte ne peut pas commencer un contrôle'
 
     # Les copies : à relire par l'élève depuis sa session, jamais depuis un contrôle, et sans pouvoir les changer.

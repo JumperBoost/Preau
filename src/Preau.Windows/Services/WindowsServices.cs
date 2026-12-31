@@ -89,13 +89,15 @@ public static unsafe partial class WindowsServices
     }
 
     /// <summary>Crée le service ou met à jour son fichier, puis demande à Windows de le relancer après une panne.</summary>
-    public static void Install(string name, string displayName, string description, string command)
+    /// <param name="dependency">Le service de Windows qui doit démarrer avant.</param>
+    public static void Install(string name, string displayName, string description, string command, string dependency)
     {
+        string dependencies = dependency + '\0'; // Une liste, qui finit par deux zéros.
         using Handle manager = OpenManager(2 | 1);
-        nint created = CreateService(manager.Value, name, displayName, AllAccess, OwnProcess, StartAutomatic, 1, command, null, 0, null, null, null);
+        nint created = CreateService(manager.Value, name, displayName, AllAccess, OwnProcess, StartAutomatic, 1, command, null, 0, dependencies, null, null);
         using Handle service = created != 0 ? new Handle(created) : Open(name, AllAccess);
         WindowsError.ThrowIfFalse(
-            ChangeServiceConfig(service.Value, NoChange, StartAutomatic, NoChange, command, null, 0, null, null, null, displayName),
+            ChangeServiceConfig(service.Value, NoChange, StartAutomatic, NoChange, command, null, 0, dependencies, null, null, displayName),
             $"Installation du service {name}");
 
         fixed (char* text = description)
@@ -108,6 +110,10 @@ public static unsafe partial class WindowsServices
         actions[0] = actions[1] = actions[2] = new FailureAction { Type = 1, Delay = 2000 };
         FailureActions failure = new() { ResetPeriod = 3600, Count = 3, Actions = actions };
         ChangeServiceConfig2(service.Value, 2, &failure);
+
+        // Relancer aussi un service qui s'arrête en signalant une erreur, pas seulement celui qui plante.
+        int isErrorEnough = 1;
+        ChangeServiceConfig2(service.Value, 4, &isErrorEnough);
     }
 
     public static void StopAndWait(string name, TimeSpan timeout)
@@ -227,7 +233,6 @@ public static unsafe partial class WindowsServices
     [LibraryImport(Library, EntryPoint = "ChangeServiceConfig2W", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool ChangeServiceConfig2(nint service, uint level, void* info);
-
 
     [LibraryImport(Library, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

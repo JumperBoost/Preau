@@ -37,6 +37,7 @@ try {
     Verifier (Test-Path "$env:ProgramFiles\LibreOffice\program\soffice.exe") 'LibreOffice est installé'
     Verifier ([bool](Get-ChildItem "$env:PUBLIC\Desktop" -Filter 'LibreOffice*.lnk')) 'LibreOffice a son raccourci sur le Bureau'
     Verifier (@(Get-ChildItem "$donnees\Aides" -Filter *.oxt).Count -eq 2) 'les deux extensions sont rangées'
+    Verifier (-not (Get-ChildItem $env:ProgramData -Filter 'Preau.ecarte-*')) 'l''installation ne se méfie pas de son propre dossier'
     (Envoyer @{ kind = 'Status' }).report.items | ForEach-Object { Write-Host ("    {0,-8} {1} {2}" -f $_.state, $_.name, $_.detail) }
     foreach ($mode in 'controle', 'sans-correcteur', 'maths') {
         Verifier (Test-Path "$donnees\Modeles\$mode\preau.txt") "LibreOffice est prêt pour le mode $mode"

@@ -61,6 +61,11 @@ internal sealed record Readiness(bool IsReady, string Title, string? Detail, Rem
             return new(false, "Préau ne répond pas", "Redémarrer le PC. Si cela continue, réinstaller Préau.");
         }
 
+        if (status is { Installed: true, Exam: null })
+        {
+            return new(false, "Le compte Examen n'est pas surveillé", "Préau réessaie toutes les minutes. Si cela continue, redémarrer le PC.");
+        }
+
         if (status.Exam is { Phase: not ExamPhase.Idle })
         {
             return new(true, "Un contrôle est en cours", null);

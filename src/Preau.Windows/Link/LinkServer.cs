@@ -13,7 +13,9 @@ public sealed record Caller(string Sid, bool IsAdministrator);
 public sealed class LinkServer(Func<Request, Caller, Task<Reply>> handle, Action<string> log, string pipeName = LinkProtocol.PipeName)
 {
     private const int Listeners = 4;
-    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(5);
+
+    // Un programme qui se connecte sans rien demander, ou sans lire la réponse, ne doit pas occuper le canal.
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
 
     public Task RunAsync(CancellationToken stop) => Task.WhenAll(Enumerable.Range(0, Listeners).Select(_ => ListenAsync(stop)));
 
@@ -47,8 +49,7 @@ public sealed class LinkServer(Func<Request, Caller, Task<Reply>> handle, Action
         Request? request;
         using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(stop))
         {
-            // Un programme qui se connecte sans rien demander ne doit pas occuper le canal.
-            timeout.CancelAfter(ReadTimeout);
+            timeout.CancelAfter(Patience);
             request = await LinkProtocol.ReadAsync(pipe, PreauJsonContext.Default.Request, timeout.Token).ConfigureAwait(false);
         }
 
@@ -68,8 +69,14 @@ public sealed class LinkServer(Func<Request, Caller, Task<Reply>> handle, Action
             reply = Reply.Failure(e.Message);
         }
 
-        await LinkProtocol.WriteAsync(pipe, reply, PreauJsonContext.Default.Reply, stop).ConfigureAwait(false);
-        pipe.WaitForPipeDrain();
+        using (CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(stop))
+        {
+            timeout.CancelAfter(Patience);
+            await LinkProtocol.WriteAsync(pipe, reply, PreauJsonContext.Default.Reply, timeout.Token).ConfigureAwait(false);
+
+            // L'écran ferme dès qu'il a tout lu. Fermer avant lui effacerait la fin de la réponse.
+            _ = await pipe.ReadAsync(new byte[1], timeout.Token).ConfigureAwait(false);
+        }
     }
 
     private static Caller Identify(NamedPipeServerStream pipe)

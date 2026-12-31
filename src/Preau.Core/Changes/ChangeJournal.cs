@@ -46,7 +46,16 @@ public sealed class ChangeJournal
             }
 
             _changes.Add(change);
-            _store.Write(_changes);
+            try
+            {
+                _store.Write(_changes);
+            }
+            catch
+            {
+                // Pas noté sur le disque, donc pas noté : l'appelant ne changera rien, et le prochain essai recommencera.
+                _changes.Remove(change);
+                throw;
+            }
         }
     }
 

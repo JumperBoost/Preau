@@ -26,6 +26,9 @@ public sealed partial class PreauInstaller(PreauPaths paths)
     private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Preau";
     private const uint DelayUntilRestart = 4;
 
+    // Le moteur de filtrage de Windows : sans lui, Préau ne peut pas couper Internet.
+    private const string FirewallEngine = "BFE";
+
     private static readonly TimeSpan ServiceTimeout = TimeSpan.FromSeconds(30);
 
     public static bool IsInstalled => WindowsServices.Exists(PreauHost.ServiceName);
@@ -66,7 +69,7 @@ public sealed partial class PreauInstaller(PreauPaths paths)
     public async Task InstallServiceAsync()
     {
         WindowsServices.Install(
-            PreauHost.ServiceName, "Préau", "Prépare et surveille le compte réservé aux contrôles.", $"\"{paths.Service}\"");
+            PreauHost.ServiceName, "Préau", "Prépare et surveille le compte réservé aux contrôles.", $"\"{paths.Service}\"", FirewallEngine);
         WindowsServices.Run(PreauHost.ServiceName);
         Register();
         await WaitForServiceAsync().ConfigureAwait(false);

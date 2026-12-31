@@ -31,6 +31,7 @@ public sealed class PreauHost : IDisposable
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan CheckPause = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(20);
+    private static readonly TimeSpan UndoPatience = TimeSpan.FromMinutes(10);
 
     private static readonly int[] AccountPictureSizes = [32, 40, 48, 64, 96, 192, 208, 240, 424, 448, 1080];
 
@@ -55,11 +56,13 @@ public sealed class PreauHost : IDisposable
     private volatile ProblemNotice? _notice;
     private uint? _explainedTo;
     private long _checked;
+    private DateTimeOffset _undone;
     private volatile PreauSettings _settings = new();
 
     public PreauHost(PreauPaths paths)
     {
         _paths = paths;
+        DataFolders.SetAsideForeign(paths);
         _installationStore = new JsonStore<Installation>(paths.Installation, PreauJsonContext.Default.Installation);
         _installation = _installationStore.Read();
         DataFolders.Ensure(paths, _installation?.AccountSid);
@@ -75,10 +78,7 @@ public sealed class PreauHost : IDisposable
         _log.Write($"Préau {HealthChecker.PreauVersion} démarre, Windows {HealthChecker.ReadWindowsVersion()}");
         LoadSettings();
         RepairAccount();
-        if (_installation is not null && _controller is null)
-        {
-            StartWatching(_installation);
-        }
+        EnsureWatching(StartWatching);
 
         _tasks.Add(new LinkServer(HandleAsync, _log.Write).RunAsync(_stop.Token));
         _tasks.Add(Task.Run(Watch));
@@ -134,9 +134,9 @@ public sealed class PreauHost : IDisposable
     private void StartWatching(Installation installation)
     {
         ChangeJournal journal = new(_paths.Journal);
+        AccountVisibility visibility = new(installation.AccountName, journal);
         WindowsExamMachine machine = new(_paths, installation, journal, () => Catalog, RememberMode, _log.Write);
-        _machine = machine;
-        _controller = new ExamController(
+        ExamController controller = new(
             machine,
             new CopyVault(_paths.Copies),
             new JsonStore<SessionState>(_paths.Session, PreauJsonContext.Default.SessionState),
@@ -144,7 +144,7 @@ public sealed class PreauHost : IDisposable
             TimeProvider.System,
             _log.Write);
 
-        _visibility = new AccountVisibility(installation.AccountName, journal);
+        (_machine, _visibility, _controller) = (machine, visibility, controller);
         try
         {
             PublicFolder.Close(installation.AccountSid, journal);
@@ -199,6 +199,7 @@ public sealed class PreauHost : IDisposable
         }
 
         RepairAccount();
+        EnsureWatching(FinishAccount);
         if (!IsIdle)
         {
             if (isAsked)
@@ -323,7 +324,7 @@ public sealed class PreauHost : IDisposable
                 Volatile.Write(ref _checked, Environment.TickCount64);
                 BuildProfiles(installation);
                 HealthReport report = HealthChecker.Run(_paths, installation.AccountName, _settings, Catalog, mode =>
-                    IsIdle ? machine.ApplyFilter(mode) : throw new OperationCanceledException("un contrôle a commencé."));
+                    IsIdle ? machine.ApplyFilter(mode) : throw new OperationCanceledException("un contrôle a commencé."), machine.OpenTrialFolder());
                 _reportStore.Write(report);
                 RestoreFilter(machine);
                 _log.Write(report.IsReady ? "Vérification : tout est prêt." : $"Vérification :\r\n{report.ToText()}");
@@ -557,8 +558,13 @@ public sealed class PreauHost : IDisposable
     {
         lock (_maintenance)
         {
-            if (_installation is not null)
+            if (_installation is { } known)
             {
+                if (_controller is null)
+                {
+                    FinishAccount(known); // Le compte existe, mais la suite avait échoué.
+                }
+
                 return Describe();
             }
 
@@ -616,6 +622,15 @@ public sealed class PreauHost : IDisposable
         // Noté tout de suite : si la suite échoue, le retrait saura quel compte supprimer.
         Installation installation = wanted with { AccountSid = sid };
         Remember(installation);
+        _log.Write($"Compte « {name} » créé.");
+        FinishAccount(installation);
+    }
+
+    /// <summary>Tout ce qui suit la création du compte. Peut être refait sans danger.</summary>
+    private void FinishAccount(Installation installation)
+    {
+        string sid = installation.AccountSid;
+        ChangeJournal journal = new(_paths.Journal);
         DataFolders.Ensure(_paths, sid);
         if (ExamProfile.Prepare(sid) is { Count: > 0 } refused)
         {
@@ -631,9 +646,37 @@ public sealed class PreauHost : IDisposable
             registry.Set($@"SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\{sid}", $"Image{size}", _paths.AccountPicture, RegistryValueKind.String);
         }
 
-        _log.Write($"Compte « {name} » créé.");
         StartWatching(installation);
         _checkAsked.Release();
+    }
+
+    /// <summary>
+    /// Sans surveillance, un contrôle s'ouvrirait sans écrans ni copie gardée. Après une erreur, ou un retrait commencé puis abandonné,
+    /// elle repart toute seule.
+    /// </summary>
+    private void EnsureWatching(Action<Installation> start)
+    {
+        if (_installation is null || _controller is not null)
+        {
+            return;
+        }
+
+        lock (_maintenance)
+        {
+            if (_installation is not { } installation || _controller is not null || DateTimeOffset.Now - _undone < UndoPatience)
+            {
+                return;
+            }
+
+            try
+            {
+                start(installation);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                _log.Write($"La surveillance n'a pas démarré : {e.Message}"); // Nouvel essai dans une minute.
+            }
+        }
     }
 
     private void Remember(Installation installation)
@@ -652,6 +695,7 @@ public sealed class PreauHost : IDisposable
                 return Reply.Failure("Un contrôle est en cours. Fermer d'abord sa session.");
             }
 
+            _undone = DateTimeOffset.Now;
             _controller = null;
             _visibility = null;
             string? failure;
