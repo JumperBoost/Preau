@@ -8,10 +8,10 @@ Le workflow [Veille](https://github.com/JumperBoost/Preau/actions/workflows/veil
 
 | Étape | Ce qu'elle vérifie |
 |---|---|
-| Sources | Les pages de téléchargement répondent, LibreOffice propose une version, chaque extension a toujours la même empreinte. |
+| Téléchargements | Les pages de téléchargement répondent, LibreOffice propose une version, chaque extension a toujours la même empreinte. |
 | Tests | Toute la suite, sur le Windows 11 à jour de GitHub et avec le LibreOffice du jour : installation, filtre, Internet, lecture à voix haute, mise à jour, retrait. |
 
-En cas d'échec, il ouvre une demande étiquetée `veille`, avec les étapes en cause et les versions essayées. Quand tout repasse, il la ferme.
+En cas d'échec, il ouvre une demande étiquetée `veille`, avec les étapes en cause. Quand tout repasse, il la ferme.
 
 Dependabot propose à part les mises à jour des bibliothèques et des actions GitHub.
 
@@ -25,7 +25,7 @@ Sur chaque PC, Préau fait sa propre vérification une fois par jour. Un problè
 
 | Signe | Cause probable | Où corriger |
 |---|---|---|
-| « L'empreinte a changé » pour une extension | L'éditeur a publié une nouvelle version. | L'essayer, puis mettre la nouvelle empreinte dans `catalog.json`. |
+| « L'empreinte a changé » pour une extension | L'éditeur a publié une nouvelle version. | L'essayer, puis mettre la nouvelle empreinte dans `catalog.json`. Elle est dans le résumé de la veille. |
 | LibreOffice ne s'installe plus | Le nom du fichier ou les options du MSI ont changé. | `OfficeDownload`, `KitInstaller` |
 | La lecture à voix haute échoue | LibreOffice a changé ses scripts Python, ou Windows ses voix. | `src/Preau.Core/LibreOffice/Extension` |
 | Un nouveau programme de Windows s'ouvre pendant un contrôle | Une mise à jour de Windows l'a ajouté. | `software.json`, puis [publier la liste](publier.md#la-liste-des-logiciels) |
