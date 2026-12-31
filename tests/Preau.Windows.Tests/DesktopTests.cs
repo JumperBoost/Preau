@@ -57,12 +57,25 @@ public sealed partial class DesktopTests
     }
 
     [WindowsFact(asSystem: false)]
-    public void An_image_opens_with_edge_like_a_pdf()
+    public async Task An_image_opens_with_edge_like_a_pdf()
     {
         FileTypes.Keep();
         Assert.All(
             [".png", ".jpg", ".jpeg", ".jfif", ".gif", ".bmp", ".webp"],
             extension => Assert.EndsWith("msedge.exe", FindProgram(extension), StringComparison.OrdinalIgnoreCase));
+
+        // Ouverte pour de vrai : d'autres applications savent le faire, comme l'Outil Capture, et Windows demanderait laquelle prendre.
+        string file = Path.Combine(Path.GetTempPath(), "Essai de Préau.png");
+        await File.WriteAllBytesAsync(file, Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="));
+        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true })?.Dispose();
+        string? opened = await WaitForAsync(() => Process.GetProcesses().Select(p => p.ProcessName).FirstOrDefault(n => n is "msedge" or "OpenWith"));
+        foreach (Process program in (Process[])[.. Process.GetProcessesByName("msedge"), .. Process.GetProcessesByName("OpenWith")])
+        {
+            program.Kill();
+        }
+
+        Assert.Equal("msedge", opened);
     }
 
     [WindowsFact(asSystem: false)]

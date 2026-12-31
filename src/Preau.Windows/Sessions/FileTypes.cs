@@ -13,6 +13,7 @@ public static partial class FileTypes
     private const string Classes = @"Software\Classes";
     private const string Choices = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts";
     private const string Known = @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts";
+    private const string StoreApps = @"SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\PackageRepository\Extensions\windows.fileTypeAssociation";
     private const string EdgeCommand = @"SOFTWARE\Classes\MSEdgePDF\shell\open\command";
     private const int AssociationsChanged = 0x08000000;
 
@@ -78,12 +79,13 @@ public static partial class FileTypes
         return isChanged;
     }
 
-    /// <summary>Windows demande avec quoi ouvrir un fichier dès qu'un logiciel capable de l'ouvrir lui paraît nouveau, comme LibreOffice.</summary>
+    /// <summary>Windows demande avec quoi ouvrir un fichier dès qu'un logiciel capable de l'ouvrir lui paraît nouveau, comme LibreOffice ou l'Outil Capture.</summary>
     private static void MarkProgramsAsKnown(RegistryKey user, string type, string extension)
     {
         using RegistryKey? programs = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey($@"{extension}\OpenWithProgids");
+        using RegistryKey? apps = Microsoft.Win32.Registry.LocalMachine.OpenSubKey($@"{StoreApps}\{extension}");
         using RegistryKey known = user.CreateSubKey(Known);
-        foreach (string program in (string[])[type, .. programs?.GetValueNames() ?? []])
+        foreach (string program in (string[])[type, .. programs?.GetValueNames() ?? [], .. apps?.GetSubKeyNames() ?? []])
         {
             SetZero(known, $"{program}_{extension}");
         }
