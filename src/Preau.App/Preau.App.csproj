@@ -16,10 +16,10 @@
     <AvaloniaResource Include="Assets/**" />
     <!-- L'image du compte de contrôle : Windows la lit lui-même, elle reste donc à côté du programme. -->
     <None Include="compte.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <PackageReference Include="Avalonia" Version="12.2.2" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
-    <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.2" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Simple" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
     <ProjectReference Include="../Preau.Windows/Preau.Windows.csproj" />
     <InternalsVisibleTo Include="Preau.App.Tests" />
   </ItemGroup>

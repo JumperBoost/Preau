@@ -10,7 +10,7 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.*" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
     <ProjectReference Include="../Preau.Windows/Preau.Windows.csproj" />
   </ItemGroup>
 </Project>
