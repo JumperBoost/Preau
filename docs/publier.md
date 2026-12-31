@@ -6,7 +6,7 @@ Une version est préparée par GitHub, puis publiée par une personne. Rien ne p
 
 1. Travailler sur une branche `feat/version-0.2.0`.
 2. Changer `<Version>` dans `Directory.Build.props`.
-3. Écrire les nouveautés dans `docs/versions/v0.2.0.md`. Ce texte s'affiche tel quel sur la page de la version : dire ce qui change pour l'élève, ce qui a été essayé, et ce qui ne l'a pas été.
+3. Écrire les nouveautés dans `docs/versions/v0.2.0.md`. Ce texte s'affiche tel quel sur la page de la version : dire en phrases courtes ce qui change pour l'élève.
 4. Refaire les images si des écrans ont changé (voir [CONTRIBUTING.md](../CONTRIBUTING.md#les-images)).
 5. Attendre que tous les [tests](https://github.com/JumperBoost/Preau/actions/workflows/tests.yml) passent, puis essayer dans une machine virtuelle ([liste](#avant-de-publier)).
 6. Fusionner dans `master`.
@@ -17,7 +17,7 @@ Lancer [Publication](https://github.com/JumperBoost/Preau/actions/workflows/publ
 
 ## Publier
 
-Ouvrir le brouillon, le relire, cliquer sur « Publish release ». Les PC le trouvent dans la journée.
+Ouvrir le brouillon avec le crayon, le relire, puis cliquer sur « Publish release » en bas de la page. Garder l'étiquette et les trois fichiers. Les PC le trouvent dans la journée.
 
 Une version publiée ne se modifie pas : en cas de problème, publier la suivante. En attendant, cocher « Set as a pre-release » sur la mauvaise version : les PC qui ne l'ont pas encore trouvent alors celle d'avant.
 

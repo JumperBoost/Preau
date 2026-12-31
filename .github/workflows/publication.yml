@@ -60,6 +60,6 @@ jobs:
           # Relancé avant la publication, il remplace son propre brouillon.
           gh release list --limit 200 --json tagName,isDraft | ConvertFrom-Json | Where-Object { $_.tagName -eq $env:VERSION -and $_.isDraft } |
               ForEach-Object { gh release delete $env:VERSION --yes }
-          gh release create $env:VERSION (Get-ChildItem publication).FullName --draft --target $env:GITHUB_SHA --notes-file "docs/versions/$env:VERSION.md" --title "Préau $($env:VERSION.Substring(1))"
+          gh release create $env:VERSION (Get-ChildItem publication).FullName --draft --target $env:GITHUB_SHA --notes-file "docs/versions/$env:VERSION.md" --title $env:VERSION
         env:
           GH_TOKEN: ${{ github.token }}
