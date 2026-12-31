@@ -287,7 +287,8 @@ internal sealed partial class DeskFlow : ObservableObject
     private async Task OpenAsync(DeskPage page)
     {
         Task opening = page.OpenAsync();
-        if (await Task.WhenAny(opening, Task.Delay(Patience)) != opening)
+        await opening.WaitAsync(Patience).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        if (!opening.IsCompleted)
         {
             page.IsLoading = true;
             Page = page;
