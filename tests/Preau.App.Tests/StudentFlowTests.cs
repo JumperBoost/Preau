@@ -1,7 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Preau.App.Desk;
-using Preau.Core.Copies;
 using Preau.Core.Checks;
+using Preau.Core.Copies;
 using Preau.Core.Link;
 using Preau.Core.Settings;
 

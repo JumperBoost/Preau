@@ -24,7 +24,7 @@ public class DocumentationImages
     public async Task Exam()
     {
         FakeDesk desk = new() { Keys = [FakeDesk.Teacher] };
-        ExamFlow flow = new(desk, new PreauSettings(), new FakeDesk.Clock());
+        ExamFlow flow = new(desk, new PreauSettings(), new FakeDesk.Clock(), _ => { });
         Window window = Show(new ExamView { DataContext = flow });
         await flow.StartAsync();
         Save(window, "choix");
@@ -35,13 +35,22 @@ public class DocumentationImages
     }
 
     [AvaloniaFact]
+    public async Task Pupil()
+    {
+        StudentFlow flow = new(new FakePc(), FakePc.Account, new FakeDesk.Clock(), _ => { });
+        Window window = Show(new StudentView { DataContext = flow });
+        await flow.RefreshAsync();
+        Save(window, "eleve");
+    }
+
+    [AvaloniaFact]
     public async Task Management()
     {
         SetupFlowTests.FakeKit kit = new();
         kit.Installed.AddRange(["libreoffice", "lirecouleur", "cartable-fantastique"]);
         FakePc pc = new();
         pc.Reply = pc.Reply with { Update = new UpdateStatus { Checked = FakeDesk.Morning } };
-        DeskFlow flow = new(pc, kit, new PreauSettings(), new FakeDesk.Clock(), _ => { });
+        DeskFlow flow = new(pc, kit, pc.Settings, new FakeDesk.Clock(), _ => { });
         Window window = Show(new DeskView { DataContext = flow });
         await flow.RefreshAsync();
         Save(window, "gestion");
