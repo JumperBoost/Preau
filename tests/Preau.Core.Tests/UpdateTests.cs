@@ -170,7 +170,7 @@ public sealed class UpdateTests : IDisposable
         await RunAsync();
 
         Assert.Equal(isKept, File.Exists(_paths.Software));
-        Assert.Equal(version, SoftwareList.Load(_paths.Software).Version);
+        Assert.Equal(isKept ? version : SoftwareList.LoadBuiltin().Version, SoftwareList.Load(_paths.Software).Version);
     }
 
     [Theory]
