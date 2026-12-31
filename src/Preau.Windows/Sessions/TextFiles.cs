@@ -5,51 +5,64 @@ namespace Preau.Windows.Sessions;
 
 /// <summary>
 /// Les fichiers .txt du compte ouvert. Le nouveau Bloc-notes corrige l'orthographe et propose une IA : l'ancien, toujours présent
-/// dans Windows, ne fait ni l'un ni l'autre. Retirer le nouveau ne suffit pas, Windows demanderait avec quoi ouvrir le fichier.
+/// dans Windows, ne fait ni l'un ni l'autre.
 /// </summary>
 public static partial class TextFiles
 {
-    private const string TypeName = "Preau.Texte";
+    private const string OwnType = "Preau.Texte";
     private const string Classes = @"Software\Classes";
-    private const string Choices = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.txt";
+    private const string Choice = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.txt\UserChoice";
+    private const string OldNotepad = @"""%SystemRoot%\System32\notepad.exe"" ""%1""";
     private const int AssociationsChanged = 0x08000000;
 
+    /// <summary>Sans effet si tout est déjà en place.</summary>
     public static void UseOldNotepad()
     {
-        UserPackages.Remove(UserPackages.Notepad);
         RegistryKey user = Microsoft.Win32.Registry.CurrentUser;
-        using (RegistryKey command = user.CreateSubKey($@"{Classes}\{TypeName}\shell\open\command"))
+        bool isChanged = false;
+        if (OpenWithOldNotepad(user, OwnType))
         {
-            command.SetValue(null, @"""%SystemRoot%\System32\notepad.exe"" ""%1""", RegistryValueKind.ExpandString);
+            using RegistryKey extension = user.CreateSubKey($@"{Classes}\.txt");
+            extension.SetValue(null, OwnType);
+            isChanged = true;
         }
 
-        using (RegistryKey type = user.CreateSubKey($@"{Classes}\{TypeName}"))
+        // Dans un compte neuf, Windows a déjà choisi le nouveau. Effacer ce choix le ferait demander à chaque fichier :
+        // on le garde donc, et c'est ce qu'il ouvre qui change.
+        using (RegistryKey? choice = user.OpenSubKey(Choice))
         {
-            type.SetValue(null, "Fichier texte");
-            using RegistryKey icon = type.CreateSubKey("DefaultIcon");
-            icon.SetValue(null, @"%SystemRoot%\System32\imageres.dll,-102", RegistryValueKind.ExpandString);
-        }
-
-        using (RegistryKey extension = user.CreateSubKey($@"{Classes}\.txt"))
-        {
-            extension.SetValue(null, TypeName);
-        }
-
-        try
-        {
-            // Un choix déjà fait, par Windows ou par quelqu'un, passerait avant. Windows permet de l'effacer, pas de le changer.
-            foreach (string choice in new[] { "UserChoice", @"UserChoiceLatest\ProgId", "UserChoiceLatest" })
+            if (choice?.GetValue("ProgId") is string chosen && chosen.StartsWith("AppX", StringComparison.OrdinalIgnoreCase))
             {
-                user.DeleteSubKey($@"{Choices}\{choice}", throwOnMissingSubKey: false);
+                isChanged |= OpenWithOldNotepad(user, chosen);
             }
-        }
-        finally
-        {
-            ChangeNotify(AssociationsChanged, 0, 0, 0);
         }
 
         // Tant que ce raccourci existe, Windows ouvre le nouveau même quand on lui demande l'ancien par son chemin.
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\notepad.exe"));
+        if (isChanged)
+        {
+            ChangeNotify(AssociationsChanged, 0, 0, 0);
+        }
+    }
+
+    /// <returns>Faux si c'était déjà le cas.</returns>
+    private static bool OpenWithOldNotepad(RegistryKey user, string type)
+    {
+        string actions = $@"{Classes}\{type}\shell";
+        using (RegistryKey? current = user.OpenSubKey($@"{actions}\open\command"))
+        {
+            if (current?.ValueCount == 1 && Equals(current.GetValue(null, null, RegistryValueOptions.DoNotExpandEnvironmentNames), OldNotepad))
+            {
+                return false;
+            }
+        }
+
+        user.DeleteSubKeyTree(actions, throwOnMissingSubKey: false); // Ouvrir, modifier, imprimer : tout y mène au nouveau.
+        using RegistryKey command = user.CreateSubKey($@"{actions}\open\command");
+        command.SetValue(null, OldNotepad, RegistryValueKind.ExpandString);
+        using RegistryKey icon = user.CreateSubKey($@"{Classes}\{type}\DefaultIcon");
+        icon.SetValue(null, @"%SystemRoot%\System32\imageres.dll,-102", RegistryValueKind.ExpandString);
+        return true;
     }
 
     [LibraryImport("shell32.dll", EntryPoint = "SHChangeNotify")]

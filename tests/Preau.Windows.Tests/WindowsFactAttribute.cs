@@ -6,15 +6,16 @@ namespace Preau.Windows.Tests;
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class WindowsFactAttribute : FactAttribute
 {
-    public WindowsFactAttribute()
+    /// <param name="asSystem">Faux pour un essai dans une vraie session, avec son Bureau.</param>
+    public WindowsFactAttribute(bool asSystem = true)
     {
         if (Environment.GetEnvironmentVariable("PREAU_MACHINE_JETABLE") != "1")
         {
             Skip = "Réservé à une machine jetable.";
         }
-        else if (!OperatingSystem.IsWindows() || !WindowsIdentity.GetCurrent().IsSystem)
+        else if (!OperatingSystem.IsWindows() || WindowsIdentity.GetCurrent().IsSystem != asSystem)
         {
-            Skip = "Demande les droits du système.";
+            Skip = asSystem ? "Demande les droits du système." : "Demande une session ouverte.";
         }
     }
 }

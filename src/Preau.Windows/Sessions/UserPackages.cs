@@ -5,7 +5,6 @@ namespace Preau.Windows.Sessions;
 /// <summary>Les applications du Store, pour le compte ouvert seulement.</summary>
 public static unsafe partial class UserPackages
 {
-    public const string Notepad = "Microsoft.WindowsNotepad_8wekyb3d8bbwe";
     public const string Paint = "Microsoft.Paint_8wekyb3d8bbwe";
 
     private const uint Success = 0;

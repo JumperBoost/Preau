@@ -289,6 +289,7 @@ internal sealed partial class ExamFlow : ObservableObject
         }
 
         _askedAt = now;
+        _ = _desk.PrepareSessionAsync(); // À la première ouverture du compte, Windows ajoute encore ses applications pendant une minute ou deux.
         if (await _desk.SaveChangedAsync())
         {
             _savedAt = now;

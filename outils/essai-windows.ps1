@@ -9,12 +9,13 @@ $resultat = Join-Path $env:RUNNER_TEMP 'essai-windows.code'
 $commande = Join-Path $env:RUNNER_TEMP 'essai-windows.cmd'
 $nom = Split-Path $Projet -Leaf
 $programme = (Resolve-Path "$Projet/bin/Release/net10.0/$nom.dll").Path
+$enSession = 'TextFilesTests' # Lui a besoin d'un Bureau, et des choix que Windows fait dans un compte ordinaire.
 Set-Content -LiteralPath $commande -Encoding ASCII -Value @"
 @echo off
 set PREAU_MACHINE_JETABLE=1
 set DOTNET_CLI_HOME=$env:RUNNER_TEMP
 set DOTNET_NOLOGO=1
-"$dotnet" vstest "$programme" --logger:"console;verbosity=detailed" > "$sortie" 2>&1
+"$dotnet" vstest "$programme" --TestCaseFilter:"FullyQualifiedName!~$enSession" --logger:"console;verbosity=detailed" > "$sortie" 2>&1
 > "$resultat" echo %ERRORLEVEL%
 "@
 Remove-Item -LiteralPath $resultat, $sortie -ErrorAction SilentlyContinue
@@ -36,3 +37,7 @@ $code = (Get-Content -LiteralPath $resultat -Raw).Trim()
 if ($code -ne '0' -or $texte -notmatch 'Passed:\s+[1-9]' -or $texte -match 'Skipped:\s+[1-9]') {
     throw "Essais en échec, ignorés ou absents (code « $code », $($texte.Length) caractères lus)."
 }
+
+$env:PREAU_MACHINE_JETABLE = '1'
+& $dotnet vstest $programme --TestCaseFilter:"FullyQualifiedName~$enSession" | Tee-Object -Variable lignes
+if ($LASTEXITCODE -ne 0 -or "$lignes" -match 'Skipped:\s+[1-9]') { throw 'Les essais dans la session ont échoué, ou ont été ignorés.' }

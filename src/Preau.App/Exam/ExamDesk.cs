@@ -30,7 +30,7 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
     public Task<Reply> SendAsync(Request request) =>
         _link.SendAsync(request.Kind == RequestKind.Status ? request with { Windows = TitledWindows.ListPrograms() } : request);
 
-    /// <summary>À chaque ouverture : Windows remet parfois ses applications dans un compte, après une grande mise à jour par exemple.</summary>
+    /// <summary>À refaire de temps en temps : Windows remet ses applications dans un compte neuf, ou après une grande mise à jour.</summary>
     public async Task PrepareSessionAsync()
     {
         await TryAsync(TextFiles.UseOldNotepad);
