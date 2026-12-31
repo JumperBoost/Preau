@@ -29,7 +29,9 @@ jobs:
           Copy-Item avant/global.json global.json # Le meme SDK que les vraies versions.
           $env:PREAU_CLE_SIGNATURE = ./avant/outils/preparer-essai.ps1
           # La meme adresse et la meme cle dans les deux versions.
-          foreach ($fichier in 'Updater.cs', 'TrustedKeys.cs') { Copy-Item "avant/src/Preau.Core/Updates/$fichier" "apres/src/Preau.Core/Updates/$fichier" }
+          Copy-Item avant/src/Preau.Core/Updates/TrustedKeys.cs apres/src/Preau.Core/Updates/TrustedKeys.cs
+          $recherche = 'apres/src/Preau.Core/Updates/Updater.cs'
+          Set-Content $recherche ((Get-Content $recherche -Raw) -replace 'https://github\.com/JumperBoost/Preau/releases/', 'http://localhost:8123/') -NoNewline -Encoding utf8NoBOM
           ./avant/outils/publier.ps1 -Processeur x64 -Version 0.1.0 -Sortie sortie-avant
           ./apres/outils/publier.ps1 -Processeur x64 -Version 0.1.1 -Sortie sortie-apres
           New-Item essai/publication -ItemType Directory | Out-Null
