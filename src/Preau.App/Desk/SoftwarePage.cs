@@ -20,7 +20,7 @@ internal sealed partial class SoftwarePage(IDesk desk, Func<PreauSettings> setti
     public override object? Side { get; } = new TablePicture("table-logiciels");
 
     public IReadOnlyList<SoftwareLine> Blocked { get; } =
-        [new("Tout le reste"), new("PowerShell"), new("Invite de commandes"), new("Gestionnaire des tâches"), new("Bloc-notes et Paint")];
+        [new("Tout le reste"), new("PowerShell"), new("Invite de commandes"), new("Gestionnaire des tâches"), new("Paint et capture d'écran")];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Visible), nameof(MoreText), nameof(Count))]

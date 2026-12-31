@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
@@ -16,8 +18,13 @@ public static unsafe partial class ExamProfile
 
     private const string Edge = @"Software\Policies\Microsoft\Edge";
 
+    // Ce que l'Explorateur met dans « Nouveau ». Il refait cette liste lui-même, sauf s'il ne peut pas l'écrire.
+    private const string NewMenu = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew";
+
     /// <summary>Les seules pages des Paramètres de Windows utiles pendant un contrôle : écran, son, souris, pavé tactile, taille du texte.</summary>
     private const string UsefulPages = "showonly:display;nightlight;sound;mousetouchpad;devices-touchpad;easeofaccess-display";
+
+    private static readonly string[] NewMenuTypes = ["Folder", ".odt", ".ods"];
 
     private static readonly (string Key, string Name, object Value)[] Settings =
     [
@@ -94,7 +101,7 @@ public static unsafe partial class ExamProfile
         {
             using (loaded)
             {
-                return Write(sid);
+                return Write(sid, sid);
             }
         }
 
@@ -106,7 +113,7 @@ public static unsafe partial class ExamProfile
             "Ouverture des réglages du compte de contrôle");
         try
         {
-            return Write(TemporaryName);
+            return Write(TemporaryName, sid);
         }
         finally
         {
@@ -115,7 +122,7 @@ public static unsafe partial class ExamProfile
         }
     }
 
-    private static List<string> Write(string hive)
+    private static List<string> Write(string hive, string sid)
     {
         List<string> refused = [];
         foreach ((string key, string name, object value) in Settings)
@@ -131,7 +138,27 @@ public static unsafe partial class ExamProfile
             }
         }
 
+        try
+        {
+            LimitNewMenu(hive, sid);
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException)
+        {
+            refused.Add(nameof(NewMenu));
+        }
+
         return refused;
+    }
+
+    /// <summary>« Nouveau » propose un dossier, un texte ou un classeur : ni raccourci vers un programme, ni archive.</summary>
+    private static void LimitNewMenu(string hive, string sid)
+    {
+        RegistrySecurity rights = new();
+        rights.AddAccessRule(new RegistryAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), RegistryRights.FullControl, AccessControlType.Allow));
+        rights.AddAccessRule(new RegistryAccessRule(new SecurityIdentifier(sid), RegistryRights.ReadKey, AccessControlType.Allow));
+        Microsoft.Win32.Registry.Users.DeleteSubKeyTree($@"{hive}\{NewMenu}", throwOnMissingSubKey: false);
+        using RegistryKey menu = Microsoft.Win32.Registry.Users.CreateSubKey($@"{hive}\{NewMenu}", RegistryKeyPermissionCheck.ReadWriteSubTree, rights);
+        menu.SetValue("Classes", NewMenuTypes, RegistryValueKind.MultiString);
     }
 
     private static void EnablePrivileges(params ReadOnlySpan<string> names)

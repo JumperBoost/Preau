@@ -49,7 +49,8 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         ChangeJournal journal = new(JournalPath);
         string sid = ExamAccount.Create(ExamName, "Essai", journal);
         ExamAccount.Create(OtherName, "Essai", journal);
-        ExamProfile.Prepare(sid);
+        Assert.DoesNotContain("NewMenu", ExamProfile.Prepare(sid));
+        Assert.DoesNotContain("NewMenu", ExamProfile.Prepare(sid)); // Refait à chaque contrôle.
         string profile = ExamAccount.FindProfile(sid)!;
         Assert.True(Directory.Exists(profile));
 

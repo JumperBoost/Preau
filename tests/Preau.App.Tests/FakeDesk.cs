@@ -60,6 +60,8 @@ internal sealed class FakeDesk : IExamDesk
         return Task.FromResult(new Reply { Ok = ok, Installed = true, Exam = Status, Report = Report, Installing = Installing });
     }
 
+    public Task PrepareSessionAsync() => Task.CompletedTask;
+
     public Task PrepareOfficeAsync(ExamMode mode)
     {
         PreparedMode = mode.Id;

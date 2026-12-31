@@ -134,6 +134,7 @@ internal sealed partial class ExamFlow : ObservableObject
     /// <summary>Attend le service, puis montre le bon écran.</summary>
     public async Task StartAsync()
     {
+        _ = _desk.PrepareSessionAsync();
         Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         while (reply.Exam is null or { Phase: ExamPhase.Idle })
         {

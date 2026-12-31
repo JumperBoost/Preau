@@ -5,7 +5,8 @@
     { "name": "Préau", "paths": ["%ProgramFiles%/Preau/Preau.exe"], "required": true },
     { "name": "Mes fichiers", "paths": ["%windir%/explorer.exe"], "required": true },
     { "name": "Clavier visuel", "paths": ["%windir%/System32/osk.exe"] },
-    { "name": "Table des caractères", "paths": ["%windir%/System32/charmap.exe"] }
+    { "name": "Table des caractères", "paths": ["%windir%/System32/charmap.exe"] },
+    { "name": "Bloc-notes, sans correcteur", "paths": ["%windir%/System32/notepad.exe", "%windir%/notepad.exe"] }
   ],
   "blockedPaths": [
     "%PROGRAMFILES%\\LibreOffice\\program\\python*",
@@ -24,8 +25,6 @@
     "%SYSTEM32%\\reg.exe",
     "%SYSTEM32%\\regedt32.exe",
     "%WINDIR%\\regedit.exe",
-    "%WINDIR%\\notepad.exe",
-    "%SYSTEM32%\\notepad.exe",
     "%SYSTEM32%\\mspaint.exe",
     "%SYSTEM32%\\SnippingTool.exe",
     "%SYSTEM32%\\win32calc.exe",

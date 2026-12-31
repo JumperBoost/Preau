@@ -16,6 +16,9 @@ internal interface IExamDesk
     /// <summary>Faux si LibreOffice n'est pas installé : aucune feuille ne peut s'ouvrir.</summary>
     bool HasOffice { get; }
 
+    /// <summary>Une fois par session, avant que l'élève choisisse.</summary>
+    Task PrepareSessionAsync();
+
     /// <summary>Met en place le LibreOffice du mode choisi.</summary>
     Task PrepareOfficeAsync(ExamMode mode);
 
