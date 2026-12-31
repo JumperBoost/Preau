@@ -7,20 +7,22 @@ namespace Preau.App.Drawing;
 
 /// <summary>
 /// La table sur laquelle un écran est posé. Son contenu grandit avec la fenêtre, sans jamais devenir trop petit pour être lu :
-/// en dessous, c'est la mise en page qui change, avec la pseudo-classe « :etroit ».
+/// en dessous, c'est la mise en page qui change, avec les pseudo-classes « :etroit » et « :bas ».
 /// </summary>
-[PseudoClasses(Narrow)]
+[PseudoClasses(Narrow, Low)]
 public sealed class Stage : Decorator
 {
     public static readonly StyledProperty<Size> DesignSizeProperty = AvaloniaProperty.Register<Stage, Size>(nameof(DesignSize), new Size(1280, 720));
     public static readonly StyledProperty<double> MinScaleProperty = AvaloniaProperty.Register<Stage, double>(nameof(MinScale), 0.9);
     public static readonly StyledProperty<double> MaxScaleProperty = AvaloniaProperty.Register<Stage, double>(nameof(MaxScale), 1.5);
     public static readonly StyledProperty<double> NarrowWidthProperty = AvaloniaProperty.Register<Stage, double>(nameof(NarrowWidth));
+    public static readonly StyledProperty<double> LowHeightProperty = AvaloniaProperty.Register<Stage, double>(nameof(LowHeight));
 
     private const string Narrow = ":etroit";
+    private const string Low = ":bas";
     private const double Roominess = 1.15; // Au-delà, une ligne et son bouton seraient trop loin l'un de l'autre.
 
-    static Stage() => AffectsMeasure<Stage>(DesignSizeProperty, MinScaleProperty, MaxScaleProperty, NarrowWidthProperty);
+    static Stage() => AffectsMeasure<Stage>(DesignSizeProperty, MinScaleProperty, MaxScaleProperty, NarrowWidthProperty, LowHeightProperty);
 
     /// <summary>La place pour laquelle l'écran a été dessiné.</summary>
     public Size DesignSize
@@ -48,10 +50,18 @@ public sealed class Stage : Decorator
         set => SetValue(NarrowWidthProperty, value);
     }
 
+    /// <summary>En dessous de cette hauteur, l'écran se passe de ce qui n'est pas indispensable.</summary>
+    public double LowHeight
+    {
+        get => GetValue(LowHeightProperty);
+        set => SetValue(LowHeightProperty, value);
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         (_, Size room) = Fit(availableSize);
         PseudoClasses.Set(Narrow, room.Width < NarrowWidth);
+        PseudoClasses.Set(Low, room.Height < LowHeight);
         Child?.Measure(room);
         return availableSize;
     }

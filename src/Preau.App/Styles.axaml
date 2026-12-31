@@ -91,7 +91,7 @@
     <Setter Property="TextElement.Foreground" Value="{DynamicResource SurFluo}" />
   </Style>
 
-  <!-- « large » disparaît quand la fenêtre est étroite, « etroit » n'existe que là. -->
+  <!-- « large » disparaît quand la fenêtre est étroite, « etroit » n'existe que là. « haut » disparaît quand elle est basse. -->
   <Style Selector=":is(Control).etroit">
     <Setter Property="IsVisible" Value="False" />
   </Style>
@@ -100,6 +100,17 @@
   </Style>
   <Style Selector="d|Stage:etroit :is(Control).large">
     <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="d|Stage:bas :is(Control).haut">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- Des choix côte à côte, au bout d'une ligne. -->
+  <Style Selector="WrapPanel.options">
+    <Setter Property="MaxWidth" Value="480" />
+  </Style>
+  <Style Selector="d|Stage:etroit WrapPanel.options">
+    <Setter Property="MaxWidth" Value="360" />
   </Style>
 
   <!-- Boutons : principal (plein), secondaire (contour), doux, lien. -->

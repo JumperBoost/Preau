@@ -80,7 +80,7 @@
         </ScrollViewer>
       </Panel>
     </d:Stage>
-    <d:Stage NarrowWidth="1180" IsVisible="{Binding !IsHome}">
+    <d:Stage NarrowWidth="1180" LowHeight="560" IsVisible="{Binding !IsHome}">
       <ContentControl Content="{Binding Page}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ClipToBounds="False">
         <ContentControl.ContentTemplate>
           <DataTemplate x:DataType="k:DeskPage">

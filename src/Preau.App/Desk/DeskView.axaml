@@ -11,7 +11,7 @@
     </DataTemplate>
   </UserControl.DataTemplates>
   <Panel Background="{DynamicResource Table}">
-    <d:Stage NarrowWidth="1180">
+    <d:Stage NarrowWidth="1180" LowHeight="560">
       <Panel ClipToBounds="False">
         <k:HomeView IsVisible="{Binding IsHome}" />
         <ContentControl Content="{Binding Page}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ClipToBounds="False" />

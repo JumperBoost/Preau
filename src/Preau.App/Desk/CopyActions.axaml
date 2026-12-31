@@ -3,11 +3,13 @@
              x:Class="Preau.App.Desk.CopyActions" x:DataType="k:CopiesPage">
   <!-- Ce qu'on peut faire de la copie choisie : sur la table, ou en bas de la feuille si la fenêtre est étroite. -->
   <StackPanel Spacing="10">
-    <WrapPanel>
-      <TextBlock Classes="fort" Text="{Binding Selected.LongDate}" FontSize="{DynamicResource T20}" />
-      <TextBlock Text="{Binding Selected.Time, StringFormat=', {0}'}" FontSize="{DynamicResource T20}" />
-    </WrapPanel>
-    <TextBlock Classes="fort" Text="{Binding Selected.Owner}" FontSize="{DynamicResource T18}" IsVisible="{Binding Selected.Owner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <StackPanel Classes="haut" Spacing="10">
+      <WrapPanel>
+        <TextBlock Classes="fort" Text="{Binding Selected.LongDate}" FontSize="{DynamicResource T20}" />
+        <TextBlock Text="{Binding Selected.Time, StringFormat=', {0}'}" FontSize="{DynamicResource T20}" />
+      </WrapPanel>
+      <TextBlock Classes="fort" Text="{Binding Selected.Owner}" FontSize="{DynamicResource T18}" IsVisible="{Binding Selected.Owner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
 
     <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding CanAct}">
       <Button Classes="preau cle" Classes.retenu="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
