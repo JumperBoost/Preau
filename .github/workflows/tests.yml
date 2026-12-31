@@ -111,6 +111,29 @@ jobs:
       - run: ./outils/essai-installation.ps1 -Installation sortie/Preau-Installation-arm64.exe -InstallationCassee installation-cassee/Preau-Installation.exe
         shell: pwsh
 
+  mise-a-jour:
+    name: Mise à jour (Windows 11)
+    if: github.event_name != 'schedule' || !github.event.repository.private
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Fabriquer deux versions, qui cherchent leurs mises à jour sur ce PC
+        run: |
+          $env:PREAU_CLE_SIGNATURE = ./outils/preparer-essai.ps1
+          ./outils/publier.ps1 -Processeur arm64 -Version 0.0.1 -Sortie avant
+          ./outils/publier.ps1 -Processeur arm64 -Version 99.0.0 -Sortie apres
+          New-Item publication -ItemType Directory | Out-Null
+          Move-Item apres/Preau-Installation-arm64.exe publication
+          ./outils/decrire-version.ps1 -Installeur publication/Preau-Installation-arm64.exe -Version 99.0.0
+          ./outils/signer.ps1 publication/mise-a-jour.json
+        shell: pwsh
+      - run: ./outils/essai-mise-a-jour.ps1 -Installation avant/Preau-Installation-arm64.exe -Publication publication -Version 99.0.0
+        shell: pwsh
+
   fichier:
     name: Fichier d'installation (x64)
     if: github.event_name != 'schedule' || !github.event.repository.private

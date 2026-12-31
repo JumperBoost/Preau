@@ -33,3 +33,14 @@ function Cliquer([string] $Nom) {
     $element.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Write-Host "    clic sur « $Nom »"
 }
+
+function Decocher([string] $Nom) {
+    $case = [Windows.Automation.AndCondition]::new(
+        [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::CheckBox),
+        [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $Nom))
+    $element = $script:Fenetre.FindFirst([Windows.Automation.TreeScope]::Descendants, $case)
+    if (-not $element) { throw "ÉCHEC : pas de case « $Nom ». À l'écran : $((Textes) -join ' | ')" }
+    $etat = $element.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
+    if ($etat.Current.ToggleState -eq 'On') { $etat.Toggle() }
+    Write-Host "    « $Nom » décoché"
+}
