@@ -22,10 +22,10 @@
           </StackPanel>
         </Button>
         <Panel x:Name="Status" Margin="16,0" VerticalAlignment="Center">
-          <!-- La place des textes ordinaires, toujours gardée : l'étiquette ne bouge pas quand l'un remplace l'autre. -->
-          <Panel x:Name="Kept" Margin="24,0,0,0" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
-            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.NotSavedYet}" TextWrapping="NoWrap" />
-            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.WidestSaved}" TextWrapping="NoWrap" />
+          <!-- Le texte ordinaire garde sa place : l'étiquette ne bouge pas quand l'heure change ou qu'un autre texte le remplace. -->
+          <Panel x:Name="Kept" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.NotSavedYet}" IsVisible="{Binding !Label.IsSaved}" TextWrapping="NoWrap" />
+            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.WidestSaved}" IsVisible="{Binding Label.IsSaved}" Margin="24,0,0,0" TextWrapping="NoWrap" />
           </Panel>
           <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Left" IsVisible="{Binding Label.CanUndo}">
             <TextBlock Classes="etat" Text="Remis à zéro" VerticalAlignment="Center" TextWrapping="NoWrap" />

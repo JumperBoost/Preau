@@ -14,13 +14,17 @@ internal sealed partial class LabelState : ObservableObject
         }
     };
 
-    /// <summary>Avant le premier enregistrement. De la même longueur que <see cref="WidestSaved"/> : rien ne bouge ensuite, et rien n'est vide.</summary>
-    public const string NotSavedYet = "Enregistrement auto";
+    /// <summary>Avant le premier enregistrement.</summary>
+    public const string NotSavedYet = "Prêt";
 
-    /// <summary>La place gardée pour l'heure.</summary>
+    /// <summary>La place gardée ensuite, à toute heure.</summary>
     public const string WidestSaved = "Enregistré à 00 h 00";
 
     public ClockState Clock { get; } = new();
+
+    /// <summary>L'étiquette s'élargit à ce moment-là, une seule fois : une place gardée dès le début se verrait vide.</summary>
+    [ObservableProperty]
+    public partial bool IsSaved { get; private set; }
 
     [ObservableProperty]
     public partial string Mode { get; set; } = "";
@@ -49,7 +53,8 @@ internal sealed partial class LabelState : ObservableObject
     {
         IsBusy = false;
         IsWarning = false;
-        Picture = "coche-blanche";
+        IsSaved = lastSave is not null;
+        Picture = IsSaved ? "coche-blanche" : null;
         Text = lastSave is { } time ? $"Enregistré à {ExamFlow.Time(time)}" : NotSavedYet;
     }
 

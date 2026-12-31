@@ -16,7 +16,7 @@ public class LabelTests
     [InlineData(FontChoice.Luciole, true)]
     [InlineData(FontChoice.OpenDyslexic, false)]
     [InlineData(FontChoice.OpenDyslexic, true)]
-    public void The_label_keeps_its_width_and_only_a_warning_goes_further_right(FontChoice font, bool isSpaced)
+    public void The_label_grows_once_then_only_a_warning_goes_further_right(FontChoice font, bool isSpaced)
     {
         App app = (App)Application.Current!;
         app.Apply(new Appearance { Font = font, SpacedText = isSpaced });
@@ -36,11 +36,14 @@ public class LabelTests
                 return view.Bounds.Width;
             }
 
-            double usual = Measure(() => label.Ready(null));
-            TextBlock text = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible && t.Classes.Contains("etat") && t.Text == LabelState.NotSavedYet);
-            Assert.InRange(((Control)text.Parent!.Parent!).Bounds.Width - text.Bounds.Right, 0, 12); // Pas de grand vide avant le premier enregistrement.
+            double before = Measure(() => label.Ready(null));
+            TextBlock text = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("etat") && t.Text == LabelState.NotSavedYet);
+            Assert.InRange(((Control)text.Parent!.Parent!).Bounds.Width - text.Bounds.Right, 0, 1); // Pas de vide après « Prêt ».
+            Assert.Equal(before, view.UsualWidth);
             Assert.InRange(view.Bounds.Height, 20, 24); // La barre de titre d'une fenêtre agrandie fait 23 points, et les menus de LibreOffice sont juste dessous.
             DateTimeOffset day = new(new DateTime(2027, 1, 5, 0, 0, 0, DateTimeKind.Local));
+            double usual = Measure(() => label.Ready(day)); // Le premier enregistrement l'élargit, une seule fois.
+            Assert.True(usual > before);
             foreach ((int hour, int minute) in new[] { (8, 0), (9, 59), (10, 11), (11, 11), (14, 48), (20, 0) })
             {
                 Assert.Equal(usual, Measure(() => label.Ready(day.AddHours(hour).AddMinutes(minute))));

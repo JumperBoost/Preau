@@ -199,6 +199,9 @@ public class ScreenshotTests
 
         Window label = new() { Content = new LabelView { DataContext = flow }, SizeToContent = SizeToContent.WidthAndHeight, Background = Brushes.WhiteSmoke };
         label.Show();
+        flow.Label.Ready(null);
+        Save(label, "eleve-2-etiquette-debut");
+        await flow.RefreshAsync();
         Save(label, "eleve-2-etiquette");
         desk.Battery = 14;
         await flow.RefreshAsync();
