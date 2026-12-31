@@ -2,7 +2,7 @@
              xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.ModesView" x:DataType="k:ModesPage" ClipToBounds="False">
   <Panel ClipToBounds="False">
-    <ScrollViewer Classes="page" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}">
+    <ScrollViewer x:Name="Scroll" Classes="page" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}">
       <StackPanel Classes="page">
         <!-- Ce qui met un « ! » sur un mode, et de quoi le régler. -->
         <ItemsControl ItemsSource="{Binding Problems}">
@@ -27,7 +27,8 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <DockPanel Margin="0,0,0,6">
+        <!-- Reste en haut quand on fait défiler : sans les noms, les cases ne veulent plus rien dire. -->
+        <DockPanel x:Name="Names" Margin="0,0,0,6" ZIndex="1" Background="{DynamicResource Papier}">
           <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Columns}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
