@@ -26,6 +26,9 @@ public sealed class SystemReverter : IChangeReverter
             case ChangeKind.SoftwareFilter:
                 SoftwareFilter.Remove();
                 break;
+            case ChangeKind.PublicFolder:
+                PublicFolder.Reopen(change.Target);
+                break;
             case ChangeKind.Account:
                 ExamAccount.Delete(change.Target);
                 break;

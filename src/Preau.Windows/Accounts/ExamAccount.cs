@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using Preau.Core.Changes;
+using Preau.Core.Sessions;
 using Preau.Windows.Sessions;
 
 namespace Preau.Windows.Accounts;
@@ -44,6 +45,10 @@ public static unsafe partial class ExamAccount
             return null;
         }
     }
+
+    /// <summary>Le compte n'existe plus, par exemple parce que quelqu'un l'a supprimé dans les Paramètres de Windows.</summary>
+    public static bool IsGone(Installation installation) =>
+        FindName(installation.AccountSid) is null && FindSid(installation.AccountName) != installation.AccountSid;
 
     /// <summary>Crée le compte et son dossier. Refuse de reprendre un compte existant : il pourrait être à quelqu'un.</summary>
     /// <returns>Le SID du compte.</returns>

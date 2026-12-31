@@ -19,12 +19,14 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
     private readonly Installation _installation;
     private readonly ChangeJournal _journal;
     private readonly NetworkAdapters _adapters;
+    private readonly ElevationBlock _elevation;
     private readonly UserTrafficBlock _traffic;
     private readonly Func<AidCatalog> _catalog;
     private readonly Action<ExamMode> _onModeApplied;
     private readonly Action<string> _log;
     private readonly Lock _filterLock = new();
     private ProgramRules? _rules;
+    private IReadOnlyList<int> _withWindow = [];
     private long _lastLaunch;
 
     public WindowsExamMachine(
@@ -37,6 +39,7 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
         _onModeApplied = onModeApplied;
         _log = log;
         _adapters = new NetworkAdapters(paths.Network);
+        _elevation = new ElevationBlock(journal);
         _traffic = new UserTrafficBlock(installation.AccountSid);
     }
 
@@ -49,13 +52,17 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
             : null;
     }
 
-    public bool CutNetwork()
+    public bool Isolate()
     {
-        IReadOnlyList<string> refused = _adapters.Cut();
-        return refused.Count == 0;
+        _elevation.Apply();
+        return _adapters.Cut().Count == 0;
     }
 
-    public void RestoreNetwork() => _adapters.Restore();
+    public void Release()
+    {
+        _elevation.Release();
+        _adapters.Restore();
+    }
 
     public void ShowApp(ExamSession session)
     {
@@ -102,7 +109,15 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
         [Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)]);
 
     public IReadOnlyList<string> CloseForbidden(ExamSession session) =>
-        Volatile.Read(ref _rules) is { } rules ? SessionPrograms.CloseForbidden(session.Id, _installation.AccountSid, rules) : [];
+        Volatile.Read(ref _rules) is { } rules
+            ? SessionPrograms.CloseForbidden(session.Id, _installation.AccountSid, rules, Volatile.Read(ref _withWindow))
+            : [];
+
+    /// <summary>
+    /// Les programmes qui montrent une fenêtre à l'élève. Un service ne voit pas l'écran : ce sont les écrans de Préau,
+    /// ouverts dans la session, qui le disent.
+    /// </summary>
+    public void NoteWindows(IReadOnlyList<int> processes) => Volatile.Write(ref _withWindow, processes);
 
     public void ResetDesktopSettings()
     {
@@ -128,7 +143,7 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
 
     public void Dispose()
     {
-        _adapters.Restore();
+        Release();
         _traffic.Dispose();
     }
 

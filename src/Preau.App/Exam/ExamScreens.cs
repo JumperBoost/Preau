@@ -42,10 +42,22 @@ internal sealed class ExamScreens(ExamFlow flow)
         _label.SizeChanged += (_, _) => PlaceLabel();
         flow.PropertyChanged += OnFlowChanged;
         _main.Show();
-        DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(2) };
-        timer.Tick += async (_, _) => await flow.RefreshAsync();
-        timer.Start();
+        Repeat(TimeSpan.FromSeconds(2), flow.RefreshAsync);
+        Repeat(TimeSpan.FromSeconds(1), flow.WatchExplorerAsync);
         _ = flow.StartAsync();
+    }
+
+    /// <summary>Un passage qui dure n'en lance pas un deuxième par-dessus.</summary>
+    private static void Repeat(TimeSpan interval, Func<Task> action)
+    {
+        DispatcherTimer timer = new() { Interval = interval };
+        timer.Tick += async (_, _) =>
+        {
+            timer.Stop();
+            await action();
+            timer.Start();
+        };
+        timer.Start();
     }
 
     private static void KeepOpen(object? sender, WindowClosingEventArgs e) =>

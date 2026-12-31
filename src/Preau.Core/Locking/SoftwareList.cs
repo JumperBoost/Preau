@@ -37,6 +37,12 @@ public sealed record SoftwareList
     public IReadOnlyList<string> BlockedPackages { get; set; } = [];
 
     /// <summary>
+    /// Programmes de Windows qui peuvent montrer une fenêtre pendant un contrôle. Préau ferme les autres : la liste
+    /// des outils interdits ne peut pas connaître ceux que Windows ajoutera. Vide, rien n'est fermé pour cette raison.
+    /// </summary>
+    public IReadOnlyList<string> WindowsScreens { get; set; } = [];
+
+    /// <summary>
     /// Programmes que Windows ouvre pour lui-même, comme celui de la recherche. L'élève ne peut pas les lancer,
     /// mais Préau ne les ferme pas : Windows les rouvrirait sans fin.
     /// </summary>
@@ -75,7 +81,11 @@ public sealed record SoftwareList
     {
         SoftwareList list = JsonSerializer.Deserialize(json, PreauJsonContext.Default.SoftwareList)
             ?? throw new InvalidDataException("La liste des logiciels est vide.");
-        string? refused = list.Allowed.SelectMany(a => a.Paths).Concat(list.OpenedByWindows).Concat(list.ClosedByPreau).FirstOrDefault(p => !IsProtected(p));
+        string? refused = list.Allowed.SelectMany(a => a.Paths)
+            .Concat(list.WindowsScreens)
+            .Concat(list.OpenedByWindows)
+            .Concat(list.ClosedByPreau)
+            .FirstOrDefault(p => !IsProtected(p));
         if (refused is not null)
         {
             throw new InvalidDataException($"Emplacement refusé dans la liste des logiciels : « {refused} ».");

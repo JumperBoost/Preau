@@ -12,12 +12,12 @@ internal static unsafe partial class SessionPrograms
 
     /// <summary>Ne touche qu'aux programmes du compte : dans sa session, Windows et les pilotes ont aussi les leurs.</summary>
     /// <returns>Les noms des programmes fermés.</returns>
-    public static IReadOnlyList<string> CloseForbidden(uint session, string accountSid, ProgramRules rules)
+    public static IReadOnlyList<string> CloseForbidden(uint session, string accountSid, ProgramRules rules, IReadOnlyList<int> withWindow)
     {
         List<string> closed = [];
         foreach ((int id, string path) in List(session))
         {
-            if (rules.IsAllowed(path) || ReadOwner(id) != accountSid)
+            if ((withWindow.Contains(id) ? rules.CanShowWindow(path) : rules.IsAllowed(path)) || ReadOwner(id) != accountSid)
             {
                 continue;
             }

@@ -16,8 +16,13 @@ public static unsafe partial class ExamProfile
 
     private const string Edge = @"Software\Policies\Microsoft\Edge";
 
-    private static readonly (string Key, string Name, int Value)[] Settings =
+    /// <summary>Les seules pages des Paramètres de Windows utiles pendant un contrôle : écran, son, souris, pavé tactile, taille du texte.</summary>
+    private const string UsefulPages = "showonly:display;nightlight;sound;mousetouchpad;devices-touchpad;easeofaccess-display";
+
+    private static readonly (string Key, string Name, object Value)[] Settings =
     [
+        ($@"{Policies}\Explorer", "SettingsPageVisibility", UsefulPages),
+
         // Explorateur : le disque du PC est caché, la clé USB et le Bureau restent visibles.
         ($@"{Policies}\Explorer", "NoDrives", 4),
         ($@"{Policies}\Explorer", "NoRun", 1),
@@ -113,12 +118,12 @@ public static unsafe partial class ExamProfile
     private static List<string> Write(string hive)
     {
         List<string> refused = [];
-        foreach ((string key, string name, int value) in Settings)
+        foreach ((string key, string name, object value) in Settings)
         {
             try
             {
                 using RegistryKey opened = Microsoft.Win32.Registry.Users.CreateSubKey($@"{hive}\{key}");
-                opened.SetValue(name, value, RegistryValueKind.DWord);
+                opened.SetValue(name, value, value is string ? RegistryValueKind.String : RegistryValueKind.DWord);
             }
             catch (UnauthorizedAccessException)
             {

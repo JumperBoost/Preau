@@ -14,6 +14,8 @@ public enum ChangeKind
     /// <summary>Les règles AppLocker.</summary>
     SoftwareFilter,
 
+    /// <summary>Le dossier public, fermé au compte de contrôle. La cible est le SID du compte.</summary>
+    PublicFolder,
 
     /// <summary>Le compte de contrôle, avec son dossier.</summary>
     Account,

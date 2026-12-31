@@ -71,7 +71,8 @@ public sealed class PreauHost : IDisposable
     {
         _log.Write($"Préau {HealthChecker.PreauVersion} démarre, Windows {HealthChecker.ReadWindowsVersion()}");
         LoadSettings();
-        if (_installation is not null)
+        RepairAccount();
+        if (_installation is not null && _controller is null)
         {
             StartWatching(_installation);
         }
@@ -140,6 +141,14 @@ public sealed class PreauHost : IDisposable
             _log.Write);
 
         _visibility = new AccountVisibility(installation.AccountName, journal);
+        try
+        {
+            PublicFolder.Close(installation.AccountSid, journal);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _log.Write($"Dossier public : {e.Message}");
+        }
 
         // Le filtre est posé avant tout contrôle, sur le dernier mode utilisé.
         machine.ApplyMode(_settings.FindMode(installation.LastModeId) ?? _settings.Modes[0]);
@@ -151,8 +160,7 @@ public sealed class PreauHost : IDisposable
     {
         if (_installation is { } installation && installation.LastModeId != mode.Id)
         {
-            _installation = installation with { LastModeId = mode.Id };
-            _installationStore.Write(_installation);
+            Remember(installation with { LastModeId = mode.Id });
         }
     }
 
@@ -185,6 +193,7 @@ public sealed class PreauHost : IDisposable
             }
         }
 
+        RepairAccount();
         if (!IsIdle)
         {
             if (isAsked)
@@ -318,8 +327,7 @@ public sealed class PreauHost : IDisposable
             }
 
             WindowsSessions.Launch(session.Id, _paths.App, NoticeArgument);
-            _installation = installation with { LastNotice = notice.Title };
-            _installationStore.Write(_installation);
+            Remember(installation with { LastNotice = notice.Title });
         }
 
         _notice = null;
@@ -391,7 +399,7 @@ public sealed class PreauHost : IDisposable
 
         return request.Kind switch
         {
-            RequestKind.Status => Describe(),
+            RequestKind.Status => Describe(isExam ? request.Windows : null),
             RequestKind.ShowAccount => ShowAccount(),
             RequestKind.SetAppearance when request.Appearance is { } look => SetAppearance(look),
             RequestKind.Start => Exam(c => c.Start(request.ModeId ?? "", request.Start)),
@@ -409,15 +417,25 @@ public sealed class PreauHost : IDisposable
         };
     }
 
-    private Reply Describe() => new()
+    /// <param name="windows">Les programmes qui montrent une fenêtre, quand la demande vient du compte de contrôle.</param>
+    private Reply Describe(IReadOnlyList<int>? windows = null)
     {
-        Ok = true,
-        Installed = _installation is not null,
-        AccountName = _installation?.AccountName,
-        Exam = _controller?.Status,
-        Report = _reportStore.Read(),
-        Update = _updateStore.Read(),
-    };
+        if (windows is not null)
+        {
+            _machine?.NoteWindows(windows);
+        }
+
+        return new Reply
+        {
+            Ok = true,
+            Installed = _installation is not null,
+            AccountName = _installation?.AccountName,
+            AccountRecreated = _installation?.Recreated,
+            Exam = _controller?.Status,
+            Report = _reportStore.Read(),
+            Update = _updateStore.Read(),
+        };
+    }
 
     private Reply Exam(Action<ExamController> action) => Exam(c =>
     {
@@ -459,6 +477,7 @@ public sealed class PreauHost : IDisposable
 
     private Reply ShowAccount()
     {
+        RepairAccount();
         if (_visibility is null)
         {
             return Reply.Failure("Le compte de contrôle n'existe pas encore.");
@@ -477,7 +496,13 @@ public sealed class PreauHost : IDisposable
 
         try
         {
+            RepairAccount();
             ExamAccount.SetPassword(installation.AccountName, password);
+            if (_installation is { Recreated: not null } repaired)
+            {
+                Remember(repaired with { Recreated = null });
+            }
+
             return Reply.Success;
         }
         catch (System.ComponentModel.Win32Exception e)
@@ -495,35 +520,84 @@ public sealed class PreauHost : IDisposable
                 return Describe();
             }
 
-            string name = _settings.AccountName;
-            ChangeJournal journal = new(_paths.Journal);
-            string sid = ExamAccount.Create(name, "Réservé aux contrôles, géré par Préau", journal, string.IsNullOrEmpty(password) ? null : password);
-
-            // Noté tout de suite : si la suite échoue, le retrait saura quel compte supprimer.
-            Installation installation = new() { AccountName = name, AccountSid = sid };
-            _installationStore.Write(installation);
-            _installation = installation;
-            DataFolders.Ensure(_paths, sid);
-            if (ExamProfile.Prepare(sid) is { Count: > 0 } refused)
-            {
-                _log.Write($"Réglages refusés par Windows : {string.Join(", ", refused)}");
-            }
-
-            // Sans cela, la première ouverture montre une minute d'accueil et des questions sur la vie privée.
-            RegistryEditor registry = new(journal);
-            registry.Set(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "EnableFirstLogonAnimation", 0, RegistryValueKind.DWord);
-            registry.Set(@"SOFTWARE\Policies\Microsoft\Windows\OOBE", "DisablePrivacyExperience", 1, RegistryValueKind.DWord);
-            foreach (int size in AccountPictureSizes)
-            {
-                registry.Set($@"SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\{sid}", $"Image{size}", _paths.AccountPicture, RegistryValueKind.String);
-            }
-
-            _log.Write($"Compte « {name} » créé.");
-            StartWatching(installation);
+            SetUpAccount(new Installation { AccountName = _settings.AccountName, AccountSid = "" }, password);
         }
 
-        _checkAsked.Release();
         return Describe();
+    }
+
+    /// <summary>
+    /// Un administrateur peut supprimer le compte dans les Paramètres de Windows, et rien ne permet de l'en empêcher.
+    /// Préau le refait alors tout seul, sans mot de passe. Les copies n'y étaient pas : elles sont toujours là.
+    /// </summary>
+    private void RepairAccount()
+    {
+        if (_installation is not { } known || !ExamAccount.IsGone(known))
+        {
+            return;
+        }
+
+        lock (_maintenance)
+        {
+            if (_installation is not { } installation || !ExamAccount.IsGone(installation))
+            {
+                return; // Une autre demande vient de le refaire.
+            }
+
+            _log.Write($"Le compte « {installation.AccountName} » a été supprimé.");
+            (_controller, _visibility) = (null, null);
+            _machine?.Dispose();
+            _machine = null;
+            try
+            {
+                // Windows laisse parfois l'ancien dossier, et le nouveau compte n'aurait pas le bon.
+                if (Revert(c => c.Kind is ChangeKind.Account or ChangeKind.PublicFolder && c.Target == installation.AccountSid) is { } problem)
+                {
+                    _log.Write($"Ancien dossier du compte : {problem}");
+                }
+
+                SetUpAccount(installation with { Recreated = DateTimeOffset.Now }, password: null);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                _log.Write($"Le compte n'a pas pu être refait : {e.Message}"); // Nouvel essai dans une minute.
+            }
+        }
+    }
+
+    private void SetUpAccount(Installation wanted, string? password)
+    {
+        string name = wanted.AccountName;
+        ChangeJournal journal = new(_paths.Journal);
+        string sid = ExamAccount.Create(name, "Réservé aux contrôles, géré par Préau", journal, string.IsNullOrEmpty(password) ? null : password);
+
+        // Noté tout de suite : si la suite échoue, le retrait saura quel compte supprimer.
+        Installation installation = wanted with { AccountSid = sid };
+        Remember(installation);
+        DataFolders.Ensure(_paths, sid);
+        if (ExamProfile.Prepare(sid) is { Count: > 0 } refused)
+        {
+            _log.Write($"Réglages refusés par Windows : {string.Join(", ", refused)}");
+        }
+
+        // Sans cela, la première ouverture montre une minute d'accueil et des questions sur la vie privée.
+        RegistryEditor registry = new(journal);
+        registry.Set(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "EnableFirstLogonAnimation", 0, RegistryValueKind.DWord);
+        registry.Set(@"SOFTWARE\Policies\Microsoft\Windows\OOBE", "DisablePrivacyExperience", 1, RegistryValueKind.DWord);
+        foreach (int size in AccountPictureSizes)
+        {
+            registry.Set($@"SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\{sid}", $"Image{size}", _paths.AccountPicture, RegistryValueKind.String);
+        }
+
+        _log.Write($"Compte « {name} » créé.");
+        StartWatching(installation);
+        _checkAsked.Release();
+    }
+
+    private void Remember(Installation installation)
+    {
+        _installationStore.Write(installation);
+        _installation = installation;
     }
 
     /// <summary>Remet une partie de Windows comme avant. Peut être redemandé sans danger.</summary>

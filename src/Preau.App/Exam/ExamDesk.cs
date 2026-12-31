@@ -4,6 +4,7 @@ using Preau.Core.Copies;
 using Preau.Core.LibreOffice;
 using Preau.Core.Link;
 using Preau.Core.Settings;
+using Preau.Windows.Sessions;
 
 namespace Preau.App.Exam;
 
@@ -24,7 +25,9 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
         paths.BlankSheet,
         new ExtraFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Documents"));
 
-    public Task<Reply> SendAsync(Request request) => _link.SendAsync(request);
+    /// <summary>Le service ne voit pas l'écran : les fenêtres ouvertes lui sont données au passage, il ferme celles qui n'ont rien à faire là.</summary>
+    public Task<Reply> SendAsync(Request request) =>
+        _link.SendAsync(request.Kind == RequestKind.Status ? request with { Windows = TitledWindows.ListPrograms() } : request);
 
     public Task PrepareOfficeAsync(ExamMode mode) => TryAsync(() => _office?.UseProfile(Path.Combine(paths.Profiles, mode.Id)));
 
@@ -54,6 +57,8 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
 
     public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work) =>
         Task.Run(() => KeyDelivery.Deliver(key.Root, settings.StudentName, start, [.. work.Files, .. work.Pdfs]));
+
+    public Task<bool> KeepExplorerInPlaceAsync() => Task.Run(ExplorerWindows.KeepInPlace);
 
     public int? ReadBattery()
     {

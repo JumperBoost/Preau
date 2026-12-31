@@ -14,6 +14,7 @@ public sealed class ProgramRules
     private readonly string[] _allowedPackages;
     private readonly string[] _blocked;
     private readonly string[] _blockedPackages;
+    private readonly string[] _windowsScreens;
 
     public ProgramRules(FilterPolicy policy, string windows, IEnumerable<string> programFiles)
     {
@@ -22,6 +23,7 @@ public sealed class ProgramRules
         _allowed = new HashSet<string>(policy.AllowedPaths.Concat(policy.PathsOpenedByWindows).SelectMany(p => Expand(p, roots)), StringComparer.OrdinalIgnoreCase);
         _blocked = [.. policy.BlockedPaths.Concat(policy.PathsClosedByPreau).SelectMany(p => Expand(p, roots))];
         _blockedPackages = [.. policy.BlockedPackages.Select(p => $"\\{p}_")];
+        _windowsScreens = [.. policy.WindowsScreens.SelectMany(p => Expand(p, roots))];
         _allowedPackages = [.. policy.AllowedPackages.Select(p => $@"\WindowsApps\{p}_")];
     }
 
@@ -42,6 +44,17 @@ public sealed class ProgramRules
             || program.Contains(WindowsPackageMark, StringComparison.OrdinalIgnoreCase)
             || _allowedPackages.Any(p => program.Contains(p, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// Plus sévère pour un programme qui montre une fenêtre : ceux de Windows doivent être connus, comme « Paramètres ».
+    /// Les autres sont des outils que l'élève a ouverts, et que la liste des interdits ne connaît pas encore.
+    /// </summary>
+    public bool CanShowWindow(string program) =>
+        IsAllowed(program)
+        && (_windowsScreens.Length == 0
+            || !program.StartsWith(_windows, StringComparison.OrdinalIgnoreCase)
+            || _allowed.Contains(program)
+            || _windowsScreens.Any(s => Matches(program, s)));
 
     private IEnumerable<string> Expand(string rulePath, string[] programFiles)
     {

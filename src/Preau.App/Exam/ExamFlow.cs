@@ -219,11 +219,7 @@ internal sealed partial class ExamFlow : ObservableObject
             return;
         }
 
-        if (Page != ExamPage.Working)
-        {
-            return;
-        }
-
+        // Demandé aussi pendant le choix du mode : le service y apprend quelles fenêtres sont ouvertes.
         Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         if (reply.Exam is not { } status || Page != ExamPage.Working)
         {
@@ -242,6 +238,19 @@ internal sealed partial class ExamFlow : ObservableObject
         }
 
         await SaveChangedAsync();
+    }
+
+    /// <summary>Appelé chaque seconde, pour qu'un dossier interdit ne reste pas à l'écran.</summary>
+    public async Task WatchExplorerAsync()
+    {
+        if (Page == ExamPage.Working && await _desk.KeepExplorerInPlaceAsync() && Page == ExamPage.Working)
+        {
+            Message = Message.Create(
+                "croix",
+                "Ce dossier reste fermé",
+                "Pendant un contrôle, les fichiers sont sur le Bureau, dans Documents ou sur une clé.",
+                ("Revenir à la copie", CloseMessageAsync));
+        }
     }
 
     /// <summary>LibreOffice n'enregistre seul qu'après dix secondes sans clavier ni souris : Préau le lui demande chaque minute.</summary>

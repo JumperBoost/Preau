@@ -55,6 +55,23 @@ try {
     $images = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AccountPicture\Users\$sid"
     Verifier ($images.Image448 -like '*\Preau\compte.png') 'le compte a son image'
 
+    # Quelqu'un supprime le compte dans les Paramètres de Windows, puis l'élève veut commencer un contrôle.
+    Verifier (Envoyer @{ kind = 'SetPassword'; password = 'Essai-2027!' }).ok 'un mot de passe est choisi'
+    Verifier ($null -eq (Envoyer @{ kind = 'Status' }).accountRecreated) 'le compte est celui d''origine'
+    Remove-LocalUser 'Examen'
+    Verifier (Envoyer @{ kind = 'ShowAccount' }).ok 'le contrôle se lance quand même'
+    $refait = Get-LocalUser 'Examen' -ErrorAction SilentlyContinue
+    Verifier ($refait -and $refait.SID.Value -ne $sid) 'le compte supprimé est refait'
+    $sid = $refait.SID.Value
+    Verifier ($null -ne (Envoyer @{ kind = 'Status' }).accountRecreated) 'Gestion peut dire que le compte a été refait'
+    Verifier (@(Get-ChildItem 'C:\Users' -Filter 'Examen*').Count -eq 1) 'l''ancien dossier du compte ne reste pas'
+    Verifier (Envoyer @{ kind = 'SetPassword' }).ok 'le compte refait accepte un mot de passe'
+    $rapport = (Envoyer @{ kind = 'Check' }).report
+    $rapport.items | ForEach-Object { Write-Host ("    {0,-8} {1} {2}" -f $_.state, $_.name, $_.detail) }
+    Verifier (@($rapport.items | Where-Object state -in 'Blocked', 'Open', 'Failed').Count -eq 0) 'le filtre vise le nouveau compte'
+    Verifier (@((Get-Acl "$donnees\Copies").Access | Where-Object { $_.AccessControlType -eq 'Deny' -and
+        $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -eq $sid }).Count -eq 1) 'le nouveau compte n''ouvre pas les anciennes copies'
+
     $service = Get-Process PreauService
     Write-Host ("Mémoire du service : {0:0.0} Mo" -f ($service.PrivateMemorySize64 / 1MB))
 

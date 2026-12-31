@@ -50,8 +50,13 @@ public sealed class ChangeJournal
         }
     }
 
-    public bool IsRecorded(ChangeKind kind, string target) =>
-        _changes.Any(c => c.Kind == kind && c.Target.Equals(target, StringComparison.OrdinalIgnoreCase));
+    public bool IsRecorded(SystemChange change)
+    {
+        lock (_lock)
+        {
+            return _changes.Any(change.ConcernsSameAs);
+        }
+    }
 
     /// <summary>
     /// Remet les réglages choisis, du plus récent au plus ancien. Ce qui échoue reste noté pour un nouvel essai.
@@ -59,20 +64,23 @@ public sealed class ChangeJournal
     public IReadOnlyList<RevertFailure> Revert(IChangeReverter reverter, Func<SystemChange, bool>? filter = null)
     {
         List<RevertFailure> failures = [];
-        foreach (SystemChange change in _changes.Where(filter ?? (_ => true)).Reverse().ToArray())
+        lock (_lock)
         {
-            try
+            foreach (SystemChange change in _changes.Where(filter ?? (_ => true)).Reverse().ToArray())
             {
-                reverter.Revert(change);
-            }
-            catch (Exception e) when (e is not OutOfMemoryException)
-            {
-                failures.Add(new RevertFailure(change, e.Message));
-                continue;
-            }
+                try
+                {
+                    reverter.Revert(change);
+                }
+                catch (Exception e) when (e is not OutOfMemoryException)
+                {
+                    failures.Add(new RevertFailure(change, e.Message));
+                    continue;
+                }
 
-            _changes.Remove(change);
-            _store.Write(_changes);
+                _changes.Remove(change);
+                _store.Write(_changes);
+            }
         }
 
         return failures;

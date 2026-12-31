@@ -16,10 +16,12 @@ public interface IExamMachine
 {
     ExamSession? FindSession();
 
+    /// <summary>Coupe Internet et refuse les mots de passe administrateur. Rappelé à chaque passage.</summary>
     /// <returns>Faux si une carte réseau est restée allumée.</returns>
-    bool CutNetwork();
+    bool Isolate();
 
-    void RestoreNetwork();
+    /// <summary>Remet Internet et les mots de passe administrateur.</summary>
+    void Release();
 
     /// <summary>Ouvre les écrans de Préau dans la session, s'ils n'y sont pas déjà.</summary>
     void ShowApp(ExamSession session);
@@ -153,7 +155,7 @@ public sealed class ExamController(
 
             if (session is null)
             {
-                machine.RestoreNetwork();
+                machine.Release();
                 _internetCut = false;
                 return;
             }
@@ -167,13 +169,13 @@ public sealed class ExamController(
             if (!session.IsInFront && (_phase != ExamPhase.Working || session.IsAdministratorInFront))
             {
                 // Quelqu'un d'autre utilise le PC : il garde Internet, la session de contrôle reste bloquée par son compte.
-                machine.RestoreNetwork();
+                machine.Release();
                 _internetCut = false;
                 return;
             }
 
             // Pendant un contrôle, passer sur son compte habituel ne rend pas Internet à l'élève.
-            _internetCut = machine.CutNetwork();
+            _internetCut = machine.Isolate();
             if (!session.IsInFront)
             {
                 return;

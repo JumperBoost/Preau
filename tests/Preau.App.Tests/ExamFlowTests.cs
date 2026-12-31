@@ -186,4 +186,21 @@ public class ExamFlowTests
         Assert.Equal(ExamPage.Working, _flow.Page);
         Assert.DoesNotContain(_desk.Requests, r => r.Kind == RequestKind.Start);
     }
+
+    [AvaloniaFact]
+    public async Task A_forbidden_folder_is_explained_and_the_sheet_comes_back()
+    {
+        _desk.HasStrayed = true;
+        await _flow.WatchExplorerAsync();
+        Assert.Null(_flow.Message); // Le contrôle n'a pas commencé.
+
+        await WriteAsync();
+        await _flow.WatchExplorerAsync();
+        Assert.Equal("Ce dossier reste fermé", _flow.Message?.Title);
+        await _flow.Message!.PrimaryCommand.ExecuteAsync(null);
+        Assert.Null(_flow.Message);
+
+        await _flow.WatchExplorerAsync();
+        Assert.Null(_flow.Message);
+    }
 }

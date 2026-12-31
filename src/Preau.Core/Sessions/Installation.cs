@@ -7,6 +7,9 @@ public sealed record Installation
 
     public required string AccountSid { get; init; }
 
+    /// <summary>Le compte avait été supprimé et Préau l'a refait, sans mot de passe. Null dès qu'un mot de passe est choisi.</summary>
+    public DateTimeOffset? Recreated { get; init; }
+
     /// <summary>Dernier mode réglé dans le filtre : c'est souvent le prochain.</summary>
     public string? LastModeId { get; init; }
 

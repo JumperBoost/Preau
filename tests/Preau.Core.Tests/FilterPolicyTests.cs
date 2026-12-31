@@ -110,6 +110,23 @@ public class FilterPolicyTests
         Assert.Equal(allowed, rules.IsAllowed(program));
     }
 
+    [Theory]
+    [InlineData(@"C:\Windows\explorer.exe", true)]
+    [InlineData(@"C:\Windows\System32\osk.exe", true)]
+    [InlineData(@"C:\Windows\System32\Magnify.exe", true)]
+    [InlineData(@"C:\Windows\ImmersiveControlPanel\SystemSettings.exe", true)]
+    [InlineData(@"C:\Windows\SystemApps\ShellExperienceHost_cw5n1h2txyewy\ShellExperienceHost.exe", true)]
+    [InlineData(@"C:\Program Files\LibreOffice\program\soffice.bin", true)]
+    [InlineData(@"C:\Windows\System32\dxdiag.exe", false)]
+    [InlineData(@"C:\Windows\System32\rundll32.exe", false)]
+    [InlineData(@"C:\Windows\System32\un-outil-de-demain.exe", false)]
+    public void A_window_of_Windows_must_be_expected(string program, bool allowed)
+    {
+        ProgramRules rules = new(Build("controle"), @"C:\Windows", [@"C:\Program Files", @"C:\Program Files (x86)"]);
+
+        Assert.Equal(allowed, rules.CanShowWindow(program));
+    }
+
     [Fact]
     public void A_tool_that_Windows_starts_by_itself_is_closed_instead_of_refused() =>
         Assert.DoesNotContain(Build("controle").BlockedPaths, p => p.Contains("fsquirt", StringComparison.OrdinalIgnoreCase));

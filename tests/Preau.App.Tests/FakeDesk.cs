@@ -73,6 +73,16 @@ internal sealed class FakeDesk : IExamDesk
     public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work) =>
         Task.FromResult(new DeliveryResult(Problem, "Copie"));
 
+    /// <summary>L'élève a ouvert un dossier interdit.</summary>
+    public bool HasStrayed { get; set; }
+
+    public Task<bool> KeepExplorerInPlaceAsync()
+    {
+        bool moved = HasStrayed;
+        HasStrayed = false;
+        return Task.FromResult(moved);
+    }
+
     public int? ReadBattery() => Battery;
 
     public sealed class Clock : TimeProvider

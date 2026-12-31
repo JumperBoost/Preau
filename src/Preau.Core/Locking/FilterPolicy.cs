@@ -23,6 +23,9 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
 
     public IReadOnlyList<string> BlockedPackages { get; private init; } = [];
 
+    /// <summary>Absents du filtre : programmes de Windows dont <see cref="ProgramRules"/> accepte la fenêtre.</summary>
+    public IReadOnlyList<string> WindowsScreens { get; private init; } = [];
+
     /// <summary>Absents du filtre : seulement laissés ouverts par <see cref="ProgramRules"/>.</summary>
     public IReadOnlyList<string> PathsOpenedByWindows { get; private init; } = [];
 
@@ -91,6 +94,7 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
             AllowedPackages = packages,
             BlockedPaths = blocked,
             BlockedPackages = software.BlockedPackages,
+            WindowsScreens = [.. software.WindowsScreens.Select(ToRulePath)],
             PathsOpenedByWindows = [.. software.OpenedByWindows.Select(ToRulePath)],
             PathsClosedByPreau = [.. software.ClosedByPreau.Select(ToRulePath)],
         };

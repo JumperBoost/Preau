@@ -343,13 +343,13 @@ public sealed class ExamControllerTests : IDisposable
 
         public ExamSession? FindSession() => Session;
 
-        public bool CutNetwork()
+        public bool Isolate()
         {
             HasInternet = false;
             return true;
         }
 
-        public void RestoreNetwork() => HasInternet = true;
+        public void Release() => HasInternet = true;
 
         public void ShowApp(ExamSession session) => AppShown++;
 

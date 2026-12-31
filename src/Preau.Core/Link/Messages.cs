@@ -49,6 +49,9 @@ public sealed record Request
 
     public Appearance? Appearance { get; init; }
 
+    /// <summary>Avec <see cref="RequestKind.Status"/>, depuis le compte de contrôle : les programmes qui montrent une fenêtre.</summary>
+    public IReadOnlyList<int>? Windows { get; init; }
+
     /// <summary>L'étape du retrait à faire. Les écrans les demandent une par une, pour montrer où on en est.</summary>
     public UndoStep Step { get; init; }
 }
@@ -74,6 +77,9 @@ public sealed record Reply
     public bool Installed { get; init; }
 
     public string? AccountName { get; init; }
+
+    /// <summary>Quand Préau a refait le compte de contrôle, supprimé par quelqu'un. Le compte n'a alors plus de mot de passe.</summary>
+    public DateTimeOffset? AccountRecreated { get; init; }
 
     public HealthReport? Report { get; init; }
 
