@@ -5,7 +5,7 @@
   <Panel Background="{DynamicResource Table}">
     <d:Stage DesignSize="980,566" NarrowWidth="860" IsVisible="{Binding IsHome}">
       <Panel ClipToBounds="False">
-        <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="Scroll" Classes="marge" HorizontalScrollBarVisibility="Disabled">
           <Grid ColumnDefinitions="470*,46,384*" RowDefinitions="Auto,*" Margin="40,36,40,0" ClipToBounds="False"
                 MinHeight="{Binding #Scroll.Viewport.Height, Converter={x:Static k:StudentView.BelowMargin}}">
             <d:Paper Classes="feuille" MarginWidth="82">

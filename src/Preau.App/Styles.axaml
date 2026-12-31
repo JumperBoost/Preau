@@ -285,6 +285,10 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <!-- Dans la marge, elle ne prend pas de place. Sinon, elle rétrécit les copies, la page tient de nouveau, elle s'en va, et ainsi de suite. -->
+  <Style Selector="ScrollViewer.marge /template/ ScrollContentPresenter">
+    <Setter Property="Grid.ColumnSpan" Value="2" />
+  </Style>
   <Style Selector="RepeatButton.rail">
     <Setter Property="Template">
       <ControlTemplate>

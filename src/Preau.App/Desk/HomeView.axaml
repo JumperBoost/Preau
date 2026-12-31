@@ -34,7 +34,7 @@
       </StackPanel>
     </DockPanel>
 
-    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled" ClipToBounds="True" IsVisible="{Binding !IsLoading}">
+    <ScrollViewer x:Name="Scroll" Classes="marge" HorizontalScrollBarVisibility="Disabled" ClipToBounds="True" IsVisible="{Binding !IsLoading}">
       <Grid ColumnDefinitions="600*,44,544*" RowDefinitions="Auto,*,Auto" Margin="56,0,40,0" ClipToBounds="False"
             MinHeight="{Binding #Scroll.Viewport.Height}">
         <d:Paper Classes="feuille" MarginWidth="92">
@@ -84,8 +84,8 @@
                         <DockPanel>
                           <TextBlock DockPanel.Dock="Left" Classes="fort" Text="{Binding Name}" FontSize="{DynamicResource T22}" VerticalAlignment="Center" />
                           <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" Margin="12,0,0,0" VerticalAlignment="Center" />
-                          <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" />
-                          <Panel Margin="10,0" Height="4" ClipToBounds="True" VerticalAlignment="Center">
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontSize="{DynamicResource T18}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                          <Panel Margin="10,0,0,0" Height="4" ClipToBounds="True" VerticalAlignment="Center">
                             <Line StartPoint="2,2" EndPoint="1200,2" Stroke="{DynamicResource Bord}" StrokeThickness="2.5" StrokeDashArray="0,3.2" StrokeLineCap="Round" HorizontalAlignment="Left" />
                           </Panel>
                         </DockPanel>
