@@ -1,0 +1,39 @@
+name: Un problème
+description: Quelque chose ne marche pas comme prévu
+labels: [probleme]
+body:
+  - type: markdown
+    attributes:
+      value: Merci de prendre ce temps. Ne mettre ni nom d'élève, ni nom d'école, ni copie.
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Que s'est-il passé ?
+      description: Ce qui était attendu, ce qui est arrivé, et comment le refaire si c'est possible.
+    validations:
+      required: true
+  - type: dropdown
+    id: moment
+    attributes:
+      label: À quel moment ?
+      options:
+        - Pendant un contrôle
+        - Dans Gestion
+        - À l'installation ou à la mise à jour
+        - Au retrait
+        - Ailleurs
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Préau
+      description: Gestion, « Préau », en haut de la page.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Rapport
+      description: Gestion, « Préau », « Rapport de panne ». Les noms y sont déjà cachés. Le relire, puis le glisser ici.

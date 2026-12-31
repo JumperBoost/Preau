@@ -1,0 +1,15 @@
+name: Une idée
+description: Une aide, un réglage ou une façon de faire qui manque
+labels: [idee]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Quel est le besoin ?
+      description: Pour qui, à quel moment, et comment on fait aujourd'hui sans.
+    validations:
+      required: true
+  - type: textarea
+    id: idee
+    attributes:
+      label: À quoi cela pourrait ressembler ?

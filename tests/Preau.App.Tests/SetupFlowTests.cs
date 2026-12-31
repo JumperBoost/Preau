@@ -260,7 +260,7 @@ public class SetupFlowTests
             new("libreoffice", "LibreOffice", "Écrire, avec le correcteur", Installed.Contains("libreoffice"), KitAction.Install),
             new("voix", "Voix française", "Hors ligne, pour le bouton Lire", true, KitAction.OpenSettings),
             new("grammalecte", "Grammalecte", "Grammaire, dans LibreOffice", true, KitAction.Install),
-            new("lirecouleur", "LireCouleur", "Syllabes en couleur, dans LibreOffice", false, KitAction.Install),
+            new("lirecouleur", "LireCouleur", "Syllabes en couleur, dans LibreOffice", Installed.Contains("lirecouleur"), KitAction.Install),
             new("cartable-fantastique", "Cartable Fantastique", "Fractions, opérations posées, tableaux", Installed.Contains("cartable-fantastique"), KitAction.ChooseFile),
         ]);
 
