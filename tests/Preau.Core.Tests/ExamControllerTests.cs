@@ -297,6 +297,24 @@ public sealed class ExamControllerTests : IDisposable
         Assert.Single(_log, l => l.Contains("jeu", StringComparison.Ordinal));
     }
 
+    /// <summary>L'antivirus de Windows ouvre un programme à chaque retour : l'élève voyait « Ce logiciel reste fermé ».</summary>
+    [Fact]
+    public void A_program_opened_by_Windows_on_the_way_back_is_closed_quietly()
+    {
+        OpenSession("a");
+        _controller.Start("controle", StartKind.New);
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        _machine.Session = _machine.Session! with { IsInFront = false };
+        _controller.Tick();
+
+        _machine.Session = _machine.Session with { IsInFront = true };
+        _machine.Forbidden = ["antivirus"];
+        _controller.Tick();
+
+        Assert.Contains(_log, l => l.Contains("antivirus", StringComparison.Ordinal));
+        Assert.Null(_controller.Status.Closed);
+    }
+
     [Fact]
     public void An_exam_where_nothing_was_written_leaves_no_copy()
     {

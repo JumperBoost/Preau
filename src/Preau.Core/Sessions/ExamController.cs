@@ -117,7 +117,9 @@ public sealed class ExamController(
     private bool _saveFailing;
     private bool _internetCut;
     private ClosedProgram? _closed;
-    private DateTimeOffset _startedAt;
+
+    /// <summary>Choix du mode, ou retour dans la session après un autre compte, un verrouillage ou une veille.</summary>
+    private DateTimeOffset _arrivedAt;
 
     private DateTimeOffset Now => clock.GetLocalNow();
 
@@ -165,6 +167,11 @@ public sealed class ExamController(
                 OnSessionOpened(session);
             }
 
+            if (session.IsInFront && _session is { IsInFront: false })
+            {
+                _arrivedAt = Now;
+            }
+
             _session = session;
             if (!session.IsInFront && (_phase != ExamPhase.Working || session.IsAdministratorInFront))
             {
@@ -191,8 +198,8 @@ public sealed class ExamController(
             {
                 log($"Logiciel fermé par Préau : {name}");
 
-                // Au début, ce sont des programmes lancés par Windows : l'élève n'y est pour rien.
-                if (_phase == ExamPhase.Working && Now - _startedAt > StartupTime)
+                // En arrivant, ce sont des programmes lancés par Windows : l'élève n'y est pour rien.
+                if (_phase == ExamPhase.Working && Now - _arrivedAt > StartupTime)
                 {
                     _closed = new ClosedProgram(name, Now);
                 }
@@ -246,7 +253,7 @@ public sealed class ExamController(
 
             store.Write(_state);
             _phase = ExamPhase.Working;
-            _startedAt = Now;
+            _arrivedAt = Now;
             _closed = null;
             _lastSave = _state.LastSave;
             _keptAt = default;
