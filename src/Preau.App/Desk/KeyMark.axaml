@@ -11,7 +11,8 @@
       </Panel>
       <TextBlock Text="{Binding KeyText}" FontSize="{DynamicResource T17}" />
     </StackPanel>
-    <Border Background="{DynamicResource Fluo}" Padding="8,2" IsVisible="{Binding !IsOnKey}">
+    <TextBlock Text="{Binding KeyText}" FontSize="{DynamicResource T17}" IsVisible="{Binding IsUnanswered}" />
+    <Border Background="{DynamicResource Fluo}" Padding="8,2" IsVisible="{Binding IsWaitingForKey}">
       <TextBlock Classes="fort" Text="{Binding KeyText}" FontSize="{DynamicResource T17}" Foreground="{DynamicResource SurFluo}" />
     </Border>
   </Panel>

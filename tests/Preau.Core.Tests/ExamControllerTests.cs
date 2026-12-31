@@ -374,6 +374,7 @@ public sealed class ExamControllerTests : IDisposable
         Assert.Equal("Maths", Assert.Single(_vault.List()).Record.ModeName);
         Assert.False(File.Exists(subject));
         Assert.Single(Directory.EnumerateFiles(_folder.Path, "Sujet.pdf", SearchOption.AllDirectories)); // Dans la corbeille de Gestion.
+        Assert.True(Assert.Single(_copies.ListDeleted()).Record.IsUnanswered);
 
         OpenSession("c");
         Assert.Equal("maths", Found?.ModeId);

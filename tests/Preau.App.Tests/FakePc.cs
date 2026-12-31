@@ -109,7 +109,7 @@ internal sealed class FakePc : IDesk
     {
         StoredCopy copy = from.Single(c => c.StudentId == request.StudentId && c.Folder == request.CopyFolder);
         from.Remove(copy);
-        to.Add(copy with { Record = copy.Record with { Deleted = deleted } });
+        to.Insert(0, copy with { Record = copy.Record with { Deleted = deleted } });
     }
 
     public PreauSettings LoadSettings() => Settings;

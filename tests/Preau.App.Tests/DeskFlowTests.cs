@@ -360,6 +360,21 @@ public class DeskFlowTests
     }
 
     [AvaloniaFact]
+    public async Task An_exam_without_an_answer_is_not_waiting_for_a_key()
+    {
+        StoredCopy subject = _pc.Copies[0];
+        _pc.Copies.Clear();
+        _pc.Trash.Add(subject with { Record = subject.Record with { IsUnanswered = true, Deleted = FakeDesk.Morning } });
+        DeskFlow flow = Create();
+        await flow.OpenCopiesCommand.ExecuteAsync(null);
+        CopiesPage page = (CopiesPage)flow.Page!;
+        await page.ShowTrashCommand.ExecuteAsync(null);
+
+        CopyCard card = Assert.Single(Assert.Single(page.Months).Copies).Card;
+        Assert.Equal(("Sans réponse", false), (card.KeyText, card.IsWaitingForKey));
+    }
+
+    [AvaloniaFact]
     public async Task A_deleted_copy_waits_in_the_trash_and_can_come_back()
     {
         DeskFlow flow = Create();

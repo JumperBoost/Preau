@@ -12,6 +12,9 @@ public sealed record CopyRecord
     /// <summary>La copie a été relue sans erreur sur une clé.</summary>
     public bool DeliveredToKey { get; init; }
 
+    /// <summary>Il n'y a que le sujet : l'élève n'a rien écrit.</summary>
+    public bool IsUnanswered { get; init; }
+
     /// <summary>Quand elle a été mise à la corbeille.</summary>
     public DateTimeOffset? Deleted { get; init; }
 }

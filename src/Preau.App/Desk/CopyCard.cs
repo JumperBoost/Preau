@@ -44,7 +44,12 @@ internal sealed class CopyCard(StoredCopy copy, PreauSettings settings, int inde
 
     public bool IsOnKey => copy.Record.DeliveredToKey;
 
-    public string KeyText => IsOnKey ? "Sur une clé" : "Pas sur une clé";
+    /// <summary>Il reste à la copier. Une séance sans réponse n'a rien à rendre.</summary>
+    public bool IsWaitingForKey => !IsOnKey && !IsUnanswered;
+
+    public bool IsUnanswered => copy.Record.IsUnanswered && !IsOnKey;
+
+    public string KeyText => IsOnKey ? "Sur une clé" : IsUnanswered ? "Sans réponse" : "Pas sur une clé";
 
     private static int PositionOf(PreauSettings settings, string mode) =>
         Math.Max(0, settings.Modes.Select((m, i) => (m.Name, i)).FirstOrDefault(m => m.Name == mode).i);

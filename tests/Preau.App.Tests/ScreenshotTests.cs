@@ -347,6 +347,8 @@ public class ScreenshotTests
         FakePc pc = new() { Folder = "%ProgramFiles%/PDF24" };
         pc.Settings = pc.Settings with { Students = [.. pc.Settings.Students, new Student { Id = "eleve-2", Name = "Alix" }] };
         pc.Copies.Insert(1, FakePc.Copy(new DateTime(2026, 12, 21, 8, 5, 0, DateTimeKind.Local), "Maths", isOnKey: false, "eleve-2"));
+        StoredCopy subject = FakePc.Copy(new DateTime(2026, 12, 17, 13, 30, 0, DateTimeKind.Local), "Contrôle", isOnKey: false);
+        pc.Trash.Add(subject with { Record = subject.Record with { IsUnanswered = true, Deleted = subject.Record.Start } });
         pc.Programs.AddRange(["pdf24.exe", "pdf24-Assistant.exe", "pdf24-Creator.exe", "pdf24-DocTool.exe", "pdf24-Launcher.exe", "pdf24-Ocr.exe", "pdf24-Reader.exe", "pdf24-Toolbox.exe"]);
         return pc;
     }

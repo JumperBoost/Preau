@@ -568,9 +568,10 @@ public sealed class ExamController(
     /// </summary>
     private void DiscardUnanswered()
     {
-        if (_state is { IsOpen: false } && Vault.ReadRecord(_state.CopyFolder) is not null
+        if (_state is { IsOpen: false } && Vault.ReadRecord(_state.CopyFolder) is { } record
             && !Vault.HasWorkSince(_state.CopyFolder, _state.Start) && machine.OpenWorkFolder().ListWork().Count == 0)
         {
+            Vault.WriteRecord(_state.CopyFolder, record with { IsUnanswered = true });
             copies.Delete(_state.StudentId, _state.CopyFolder);
             OfferReplaced();
         }
