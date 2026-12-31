@@ -3,6 +3,7 @@ name: Tests
 
 on:
   push:
+    branches-ignore: ['dependabot/**'] # Essayées une seule fois, par leur demande de fusion.
   pull_request:
   workflow_dispatch:
   workflow_call: # Par la veille, chaque semaine.

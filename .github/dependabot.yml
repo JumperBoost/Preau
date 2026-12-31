@@ -11,6 +11,9 @@ updates:
         patterns: ['Avalonia*']
       tests:
         patterns: ['xunit*', 'Microsoft.NET.Test.Sdk']
+    ignore: # Il suit la version de .NET, qu'une personne choisit.
+      - dependency-name: System.ServiceProcess.ServiceController
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
