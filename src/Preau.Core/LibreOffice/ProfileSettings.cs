@@ -98,6 +98,9 @@ public static class ProfileSettings
         Write(xml, misc, "CrashReport", "false");
         Write(xml, misc, "CollectUsageInformation", "false");
 
+        // Ni bienvenue, ni nouveautés de la version : ces fenêtres s'ouvraient par-dessus la copie.
+        Write(xml, "/org.openoffice.Setup/Product", "WhatsNew", "false");
+
         // Les macros des documents sont refusées. Celles des extensions installées marchent toujours.
         Write(xml, "/org.openoffice.Office.Common/Security/Scripting", "MacroSecurityLevel", "3");
 
