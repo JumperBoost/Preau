@@ -1,0 +1,68 @@
+# Windows, LibreOffice et les extensions changent sans Préau. Chaque semaine, tout est essayé avec leurs versions du jour.
+# Un échec ouvre une demande étiquetée « veille », un retour à la normale la ferme. Quoi faire : docs/maintenir.md.
+name: Veille
+
+on:
+  schedule:
+    - cron: '0 5 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: veille
+
+jobs:
+  sources:
+    name: Téléchargements
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet test tests/Preau.Core.Tests --configuration Release --filter SourcesTests
+        env:
+          PREAU_VEILLE: 1
+
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+
+  signaler:
+    name: Signaler
+    needs: [sources, tests]
+    if: always() && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PAGE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TOUT_VA_BIEN: ${{ needs.sources.result == 'success' && needs.tests.result == 'success' }}
+    steps:
+      - run: |
+          demande=$(gh issue list --label veille --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ "$TOUT_VA_BIEN" = true ]; then
+            if [ -n "$demande" ]; then gh issue close "$demande" --comment "Tout repasse : [la dernière veille]($PAGE) a réussi."; fi
+            exit 0
+          fi
+
+          {
+            echo "[La dernière veille]($PAGE) a trouvé un problème, sans que Préau ait changé."
+            echo
+            gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "- [\(.name)](\(.html_url))"'
+            echo
+            echo "Les causes habituelles et leurs remèdes sont dans [docs/maintenir.md]($GITHUB_SERVER_URL/$GH_REPO/blob/master/docs/maintenir.md#quand-quelque-chose-casse)."
+          } > texte.md
+          if [ -n "$demande" ]; then
+            gh issue comment "$demande" --body-file texte.md
+          else
+            gh label create veille --description "Windows, LibreOffice ou une aide a changé" --color FFE24D --force
+            gh issue create --label veille --title "Veille : quelque chose a changé autour de Préau" --body-file texte.md
+          fi

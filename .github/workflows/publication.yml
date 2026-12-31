@@ -1,15 +1,15 @@
 # Prépare la dernière version décrite dans docs/versions. Se lance à la main, et reste un brouillon : une personne la publie.
-# GitHub pose l'étiquette « v0.1.0 » au moment où le brouillon est publié.
-# La branche « essai/publication » fait la même chose, signature comprise, sans rien préparer sur la page du projet.
+# GitHub pose l'étiquette « v0.1.0 » au moment où le brouillon est publié. Le détail est dans docs/publier.md.
 name: Publication
 
 on:
   workflow_dispatch:
-  push:
-    branches: [essai/publication]
 
 permissions:
+  actions: read
   contents: write
+
+concurrency: publication
 
 env:
   AVALONIA_TELEMETRY_OPTOUT: 1
@@ -18,7 +18,7 @@ env:
 jobs:
   version:
     name: Préparer la version
-    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/essai/publication'
+    if: github.ref == 'refs/heads/master'
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:
@@ -32,9 +32,11 @@ jobs:
       - name: Trouver la version
         run: |
           $version = Get-ChildItem docs/versions/v*.md | Sort-Object { [version]$_.BaseName.Substring(1) } | Select-Object -Last 1 -ExpandProperty BaseName
-          if ($env:GITHUB_REF -ne 'refs/heads/master') { $version = 'v0.0.1' }
-          elseif ((gh release list --limit 200 --json tagName,isDraft | ConvertFrom-Json | Where-Object { $_.tagName -eq $version -and -not $_.isDraft })) {
+          if (gh release list --limit 200 --json tagName,isDraft | ConvertFrom-Json | Where-Object { $_.tagName -eq $version -and -not $_.isDraft }) {
               throw "$version est déjà publiée. Décrire la suivante dans docs/versions."
+          }
+          if (-not (gh run list --workflow tests.yml --commit $env:GITHUB_SHA --status success --json databaseId | ConvertFrom-Json)) {
+              throw 'Les tests de ce commit ne sont pas finis, ou ont échoué. Recommencer quand ils sont verts.'
           }
           "VERSION=$version" >> $env:GITHUB_ENV
           "Version préparée : **$version**" >> $env:GITHUB_STEP_SUMMARY
@@ -54,7 +56,6 @@ jobs:
         env:
           PREAU_PUBLICATION: ${{ github.workspace }}/publication
       - name: Déposer le brouillon
-        if: github.ref == 'refs/heads/master'
         run: |
           # Relancé avant la publication, il remplace son propre brouillon.
           gh release list --limit 200 --json tagName,isDraft | ConvertFrom-Json | Where-Object { $_.tagName -eq $env:VERSION -and $_.isDraft } |
