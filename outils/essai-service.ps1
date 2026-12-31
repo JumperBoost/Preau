@@ -68,7 +68,7 @@ try {
         $droits | ForEach-Object { Write-Host "    $($_.Type) $($_.Sid) $($_.Droits) $($_.Suite)" }
         $autres = @($droits | Where-Object Sid -notin $administration)
         $ecriture = [Security.AccessControl.FileSystemRights]'Write, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
-        Verifier (-not (Compare-Object @($autres.Sid) $Lecteurs) -and -not ($autres | Where-Object { $_.Droits -band $ecriture })) $Quoi
+        Verifier ((@($autres.Sid) -join ' ') -eq ($Lecteurs -join ' ') -and -not ($autres | Where-Object { $_.Droits -band $ecriture })) $Quoi
     }
     Verifier-Acces "$copies\$seance\Fichiers\Ma copie.odt" @($eleve) 'l''élève relit sa copie sans pouvoir la changer, les autres ne la voient pas'
     Verifier (@(Droits "$donnees\Copies" | Where-Object { $_.Sid -notin $administration -and $_.Suite -ne 'None' }).Count -eq 0) 'le dossier de toutes les copies ne donne accès à aucune'
