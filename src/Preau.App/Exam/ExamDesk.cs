@@ -30,12 +30,10 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
     public Task<Reply> SendAsync(Request request) =>
         _link.SendAsync(request.Kind == RequestKind.Status ? request with { Windows = TitledWindows.ListPrograms() } : request);
 
-    /// <summary>À refaire de temps en temps : Windows remet ses applications dans un compte neuf, ou après une grande mise à jour.</summary>
-    public async Task PrepareSessionAsync()
-    {
-        await TryAsync(TextFiles.UseOldNotepad);
-        await TryAsync(() => UserPackages.Remove(UserPackages.Paint)); // Bloqué de toute façon, et sans lui « Nouveau » ne propose plus d'image.
-    }
+    /// <summary>Paint est bloqué de toute façon, et sans lui « Nouveau » ne propose plus d'image.</summary>
+    public Task PrepareSessionAsync() => TryAsync(() => UserPackages.Remove(UserPackages.Paint));
+
+    public Task KeepOldNotepadAsync() => TryAsync(TextFiles.UseOldNotepad);
 
     public Task PrepareOfficeAsync(ExamMode mode) => TryAsync(() => Office?.UseProfile(Path.Combine(paths.Profiles, mode.Id)));
 

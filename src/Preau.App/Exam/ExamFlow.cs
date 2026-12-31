@@ -135,6 +135,7 @@ internal sealed partial class ExamFlow : ObservableObject
     public async Task StartAsync()
     {
         _ = _desk.PrepareSessionAsync();
+        await _desk.KeepOldNotepadAsync();
         Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         while (reply.Exam is null or { Phase: ExamPhase.Idle })
         {
@@ -244,6 +245,7 @@ internal sealed partial class ExamFlow : ObservableObject
         }
 
         Today = Describe(_clock.GetLocalNow());
+        await _desk.KeepOldNotepadAsync();
 
         // Demandé aussi pendant le choix du mode : le service y apprend quelles fenêtres sont ouvertes.
         Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Status });

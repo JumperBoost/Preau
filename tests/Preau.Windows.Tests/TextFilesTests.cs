@@ -30,16 +30,19 @@ public sealed partial class TextFilesTests
         string file = Path.Combine(Path.GetTempPath(), "Essai de Préau.txt");
         await File.WriteAllTextAsync(file, "Essai");
         Process.Start(new ProcessStartInfo(file) { UseShellExecute = true })?.Dispose();
-        using Process? notepad = await WaitForAsync(() => Process.GetProcessesByName("notepad").FirstOrDefault(p => p.MainWindowHandle != 0));
-        Assert.NotNull(notepad);
+        using Process? notepad = await WaitForAsync(() => Process.GetProcessesByName("notepad").FirstOrDefault());
+        Assert.True(notepad is not null, "Rien ne s'est ouvert. Demande de Windows : " + Process.GetProcessesByName("OpenWith").Length);
         try
         {
             Assert.Equal(OldNotepad, notepad.MainModule!.FileName, ignoreCase: true);
+            Assert.True(notepad.WaitForInputIdle(TimeSpan.FromSeconds(20)));
             Assert.Null(TitledWindows.FindUnsaved());
 
             // Un caractère tapé et pas enregistré : l'élève doit être prévenu avant de fermer la session.
             const uint character = 0x0102;
-            Assert.True(PostMessage(FindWindowEx(notepad.MainWindowHandle, 0, "Edit", null), character, 'x', 0));
+            nint text = FindWindowEx(notepad.MainWindowHandle, 0, "Edit", null);
+            Assert.NotEqual(0, text);
+            Assert.True(PostMessage(text, character, 'x', 0));
             Assert.StartsWith("Essai de Préau", await WaitForAsync(TitledWindows.FindUnsaved), StringComparison.Ordinal);
         }
         finally

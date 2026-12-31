@@ -129,6 +129,17 @@ public class ExamFlowTests
     }
 
     [AvaloniaFact]
+    public async Task Text_files_are_watched_even_before_the_choice()
+    {
+        // Dans un compte neuf, Windows choisit le nouveau Bloc-notes, bloqué, quelques secondes après l'ouverture.
+        await _flow.StartAsync();
+        int checks = _desk.NotepadChecks;
+        await _flow.RefreshAsync();
+        Assert.Equal(ExamPage.Choice, _flow.Page);
+        Assert.Equal(checks + 1, _desk.NotepadChecks);
+    }
+
+    [AvaloniaFact]
     public async Task A_text_not_saved_in_the_notepad_is_pointed_out()
     {
         await WriteAsync();

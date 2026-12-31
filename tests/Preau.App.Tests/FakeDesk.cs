@@ -62,6 +62,14 @@ internal sealed class FakeDesk : IExamDesk
 
     public Task PrepareSessionAsync() => Task.CompletedTask;
 
+    public int NotepadChecks { get; private set; }
+
+    public Task KeepOldNotepadAsync()
+    {
+        NotepadChecks++;
+        return Task.CompletedTask;
+    }
+
     public Task PrepareOfficeAsync(ExamMode mode)
     {
         PreparedMode = mode.Id;

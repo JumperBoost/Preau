@@ -16,7 +16,10 @@ public static partial class TextFiles
     private const string Known = @"Software\Microsoft\Windows\CurrentVersion\ApplicationAssociationToasts";
     private const int AssociationsChanged = 0x08000000;
 
-    /// <summary>Sans effet si tout est déjà en place.</summary>
+    /// <summary>
+    /// Sans effet si tout est déjà en place : à rappeler souvent, car Windows choisit le nouveau quelques secondes après
+    /// l'ouverture d'un compte neuf, et peut le remettre à jour ensuite.
+    /// </summary>
     public static void UseOldNotepad()
     {
         RegistryKey user = Microsoft.Win32.Registry.CurrentUser;
@@ -55,7 +58,11 @@ public static partial class TextFiles
         using RegistryKey known = user.CreateSubKey(Known);
         foreach (string program in programs?.GetValueNames() ?? [])
         {
-            known.SetValue(program + "_.txt", 0, RegistryValueKind.DWord);
+            string name = program + "_.txt";
+            if (known.GetValue(name) is not 0)
+            {
+                known.SetValue(name, 0, RegistryValueKind.DWord);
+            }
         }
     }
 

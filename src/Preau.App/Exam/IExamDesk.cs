@@ -16,8 +16,11 @@ internal interface IExamDesk
     /// <summary>Faux si LibreOffice n'est pas installé : aucune feuille ne peut s'ouvrir.</summary>
     bool HasOffice { get; }
 
-    /// <summary>Une fois par session, avant que l'élève choisisse.</summary>
+    /// <summary>Retire ce que Windows ajoute à un compte neuf, ou après une grande mise à jour.</summary>
     Task PrepareSessionAsync();
+
+    /// <summary>Garde les fichiers .txt dans l'ancien Bloc-notes. Presque rien à faire si c'est déjà le cas.</summary>
+    Task KeepOldNotepadAsync();
 
     /// <summary>Met en place le LibreOffice du mode choisi.</summary>
     Task PrepareOfficeAsync(ExamMode mode);
