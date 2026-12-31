@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
+using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Preau.App.Drawing;
 
@@ -21,6 +23,8 @@ public sealed class Stage : Decorator
     private const string Narrow = ":etroit";
     private const string Low = ":bas";
     private const double Roominess = 1.15; // Au-delà, une ligne et son bouton seraient trop loin l'un de l'autre.
+
+    private Size _room;
 
     static Stage() => AffectsMeasure<Stage>(DesignSizeProperty, MinScaleProperty, MaxScaleProperty, NarrowWidthProperty, LowHeightProperty);
 
@@ -62,6 +66,17 @@ public sealed class Stage : Decorator
         (_, Size room) = Fit(availableSize);
         PseudoClasses.Set(Narrow, room.Width < NarrowWidth);
         PseudoClasses.Set(Low, room.Height < LowHeight);
+        if (room != _room)
+        {
+            // Avalonia ne redessine pas un texte dont le cadre arrondi n'a pas bougé, même si sa mesure a changé :
+            // « coupé pendant le contrôle » pouvait perdre sa fin en agrandissant la fenêtre d'un point.
+            _room = room;
+            foreach (Layoutable part in this.GetVisualDescendants().OfType<Layoutable>())
+            {
+                part.InvalidateArrange();
+            }
+        }
+
         Child?.Measure(room);
         return availableSize;
     }
