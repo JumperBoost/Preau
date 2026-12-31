@@ -56,6 +56,7 @@ public static class SupportReport
         [
             .. settings.Modes.Select(m => $"Mode {m.Name} ({m.Id}) : {(m.Aids.Count == 0 ? "aucune aide" : string.Join(", ", m.Aids))}"),
             .. settings.CustomAids.Select(a => $"Aide ajoutée {a.Id}, {a.Kind} : {string.Join(", ", a.Paths)}"),
+            $"Élèves : {settings.ActiveStudents.Count}, dont {settings.ActiveStudents.Count(s => s.AccountSid is not null)} avec un compte Windows",
             $"Reprise : {settings.ResumeMinutes} min, compte masqué : {settings.HideAccount}, mises à jour automatiques : {settings.AutomaticUpdates}",
             $"Apparence : {settings.Appearance.Font}, espacé : {settings.Appearance.SpacedText}, thème : {settings.Appearance.Theme}",
             .. settings.Validate(Core.Aids.AidCatalog.LoadBuiltin()).Select(p => $"Problème : {p}"),
@@ -63,7 +64,7 @@ public static class SupportReport
         Add("Fichiers du programme", () => ListFiles(paths.Program, "*"));
         Add($"Journal du service, {LogLines} dernières lignes", () =>
             [.. new[] { paths.Log + ".ancien", paths.Log }.Where(File.Exists).SelectMany(File.ReadLines).TakeLast(LogLines)]);
-        return Privacy.Hide(text.ToString(), [settings.StudentName, Environment.UserName, Environment.MachineName, .. ListAccounts(settings.AccountName)]);
+        return Privacy.Hide(text.ToString(), [.. settings.Students.Select(s => s.Name), Environment.UserName, Environment.MachineName, .. ListAccounts(settings.AccountName)]);
 
         void Add(string title, Func<IEnumerable<string>> read)
         {

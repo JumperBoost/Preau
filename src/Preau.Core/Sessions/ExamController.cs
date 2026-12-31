@@ -70,19 +70,27 @@ public enum StartKind
 /// <summary>Un logiciel que Préau a dû fermer lui-même.</summary>
 public sealed record ClosedProgram(string Name, DateTimeOffset Time);
 
+/// <summary>Ce qu'un élève peut retrouver en ouvrant le compte.</summary>
+/// <param name="Save">Dernier enregistrement de cette copie. Null si elle est vide.</param>
+public sealed record StudentOpening(string StudentId, Opening Opening, string ModeId, DateTimeOffset? Save);
+
 /// <summary>Ce que les écrans affichent. Une photo prise à un instant donné.</summary>
 public sealed record ExamStatus
 {
     public required ExamPhase Phase { get; init; }
 
-    public Opening Opening { get; init; }
+    /// <summary>Pendant le choix : les élèves qui ont une copie à reprendre ou à continuer. Les autres commencent une feuille.</summary>
+    public IReadOnlyList<StudentOpening> Openings { get; set; } = [];
 
-    /// <summary>Dernier enregistrement de la copie qu'on peut reprendre ou continuer. Null si elle est vide.</summary>
-    public DateTimeOffset? PreviousSave { get; init; }
+    /// <summary>Qui passe le contrôle. Null avant le choix.</summary>
+    public string? StudentId { get; init; }
 
     public string? ModeId { get; init; }
 
     public DateTimeOffset? Start { get; init; }
+
+    /// <summary>L'instant où le chronomètre était à zéro.</summary>
+    public DateTimeOffset? ClockStart { get; init; }
 
     /// <summary>Le dernier fichier écrit par l'élève, d'après sa date sur le disque.</summary>
     public DateTimeOffset? LastSave { get; init; }
@@ -100,7 +108,7 @@ public sealed record ExamStatus
 /// Aucune erreur de Windows n'arrête une séance : l'élève doit toujours pouvoir écrire.
 /// </summary>
 public sealed class ExamController(
-    IExamMachine machine, CopyVault vault, JsonStore<SessionState> store, Func<PreauSettings> settings, TimeProvider clock, Action<string> log)
+    IExamMachine machine, CopyLibrary copies, SessionStore store, Func<PreauSettings> settings, TimeProvider clock, Action<string> log)
 {
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan StartupTime = TimeSpan.FromSeconds(30);
@@ -109,8 +117,10 @@ public sealed class ExamController(
     private readonly HashSet<string> _closedNames = [];
     private ExamSession? _session;
     private SessionState? _state;
-    private SessionState? _previous;
-    private Opening _opening;
+
+    /// <summary>La dernière séance de chaque élève, lue à l'ouverture du compte.</summary>
+    private IReadOnlyList<SessionState> _previous = [];
+    private IReadOnlyList<StudentOpening> _openings = [];
     private ExamPhase _phase;
     private DateTimeOffset? _lastSave;
     private DateTimeOffset _keptAt;
@@ -130,10 +140,11 @@ public sealed class ExamController(
                 return new ExamStatus
                 {
                     Phase = _phase,
-                    Opening = _opening,
-                    PreviousSave = _opening == Opening.New ? null : _previous?.LastSave,
-                    ModeId = _state?.ModeId ?? (_opening == Opening.New ? null : _previous?.ModeId),
+                    Openings = _state is null ? _openings : [],
+                    StudentId = _state?.StudentId,
+                    ModeId = _state?.ModeId,
                     Start = _state?.Start,
+                    ClockStart = _state?.ClockStart,
                     LastSave = _lastSave,
                     SaveFailing = _saveFailing,
                     InternetCut = _internetCut,
@@ -205,8 +216,8 @@ public sealed class ExamController(
         }
     }
 
-    /// <summary>L'élève a choisi un mode.</summary>
-    public void Start(string modeId, StartKind kind)
+    /// <summary>L'élève a dit qui il est, et choisi un mode.</summary>
+    public void Start(string studentId, string modeId, StartKind kind)
     {
         lock (_lock)
         {
@@ -216,26 +227,45 @@ public sealed class ExamController(
             }
 
             ExamMode mode = settings().FindMode(modeId) ?? throw new InvalidOperationException("Ce mode n'existe plus.");
-            bool resume = _previous is not null
-                && (kind == StartKind.Previous && _opening == Opening.OfferPrevious
-                    || kind == StartKind.AfterFailure && _opening == Opening.ContinueAfterFailure);
-            if (resume)
+            Student student = settings().ActiveStudents.FirstOrDefault(s => s.Id == studentId)
+                ?? throw new InvalidOperationException("Cet élève n'est plus dans Préau.");
+            CopyVault vault = copies.Of(student.Id);
+            Opening opening = _openings.FirstOrDefault(o => o.StudentId == student.Id)?.Opening ?? Opening.New;
+            SessionState? resumed = (kind, opening) is (StartKind.Previous, Opening.OfferPrevious) or (StartKind.AfterFailure, Opening.ContinueAfterFailure)
+                ? _previous.First(p => p.StudentId == student.Id)
+                : null;
+            if (Last is { } last && last.StudentId != resumed?.StudentId && IsLeftOnDesktop(last))
+            {
+                // Le PC s'est éteint pendant un autre contrôle : ses fichiers sont gardés, puis quittent le Bureau.
+                Try("Remise à neuf du compte", () =>
+                {
+                    CopyVault left = copies.Of(last.StudentId);
+                    WorkFolder work = machine.OpenWorkFolder();
+                    left.RestoreMissing(last.CopyFolder, work); // Un fichier abîmé ne doit pas remplacer le bon.
+                    left.Save(last.CopyFolder, work);
+                    ClearWork();
+                });
+            }
+
+            if (resumed is not null)
             {
                 Try("Reprise de la copie", () =>
                 {
                     WorkFolder work = machine.OpenWorkFolder();
                     _ = kind == StartKind.Previous
-                        ? vault.Restore(_previous!.CopyFolder, work)
-                        : vault.RestoreMissing(_previous!.CopyFolder, work);
+                        ? vault.Restore(resumed.CopyFolder, work)
+                        : vault.RestoreMissing(resumed.CopyFolder, work);
                 });
-                _state = _previous! with { IsOpen = true, LastActivity = Now, ModeId = mode.Id, WindowsSession = _session.Key };
+                _state = resumed with { IsOpen = true, LastActivity = Now, ModeId = mode.Id, WindowsSession = _session.Key };
             }
             else
             {
                 CopyRecord record = new() { Start = Now, ModeName = mode.Name };
                 _state = new SessionState
                 {
+                    StudentId = student.Id,
                     Start = Now,
+                    ClockStart = Now,
                     LastActivity = Now,
                     CopyFolder = vault.Create(record),
                     ModeId = mode.Id,
@@ -269,9 +299,22 @@ public sealed class ExamController(
     {
         lock (_lock)
         {
-            if (_state is not null && vault.ReadRecord(_state.CopyFolder) is { } record)
+            if (_state is not null && Vault.ReadRecord(_state.CopyFolder) is { } record)
             {
-                vault.WriteRecord(_state.CopyFolder, record with { DeliveredToKey = true });
+                Vault.WriteRecord(_state.CopyFolder, record with { DeliveredToKey = true });
+            }
+        }
+    }
+
+    /// <summary>Remet le chronomètre à zéro, ou l'annule en redonnant l'instant d'avant.</summary>
+    public void SetClock(DateTimeOffset start)
+    {
+        lock (_lock)
+        {
+            if (_state is not null)
+            {
+                _state = _state with { ClockStart = start < _state.Start ? _state.Start : start > Now ? Now : start };
+                store.Write(_state);
             }
         }
     }
@@ -302,42 +345,61 @@ public sealed class ExamController(
     private void OnSessionOpened(ExamSession session)
     {
         Try("Réglages du bureau", machine.ResetDesktopSettings);
-        _previous = store.Read();
-        if (_previous is { IsOpen: true } && _previous.WindowsSession == session.Key)
+        _previous = store.ReadAll();
+        if (_previous.FirstOrDefault(p => p.IsOpen && p.WindowsSession == session.Key) is { } current)
         {
             // Seul le service a été relancé : l'élève n'a rien vu.
-            _state = _previous;
+            _state = current;
             _phase = ExamPhase.Working;
             log("Séance retrouvée après un arrêt du service.");
             return;
         }
 
-        if (_previous is { IsOpen: false } && vault.ReadRecord(_previous.CopyFolder) is null)
-        {
-            _previous = null; // Rien n'avait été écrit, ou la copie a été effacée.
-        }
-
         _state = null;
-        _opening = OpeningPolicy.Decide(_previous, Now, TimeSpan.FromMinutes(settings().ResumeMinutes));
         _phase = ExamPhase.Choosing;
-        if (_opening != Opening.ContinueAfterFailure)
+        if (Last is { } last && IsLeftOnDesktop(last))
+        {
+            Try("Heure de la feuille retrouvée", () => NoteLastWrite(last));
+        }
+        else
         {
             Try("Remise à neuf du compte", ClearWork);
-            return;
         }
 
-        Try("Heure de la feuille retrouvée", () =>
+        _openings =
+        [
+            .. from student in settings().ActiveStudents
+               let previous = _previous.FirstOrDefault(p => p.StudentId == student.Id)
+               let opening = DecideOpening(previous)
+               where opening != Opening.New
+               select new StudentOpening(student.Id, opening, previous.ModeId, previous.LastSave),
+        ];
+    }
+
+    /// <summary>La dernière séance, tous élèves confondus : c'est elle qui a pu laisser des fichiers.</summary>
+    private SessionState? Last => _previous.MaxBy(p => p.LastActivity);
+
+    private CopyVault Vault => copies.Of(_state!.StudentId);
+
+    private Opening DecideOpening(SessionState? previous) =>
+        previous is { IsOpen: false } && copies.Of(previous.StudentId).ReadRecord(previous.CopyFolder) is null
+            ? Opening.New // Rien n'avait été écrit, ou la copie a été supprimée.
+            : OpeningPolicy.Decide(previous, Now, TimeSpan.FromMinutes(settings().ResumeMinutes));
+
+    /// <summary>Le PC s'est éteint : tout est encore sur le Bureau, peut-être plus récent que la copie gardée.</summary>
+    private bool IsLeftOnDesktop(SessionState last) => DecideOpening(last) == Opening.ContinueAfterFailure;
+
+    /// <summary>LibreOffice a pu enregistrer après le dernier passage du service.</summary>
+    private void NoteLastWrite(SessionState last)
+    {
+        WorkFolder work = machine.OpenWorkFolder();
+        DateTimeOffset? written = work.ListEditedSince(last.Start)
+            .Where(f => !work.IsDamaged(f))
+            .Max(f => (DateTimeOffset?)f.Modified);
+        if (written > last.LastSave || last.LastSave is null)
         {
-            // LibreOffice a pu enregistrer après le dernier passage du service.
-            WorkFolder work = machine.OpenWorkFolder();
-            DateTimeOffset? written = work.ListEditedSince(_previous!.Start)
-                .Where(f => !work.IsDamaged(f))
-                .Max(f => (DateTimeOffset?)f.Modified);
-            if (written > _previous.LastSave || _previous.LastSave is null)
-            {
-                _previous = _previous with { LastSave = written };
-            }
-        });
+            _previous = [.. _previous.Select(p => p == last ? p with { LastSave = written } : p)];
+        }
     }
 
     /// <summary>L'élève a fermé, ou bien le PC s'éteint.</summary>
@@ -349,7 +411,7 @@ public sealed class ExamController(
             MarkClosed();
         }
 
-        if (_phase != ExamPhase.Choosing || _opening != Opening.ContinueAfterFailure)
+        if (_phase != ExamPhase.Choosing || Last is not { } last || !IsLeftOnDesktop(last))
         {
             Try("Remise à neuf du compte", ClearWork);
         }
@@ -357,7 +419,8 @@ public sealed class ExamController(
         _session = null;
         _state = null;
         _phase = ExamPhase.Idle;
-        _opening = Opening.New;
+        _openings = [];
+        _previous = [];
         _lastSave = null;
         _keptAt = default;
         _saveFailing = false;
@@ -369,7 +432,9 @@ public sealed class ExamController(
     private void ClearWork()
     {
         WorkFolder work = machine.OpenWorkFolder();
-        string? folder = (_state ?? _previous)?.CopyFolder;
+        SessionState? owner = _state ?? Last;
+        CopyVault vault = copies.Of(owner?.StudentId ?? settings().ActiveStudents[0].Id);
+        string? folder = owner?.CopyFolder;
         if (work.ListWork().Count > 0 && (folder is null || !vault.Contains(folder, work)))
         {
             folder = vault.Create(new CopyRecord { Start = Now, End = Now, ModeName = "Fichiers retrouvés" });
@@ -388,10 +453,10 @@ public sealed class ExamController(
         {
             WorkFolder work = machine.OpenWorkFolder();
             DateTimeOffset? written = work.ListEditedSince(_state!.Start).Max(f => (DateTimeOffset?)f.Modified);
-            if (vault.Save(_state.CopyFolder, work, isForced) > 0 && vault.ReadRecord(_state.CopyFolder) is { DeliveredToKey: true } record)
+            if (Vault.Save(_state.CopyFolder, work, isForced) > 0 && Vault.ReadRecord(_state.CopyFolder) is { DeliveredToKey: true } record)
             {
                 // La clé porte maintenant une version plus ancienne.
-                vault.WriteRecord(_state.CopyFolder, record with { DeliveredToKey = false });
+                Vault.WriteRecord(_state.CopyFolder, record with { DeliveredToKey = false });
             }
 
             _keptAt = Now;
@@ -413,7 +478,7 @@ public sealed class ExamController(
     {
         try
         {
-            return vault.Contains(_state!.CopyFolder, machine.OpenWorkFolder());
+            return Vault.Contains(_state!.CopyFolder, machine.OpenWorkFolder());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -433,9 +498,9 @@ public sealed class ExamController(
         Try("Fermeture de la séance", () =>
         {
             store.Write(_state);
-            if (!vault.DeleteIfEmpty(_state.CopyFolder) && vault.ReadRecord(_state.CopyFolder) is { } record)
+            if (!Vault.DeleteIfEmpty(_state.CopyFolder) && Vault.ReadRecord(_state.CopyFolder) is { } record)
             {
-                vault.WriteRecord(_state.CopyFolder, record with { End = Now });
+                Vault.WriteRecord(_state.CopyFolder, record with { End = Now });
             }
         });
     }

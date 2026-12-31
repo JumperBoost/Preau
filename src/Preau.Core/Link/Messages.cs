@@ -10,14 +10,23 @@ public enum RequestKind
     /// <summary>Où en est la séance. Ouvert à tous les comptes du PC.</summary>
     Status,
 
-    /// <summary>Montre le compte de contrôle sur l'écran de connexion, le temps de l'ouvrir. Ouvert à tous les comptes.</summary>
+    /// <summary>
+    /// Montre le compte de contrôle sur l'écran de connexion, le temps de l'ouvrir. <see cref="Request.StudentId"/> dit qui va
+    /// sans doute s'en servir. Ouvert à tous les comptes.
+    /// </summary>
     ShowAccount,
-
-    /// <summary>Police, espacement et thème des écrans de Préau. Ouvert à tous les comptes, sauf pendant un contrôle.</summary>
-    SetAppearance,
 
     /// <summary>Un écran de Préau vient de planter : le service le note dans son journal. Ouvert à tous les comptes.</summary>
     ReportCrash,
+
+    // Réservé à l'élève, depuis son compte habituel et pour ses propres affaires, et aux administrateurs.
+    SetPreferences,
+
+    /// <summary>Met une copie à la corbeille.</summary>
+    DeleteCopy,
+
+    /// <summary>Une copie choisie après coup vient d'être relue sur une clé.</summary>
+    CopyDelivered,
 
     // Réservé au compte de contrôle.
     Start,
@@ -25,9 +34,15 @@ public enum RequestKind
     Delivered,
     Close,
 
+    /// <summary>Remet le chronomètre à zéro, ou annule cette remise à zéro.</summary>
+    SetClock,
+
     // Réservé à un administrateur.
     CreateAccount,
     SetPassword,
+
+    /// <summary>Sort une copie de la corbeille.</summary>
+    RestoreCopy,
     ReloadSettings,
     Check,
 
@@ -56,7 +71,18 @@ public sealed record Request
     /// <summary>Ce qu'il faut installer : <see cref="InstallState.Office"/> ou une aide.</summary>
     public string? AidId { get; init; }
 
-    public Appearance? Appearance { get; init; }
+    public string? StudentId { get; init; }
+
+    public Preferences? Preferences { get; init; }
+
+    /// <summary>Le dossier d'une copie de <see cref="StudentId"/>.</summary>
+    public string? CopyFolder { get; init; }
+
+    /// <summary>Avec <see cref="RequestKind.SetClock"/> : l'instant où le chronomètre était à zéro.</summary>
+    public DateTimeOffset? ClockStart { get; init; }
+
+    /// <summary>Avec <see cref="RequestKind.CreateAccount"/> : le compte Windows de l'élève, si l'administrateur l'a choisi.</summary>
+    public string? StudentAccount { get; init; }
 
     /// <summary>L'erreur qui a fermé un écran de Préau.</summary>
     public string? Crash { get; init; }
@@ -84,6 +110,9 @@ public sealed record Reply
     public string? Message { get; init; }
 
     public ExamStatus? Exam { get; init; }
+
+    /// <summary>L'élève qui vient de demander à passer un contrôle depuis son compte habituel.</summary>
+    public string? ExpectedStudentId { get; init; }
 
     /// <summary>Le compte de contrôle existe et Préau est prêt à servir.</summary>
     public bool Installed { get; init; }

@@ -3,24 +3,21 @@ using Preau.Core.Storage;
 
 namespace Preau.Core.Copies;
 
-public sealed record StoredCopy(string Folder, CopyRecord Record);
+/// <param name="Folder">Le nom du dossier de la séance.</param>
+/// <param name="StudentId">À qui elle est.</param>
+public sealed record StoredCopy(string Folder, CopyRecord Record, string StudentId);
 
-/// <summary>Les copies conservées sur le PC, une par séance. Le compte de contrôle n'y a pas accès.</summary>
+/// <summary>Les copies d'un élève, une par séance. Le compte de contrôle n'y a pas accès.</summary>
+/// <param name="root">Son dossier, au nom de son identifiant.</param>
 public sealed class CopyVault(string root)
 {
-    private const string RecordName = "seance.json";
+    internal const string RecordName = "seance.json";
     private const string FilesName = "Fichiers";
 
     /// <summary>Réserve un dossier pour une nouvelle séance. Deux séances n'ont jamais le même.</summary>
     public string Create(CopyRecord record)
     {
-        string baseName = record.Start.ToString("yyyy-MM-dd HH'h'mm", CultureInfo.InvariantCulture);
-        string name = baseName;
-        for (int n = 2; Directory.Exists(Path.Combine(root, name)); n++)
-        {
-            name = $"{baseName} ({n})";
-        }
-
+        string name = ChooseName(root, record.Start.ToString("yyyy-MM-dd HH'h'mm", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(FilesPath(name));
         WriteRecord(name, record);
         return name;
@@ -39,7 +36,7 @@ public sealed class CopyVault(string root)
             return false;
         }
 
-        string copy = Path.GetDirectoryName(files)!;
+        string copy = FolderPath(folder);
         if (Directory.Exists(copy))
         {
             Directory.Delete(copy, recursive: true);
@@ -141,7 +138,7 @@ public sealed class CopyVault(string root)
             string folder = Path.GetFileName(path);
             if (ReadRecord(folder) is { } record)
             {
-                copies.Add(new StoredCopy(folder, record));
+                copies.Add(new StoredCopy(folder, record, Path.GetFileName(root)));
             }
         }
 
@@ -149,16 +146,31 @@ public sealed class CopyVault(string root)
     }
 
     /// <summary>Où sont les fichiers d'une séance.</summary>
-    public string FilesPath(string folder)
+    public string FilesPath(string folder) => Path.Combine(FolderPath(folder), FilesName);
+
+    /// <summary>Le dossier d'une séance. Le nom peut venir d'une demande : il ne sort jamais du dossier de l'élève.</summary>
+    internal string FolderPath(string folder)
     {
         if (folder.Length == 0 || folder is "." or ".." || folder != Path.GetFileName(folder) || folder.Contains('\\'))
         {
             throw new ArgumentException("Nom de dossier de copie refusé.", nameof(folder));
         }
 
-        return Path.Combine(root, folder, FilesName);
+        return Path.Combine(root, folder);
+    }
+
+    /// <summary>Un nom libre pour cette séance dans un autre dossier.</summary>
+    internal static string ChooseName(string root, string wanted)
+    {
+        string name = wanted;
+        for (int n = 2; Directory.Exists(Path.Combine(root, name)); n++)
+        {
+            name = $"{wanted} ({n})";
+        }
+
+        return name;
     }
 
     private JsonStore<CopyRecord> Store(string folder) =>
-        new(Path.Combine(Path.GetDirectoryName(FilesPath(folder))!, RecordName), PreauJsonContext.Default.CopyRecord);
+        new(Path.Combine(FolderPath(folder), RecordName), PreauJsonContext.Default.CopyRecord);
 }

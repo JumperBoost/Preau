@@ -47,10 +47,10 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void Settings_survive_a_round_trip()
     {
-        PreauSettings settings = new() { StudentName = "Zoé", Modes = [PreauSettings.DefaultModes[0] with { Name = "Français" }] };
+        PreauSettings settings = new() { AccountName = "Zoé", Modes = [PreauSettings.DefaultModes[0] with { Name = "Français" }] };
         Store.Write(settings);
         PreauSettings read = Store.Read()!;
-        Assert.Equal("Zoé", read.StudentName);
+        Assert.Equal("Zoé", read.AccountName);
         Assert.Equal("Français", Assert.Single(read.Modes).Name);
         Assert.Equal(settings.Modes[0].Aids, read.Modes[0].Aids);
     }
@@ -59,7 +59,7 @@ public sealed class SettingsTests : IDisposable
     public void Only_a_change_of_aids_or_modes_asks_for_a_new_check()
     {
         PreauSettings settings = new();
-        Store.Write(settings with { StudentName = "Zoé", HideAccount = true });
+        Store.Write(settings with { Students = [new() { Id = Student.FirstId, Name = "Zoé" }], HideAccount = true });
         Assert.True(settings.HasSameModes(Store.Read()!));
 
         ExamMode[] modes = [settings.Modes[0] with { Aids = [AidIds.SpellChecker] }, .. settings.Modes.Skip(1)];
@@ -70,14 +70,30 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void A_damaged_file_falls_back_to_the_previous_one()
     {
-        Store.Write(new PreauSettings { StudentName = "Un" });
-        Store.Write(new PreauSettings { StudentName = "Deux" });
-        _folder.Write("reglages.json", "{ \"studentName\": \"Tro");
-        Assert.Equal("Un", Store.Read()!.StudentName);
+        Store.Write(new PreauSettings { AccountName = "Un" });
+        Store.Write(new PreauSettings { AccountName = "Deux" });
+        _folder.Write("reglages.json", "{ \"accountName\": \"Tro");
+        Assert.Equal("Un", Store.Read()!.AccountName);
 
-        Store.Write(new PreauSettings { StudentName = "Quatre" });
+        Store.Write(new PreauSettings { AccountName = "Quatre" });
         _folder.Write("reglages.json", "");
-        Assert.Equal("Un", Store.Read()!.StudentName);
+        Assert.Equal("Un", Store.Read()!.AccountName);
+    }
+
+    [Fact]
+    public void Students_have_their_own_name_and_account()
+    {
+        PreauSettings settings = new() { Students = [new() { Id = "eleve-1", AccountSid = "S-1" }, new() { Id = "eleve-2", AccountSid = "S-2", IsRemoved = true }] };
+        Assert.Empty(settings.Validate(_catalog));
+        Assert.Equal("eleve-1", settings.FindStudentOf("S-1")?.Id);
+        Assert.Null(settings.FindStudentOf("S-2"));
+        Assert.Null(settings.FindStudentOf(null));
+        Assert.Equal("eleve-3", Student.CreateId(settings.Students.Select(s => s.Id)));
+
+        Assert.NotEmpty((settings with { Students = [settings.Students[1]] }).Validate(_catalog));
+        Assert.NotEmpty((settings with { Students = [settings.Students[0], settings.Students[0] with { AccountSid = null }] }).Validate(_catalog));
+        Assert.NotEmpty((settings with { Students = [settings.Students[0], settings.Students[0] with { Id = "eleve-2" }] }).Validate(_catalog));
+        Assert.NotEmpty((settings with { Students = [settings.Students[0] with { Id = "../ailleurs" }] }).Validate(_catalog));
     }
 
     [Fact]

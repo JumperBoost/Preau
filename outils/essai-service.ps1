@@ -13,6 +13,13 @@ Copy-Item $Programme $cible -Recurse
 New-Item $donnees -ItemType Directory -Force | Out-Null
 '{}' | Set-Content "$donnees\piege.json"
 icacls $donnees /setowner '*S-1-5-32-545' | Out-Null
+
+function Droits([string] $Dossier) {
+    (Get-Acl $Dossier).Access | ForEach-Object {
+        [pscustomobject]@{ Sid = $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value; Type = "$($_.AccessControlType)"; Droits = $_.FileSystemRights; Suite = "$($_.InheritanceFlags)" }
+    }
+}
+
 New-Service -Name 'Preau' -BinaryPathName "`"$cible\PreauService.exe`"" -StartupType Automatic | Out-Null
 $debut = Get-Date
 try {
@@ -22,6 +29,18 @@ try {
     Verifier ($etat.ok -and -not $etat.installed) 'le service répond, sans compte pour l''instant'
     $proprietaire = (Get-Acl $donnees).GetOwner([Security.Principal.SecurityIdentifier]).Value
     Verifier (-not (Test-Path "$donnees\piege.json") -and $proprietaire -eq 'S-1-5-18') 'un dossier préparé par un autre compte est mis de côté'
+
+    Stop-Service 'Preau'
+    # Le PC d'un élève qui avait déjà la version 0.1.0 : un seul compte standard, une copie, des réglages sans profil.
+    New-LocalUser 'PreauEleve' -NoPassword | Out-Null
+    Add-LocalGroupMember -SID 'S-1-5-32-545' -Member 'PreauEleve'
+    $eleve = (Get-LocalUser 'PreauEleve').SID.Value
+    $seance = '2026-12-30 10h15'
+    New-Item "$donnees\Copies\$seance\Fichiers" -ItemType Directory -Force | Out-Null
+    '{"start":"2026-12-30T10:15:00+01:00","modeName":"Maths"}' | Set-Content "$donnees\Copies\$seance\seance.json" -Encoding utf8NoBOM
+    'réponse' | Set-Content "$donnees\Copies\$seance\Fichiers\Ma copie.odt" -Encoding utf8NoBOM
+    '{"schema":1,"studentName":"Essai"}' | Set-Content "$donnees\reglages.json" -Encoding utf8NoBOM
+    Start-Service 'Preau'
 
     $etat = Envoyer @{ kind = 'CreateAccount' }
     Verifier ($etat.ok -and $etat.installed -and $etat.accountName -eq 'Examen') 'le compte Examen est créé'
@@ -35,15 +54,30 @@ try {
     Verifier (@($rapport.items | Where-Object id -eq 'copies').state -eq 'Ok') 'une copie va dans le compte et en revient'
     Verifier ((Envoyer @{ kind = 'Start'; modeId = 'controle' }).ok -eq $false) 'un autre compte ne peut pas commencer un contrôle'
 
-    # Les copies : à relire par l'élève depuis sa session, jamais depuis un contrôle, et sans pouvoir les changer.
+    # La version d'avant : sa copie va au premier élève, relié au seul compte standard de ce PC.
+    $reglages = Get-Content "$donnees\reglages.json" -Raw | ConvertFrom-Json
+    Verifier ($reglages.schema -eq 2 -and $reglages.students[0].name -eq 'Essai' -and $reglages.students[0].accountSid -eq $eleve) 'l''élève de la version précédente est repris, avec son compte'
+    $copies = "$donnees\Copies\eleve-1"
+    Verifier ((Get-Content "$copies\$seance\Fichiers\Ma copie.odt") -eq 'réponse') 'sa copie aussi'
+
+    # Les copies : à relire par l'élève depuis sa session, jamais depuis un contrôle ni par un autre, et sans pouvoir les changer.
     $sid = (Get-LocalUser 'Examen').SID.Value
-    $droits = (Get-Acl "$donnees\Copies").Access | ForEach-Object {
-        [pscustomobject]@{ Sid = $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value; Type = "$($_.AccessControlType)"; Droits = $_.FileSystemRights }
+    $administration = 'S-1-5-18', 'S-1-5-32-544'
+    function Verifier-Acces([string] $Dossier, [string[]] $Lecteurs, [string] $Quoi) {
+        $droits = Droits $Dossier
+        $droits | ForEach-Object { Write-Host "    $($_.Type) $($_.Sid) $($_.Droits) $($_.Suite)" }
+        $autres = @($droits | Where-Object Sid -notin $administration)
+        $ecriture = [Security.AccessControl.FileSystemRights]'Write, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+        Verifier (-not (Compare-Object @($autres.Sid) $Lecteurs) -and -not ($autres | Where-Object { $_.Droits -band $ecriture })) $Quoi
     }
-    $droits | ForEach-Object { Write-Host "    $($_.Type) $($_.Sid) $($_.Droits)" }
-    Verifier (@($droits | Where-Object { $_.Sid -eq $sid -and $_.Type -eq 'Deny' -and $_.Droits -eq 'FullControl' }).Count -eq 1) 'le compte Examen n''ouvre pas les anciennes copies'
-    $ecriture = [Security.AccessControl.FileSystemRights]'Write, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
-    Verifier (-not ($droits | Where-Object { $_.Type -eq 'Allow' -and $_.Sid -notin 'S-1-5-18', 'S-1-5-32-544' -and ($_.Droits -band $ecriture) })) 'personne d''autre ne change une copie'
+    Verifier-Acces "$copies\$seance\Fichiers\Ma copie.odt" @($eleve) 'l''élève relit sa copie sans pouvoir la changer, les autres ne la voient pas'
+    Verifier (@(Droits "$donnees\Copies" | Where-Object { $_.Sid -notin $administration -and $_.Suite -ne 'None' }).Count -eq 0) 'le dossier de toutes les copies ne donne accès à aucune'
+    Verifier (Envoyer @{ kind = 'DeleteCopy'; studentId = 'eleve-1'; copyFolder = $seance }).ok 'une copie se supprime'
+    Verifier (-not (Test-Path "$copies\$seance")) 'elle n''est plus chez l''élève'
+    Verifier-Acces "$donnees\Corbeille\eleve-1\$seance\Fichiers\Ma copie.odt" @() 'la corbeille est réservée aux administrateurs'
+    Verifier (Envoyer @{ kind = 'RestoreCopy'; studentId = 'eleve-1'; copyFolder = $seance }).ok 'elle se récupère'
+    Verifier-Acces "$copies\$seance\Fichiers\Ma copie.odt" @($eleve) 'l''élève la relit à nouveau'
+    Verifier ((Envoyer @{ kind = 'DeleteCopy'; studentId = '..\Service'; copyFolder = 'x' }).ok -eq $false) 'une demande ne sort pas du dossier des copies'
 
     $liste = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList'
     function Compte { (Get-ItemProperty $liste -ErrorAction SilentlyContinue).Examen }
@@ -54,9 +88,9 @@ try {
     Verifier (Envoyer @{ kind = 'ShowAccount' }).ok 'l''élève demande à commencer un contrôle'
     Start-Sleep 4
     Verifier ((Compte) -eq 1) 'le compte réapparaît le temps de l''ouvrir'
-    Verifier (Envoyer @{ kind = 'SetAppearance'; appearance = @{ theme = 'Dark' } }).ok 'le thème change depuis la session de l''élève'
-    $reglages = Get-Content "$donnees\reglages.json" -Raw | ConvertFrom-Json
-    Verifier ($reglages.hideAccount -and $reglages.appearance.theme -eq 'Dark') 'les autres réglages restent'
+    Verifier (Envoyer @{ kind = 'SetPreferences'; studentId = 'eleve-1'; preferences = @{ appearance = @{ theme = 'Dark' }; clock = 'Hidden' } }).ok 'un élève garde ses préférences'
+    $choix = Get-Content "$donnees\Preferences\eleve-1.json" -Raw | ConvertFrom-Json
+    Verifier ($choix.clock -eq 'Hidden' -and $choix.appearance.theme -eq 'Dark') 'elles sont à part des réglages'
     Envoyer @{ kind = 'ReportCrash'; crash = 'Erreur d''essai' } | Out-Null
     Verifier ([bool](Select-String "$donnees\Service\journal.txt" -Pattern 'Erreur d''essai' -Quiet)) 'une panne d''écran est notée dans le journal'
     Verifier (Envoyer @{ kind = 'CheckSoon' }).ok 'une vérification se demande sans attendre'
@@ -79,8 +113,6 @@ try {
     $rapport = (Envoyer @{ kind = 'Check' }).report
     $rapport.items | ForEach-Object { Write-Host ("    {0,-8} {1} {2}" -f $_.state, $_.name, $_.detail) }
     Verifier (@($rapport.items | Where-Object state -in 'Blocked', 'Open', 'Failed').Count -eq 0) 'le filtre vise le nouveau compte'
-    Verifier (@((Get-Acl "$donnees\Copies").Access | Where-Object { $_.AccessControlType -eq 'Deny' -and
-        $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -eq $sid }).Count -eq 1) 'le nouveau compte n''ouvre pas les anciennes copies'
 
     $service = Get-Process PreauService
     Write-Host ("Mémoire du service : {0:0.0} Mo" -f ($service.PrivateMemorySize64 / 1MB))

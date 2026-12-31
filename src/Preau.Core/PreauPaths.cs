@@ -19,7 +19,11 @@ public sealed class PreauPaths(string data, string program)
 
     public string Settings => Path.Combine(Data, "reglages.json");
 
+    /// <summary>Un dossier par élève, que lui seul et les administrateurs peuvent lire.</summary>
     public string Copies => Path.Combine(Data, "Copies");
+
+    /// <summary>Les copies supprimées depuis peu, rangées de la même façon. Réservé aux administrateurs.</summary>
+    public string DeletedCopies => Path.Combine(Data, "Corbeille");
 
     /// <summary>Extensions de LibreOffice (.oxt) fournies par l'administrateur.</summary>
     public string Extensions => Path.Combine(Data, "Aides");
@@ -37,11 +41,17 @@ public sealed class PreauPaths(string data, string program)
 
     public string Journal => Path.Combine(Internal, "windows.json");
 
-    public string Session => Path.Combine(Internal, "seance.json");
+    /// <summary>La dernière séance de chaque élève.</summary>
+    public string Sessions => Path.Combine(Internal, "Seances");
 
     public string Network => Path.Combine(Internal, "reseau.json");
 
     public string Installation => Path.Combine(Internal, "installation.json");
+
+    /// <summary>Lisible par tous : les écrans du contrôle en ont besoin. Seul le service y écrit.</summary>
+    public string Preferences(string studentId) => Path.Combine(PreferencesFolder, studentId + ".json");
+
+    public string PreferencesFolder => Path.Combine(Data, "Preferences");
 
     public string Report => Path.Combine(Data, "verification.json");
 

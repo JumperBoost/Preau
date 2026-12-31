@@ -24,6 +24,7 @@ namespace Preau.Core;
     ReadCommentHandling = JsonCommentHandling.Skip,
     AllowTrailingCommas = true)]
 [JsonSerializable(typeof(PreauSettings))]
+[JsonSerializable(typeof(Preferences))]
 [JsonSerializable(typeof(SessionState))]
 [JsonSerializable(typeof(CopyRecord))]
 [JsonSerializable(typeof(UpdateManifest))]

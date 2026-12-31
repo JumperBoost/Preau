@@ -1,6 +1,7 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Preau.Core;
+using Preau.Core.Settings;
 
 namespace Preau.Windows.Host;
 
@@ -35,16 +36,14 @@ public static class DataFolders
         }
     }
 
-    /// <param name="examSid">
-    /// Le compte de contrôle, s'il existe : lui seul n'a pas le droit de lire les copies. L'élève les relit
-    /// depuis sa session, mais ne retrouve pas un ancien contrôle pendant le suivant.
-    /// </param>
-    public static void Ensure(PreauPaths paths, string? examSid)
+    public static void Ensure(PreauPaths paths)
     {
         Create(paths.Data, Shared);
         Create(paths.Profiles, Shared);
         Create(paths.Extensions, Shared);
-        Create(paths.Copies, examSid is null ? Private : $"D:PAI(D;OICI;FA;;;{examSid}){Shared["D:PAI".Length..]}");
+        Create(paths.PreferencesFolder, Shared);
+        Create(paths.Copies, Private + "(A;;0x1200a9;;;BU)"); // Seulement pour y passer : le dossier d'un élève ne dit pas son nom.
+        Create(paths.DeletedCopies, Private);
         Create(paths.Internal, Private);
         if (!File.Exists(paths.BlankSheet))
         {
@@ -52,6 +51,27 @@ public static class DataFolders
             using FileStream target = File.Create(paths.BlankSheet);
             source.CopyTo(target);
         }
+    }
+
+    /// <summary>
+    /// Chaque élève relit ses copies depuis son compte habituel, et seulement les siennes. Le compte de contrôle n'en lit aucune :
+    /// un ancien contrôle ne ressort pas pendant le suivant.
+    /// </summary>
+    public static void EnsureStudents(PreauPaths paths, IEnumerable<Student> students)
+    {
+        foreach (Student student in students)
+        {
+            string sddl = student is { IsRemoved: false, AccountSid: { } sid } ? $"{Private}(A;OICI;0x1200a9;;;{sid})" : Private;
+            Create(Path.Combine(paths.Copies, student.Id), sddl);
+        }
+    }
+
+    /// <summary>Un dossier déplacé garde ses anciens droits, comme ses fichiers : tous prennent ceux de leur nouvel endroit.</summary>
+    public static void Inherit(string path)
+    {
+        DirectorySecurity security = new();
+        security.SetSecurityDescriptorSddlForm("D:"); // Aucun droit propre. Sans cette ligne, .NET croit n'avoir rien à écrire.
+        new DirectoryInfo(path).SetAccessControl(security);
     }
 
     private static void Create(string path, string sddl)

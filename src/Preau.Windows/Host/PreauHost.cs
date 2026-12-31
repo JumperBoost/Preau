@@ -32,6 +32,7 @@ public sealed class PreauHost : IDisposable
     private static readonly TimeSpan CheckPause = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(20);
     private static readonly TimeSpan UndoPatience = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan ExpectationDelay = TimeSpan.FromMinutes(10);
 
     private static readonly int[] AccountPictureSizes = [32, 40, 48, 64, 96, 192, 208, 240, 424, 448, 1080];
 
@@ -45,6 +46,7 @@ public sealed class PreauHost : IDisposable
     private readonly SemaphoreSlim _checkAsked = new(0);
     private readonly CancellationTokenSource _stop = new();
     private readonly KitInstaller _kit;
+    private readonly CopyLibrary _copies;
     private readonly AutoResetEvent _wake = new(false);
     private readonly Lock _maintenance = new();
     private readonly List<Task> _tasks = [];
@@ -58,6 +60,10 @@ public sealed class PreauHost : IDisposable
     private long _checked;
     private DateTimeOffset _undone;
     private volatile PreauSettings _settings = new();
+    private volatile Expected? _expected;
+
+    /// <summary>Qui a demandé à passer en contrôle. L'écran « Qui passe le contrôle ? » propose son nom d'abord.</summary>
+    private sealed record Expected(string StudentId, DateTimeOffset Time);
 
     public PreauHost(PreauPaths paths)
     {
@@ -65,7 +71,8 @@ public sealed class PreauHost : IDisposable
         DataFolders.SetAsideForeign(paths);
         _installationStore = new JsonStore<Installation>(paths.Installation, PreauJsonContext.Default.Installation);
         _installation = _installationStore.Read();
-        DataFolders.Ensure(paths, _installation?.AccountSid);
+        DataFolders.Ensure(paths);
+        _copies = new CopyLibrary(paths, TimeProvider.System, DataFolders.Inherit);
         _log = new ServiceLog(paths.Log);
         _settingsStore = new JsonStore<PreauSettings>(paths.Settings, PreauJsonContext.Default.PreauSettings);
         _reportStore = new JsonStore<HealthReport>(paths.Report, PreauJsonContext.Default.HealthReport);
@@ -76,6 +83,7 @@ public sealed class PreauHost : IDisposable
     public void Start()
     {
         _log.Write($"Préau {HealthChecker.PreauVersion} démarre, Windows {HealthChecker.ReadWindowsVersion()}");
+        UpgradeData();
         LoadSettings();
         RepairAccount();
         EnsureWatching(StartWatching);
@@ -138,8 +146,8 @@ public sealed class PreauHost : IDisposable
         WindowsExamMachine machine = new(_paths, installation, journal, () => Catalog, RememberMode, _log.Write);
         ExamController controller = new(
             machine,
-            new CopyVault(_paths.Copies),
-            new JsonStore<SessionState>(_paths.Session, PreauJsonContext.Default.SessionState),
+            _copies,
+            new SessionStore(_paths.Sessions),
             () => _settings,
             TimeProvider.System,
             _log.Write);
@@ -178,9 +186,48 @@ public sealed class PreauHost : IDisposable
         }
 
         // Des réglages impossibles ne doivent pas empêcher un contrôle : ceux d'avant, ou ceux d'origine, restent en place.
-        if (problems.Count == 0)
+        if (problems.Count > 0)
         {
-            _settings = settings;
+            return;
+        }
+
+        IReadOnlyList<Student> known = _settings.Students;
+        _settings = settings;
+        if (_controller is null || !settings.Students.SequenceEqual(known))
+        {
+            Try("Dossiers des élèves", () => DataFolders.EnsureStudents(_paths, settings.Students));
+        }
+    }
+
+    /// <summary>Range ce que la version d'avant a laissé, avant que quoi que ce soit ne le lise.</summary>
+    private void UpgradeData() => Try("Reprise de la version précédente", () =>
+    {
+        if (DataUpgrade.Run(_paths))
+        {
+            _log.Write("Les fichiers de la version précédente sont repris.");
+            LinkStudent(null);
+        }
+    });
+
+    /// <summary>Relie le premier élève à son compte Windows, choisi à l'installation ou seul possible sur ce PC.</summary>
+    private void LinkStudent(string? sid)
+    {
+        PreauSettings settings = _settingsStore.Read() ?? _settings;
+        if (settings.ActiveStudents is [{ AccountSid: null } student] && (sid ?? WindowsAccounts.FindOnlyStudent(_installation?.AccountSid)) is { } found)
+        {
+            _settingsStore.Write(settings with { Students = [.. settings.Students.Select(s => s == student ? s with { AccountSid = found } : s)] });
+        }
+    }
+
+    private void Try(string what, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            _log.Write($"{what} : {e.Message}");
         }
     }
 
@@ -200,6 +247,13 @@ public sealed class PreauHost : IDisposable
 
         RepairAccount();
         EnsureWatching(FinishAccount);
+        Try("Corbeille", () =>
+        {
+            if (_copies.EmptyTrash() is > 0 and int count)
+            {
+                _log.Write($"Copies effacées après {CopyLibrary.TrashDelay.Days} jours dans la corbeille : {count}");
+            }
+        });
         if (!IsIdle)
         {
             if (isAsked)
@@ -416,8 +470,9 @@ public sealed class PreauHost : IDisposable
         bool allowed = request.Kind switch
         {
             RequestKind.Status or RequestKind.ShowAccount or RequestKind.ReportCrash => true,
-            RequestKind.SetAppearance => !isExam,
-            RequestKind.Start or RequestKind.Save or RequestKind.Delivered or RequestKind.Close => isExam,
+            RequestKind.SetPreferences or RequestKind.DeleteCopy or RequestKind.CopyDelivered =>
+                caller.IsAdministrator || (!isExam && _settings.FindStudentOf(caller.Sid) is { } student && student.Id == request.StudentId),
+            RequestKind.Start or RequestKind.Save or RequestKind.Delivered or RequestKind.Close or RequestKind.SetClock => isExam,
             _ => caller.IsAdministrator,
         };
         if (!allowed)
@@ -428,14 +483,23 @@ public sealed class PreauHost : IDisposable
         return request.Kind switch
         {
             RequestKind.Status => Describe(isExam ? request.Windows : null),
-            RequestKind.ShowAccount => ShowAccount(),
+            RequestKind.ShowAccount => ShowAccount(request.StudentId),
             RequestKind.ReportCrash => NoteCrash(request.Crash),
-            RequestKind.SetAppearance when request.Appearance is { } look => SetAppearance(look),
-            RequestKind.Start => Exam(c => c.Start(request.ModeId ?? "", request.Start)),
+            RequestKind.SetPreferences when _settings.FindStudent(request.StudentId) is { } student && request.Preferences is { } preferences =>
+                SetPreferences(student, preferences),
+            RequestKind.DeleteCopy => Copy(request, _copies.Delete),
+            RequestKind.RestoreCopy => Copy(request, _copies.Restore),
+            RequestKind.CopyDelivered => Copy(request, NoteDelivered),
+            RequestKind.Start => Exam(c =>
+            {
+                c.Start(request.StudentId ?? "", request.ModeId ?? "", request.Start);
+                _expected = null;
+            }),
+            RequestKind.SetClock when request.ClockStart is { } start => Exam(c => c.SetClock(start)),
             RequestKind.Save => Exam(c => c.SaveNow(), "La copie n'a pas pu être enregistrée."),
             RequestKind.Delivered => Exam(c => c.MarkDelivered()),
             RequestKind.Close => Exam(c => c.Close(), "La copie n'a pas pu être gardée. La session reste ouverte."),
-            RequestKind.CreateAccount => await Task.Run(() => CreateAccount(request.Password)).ConfigureAwait(false),
+            RequestKind.CreateAccount => await Task.Run(() => CreateAccount(request.Password, request.StudentAccount)).ConfigureAwait(false),
             RequestKind.SetPassword => SetPassword(request.Password),
             RequestKind.ReloadSettings => Reload(),
             RequestKind.CheckSoon => CheckSoon(),
@@ -469,6 +533,7 @@ public sealed class PreauHost : IDisposable
             AccountName = _installation?.AccountName,
             AccountRecreated = _installation?.Recreated,
             Exam = _controller?.Status,
+            ExpectedStudentId = _expected is { } expected && DateTimeOffset.Now - expected.Time < ExpectationDelay ? expected.StudentId : null,
             Report = _reportStore.Read(),
             Update = _updateStore.Read(),
             Installing = _kit.States,
@@ -509,17 +574,48 @@ public sealed class PreauHost : IDisposable
         return Reply.Success;
     }
 
-    private Reply SetAppearance(Appearance look)
+    private Reply SetPreferences(Student student, Preferences preferences)
     {
-        // Relu sur le disque : Gestion a pu écrire d'autres réglages entre-temps.
-        PreauSettings settings = (_settingsStore.Read() ?? _settings) with { Appearance = look };
-        _settingsStore.Write(settings);
-        LoadSettings();
+        new JsonStore<Preferences>(_paths.Preferences(student.Id), PreauJsonContext.Default.Preferences).Write(preferences);
         return Reply.Success;
     }
 
-    private Reply ShowAccount()
+    /// <summary>Range une copie, jamais pendant un contrôle : ce pourrait être celle qui s'écrit.</summary>
+    private Reply Copy(Request request, Action<string, string> action)
     {
+        if (_controller is not null && !IsIdle)
+        {
+            return Reply.Failure("Un contrôle est en cours. Recommencer après.");
+        }
+
+        try
+        {
+            action(request.StudentId ?? "", request.CopyFolder ?? "");
+            return Reply.Success;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            _log.Write($"Copie, {request.Kind} : {e.Message}");
+            return Reply.Failure("La copie n'a pas bougé : un de ses fichiers est peut-être ouvert.");
+        }
+    }
+
+    private void NoteDelivered(string studentId, string folder)
+    {
+        CopyVault vault = _copies.Of(studentId);
+        if (vault.ReadRecord(folder) is { } record)
+        {
+            vault.WriteRecord(folder, record with { DeliveredToKey = true });
+        }
+    }
+
+    private Reply ShowAccount(string? studentId)
+    {
+        if (_settings.FindStudent(studentId) is { } student)
+        {
+            _expected = new Expected(student.Id, DateTimeOffset.Now);
+        }
+
         RepairAccount();
         if (_visibility is null)
         {
@@ -554,7 +650,7 @@ public sealed class PreauHost : IDisposable
         }
     }
 
-    private Reply CreateAccount(string? password)
+    private Reply CreateAccount(string? password, string? studentAccount)
     {
         lock (_maintenance)
         {
@@ -569,6 +665,8 @@ public sealed class PreauHost : IDisposable
             }
 
             SetUpAccount(new Installation { AccountName = _settings.AccountName, AccountSid = "" }, password);
+            Try("Compte de l'élève", () => LinkStudent(studentAccount));
+            LoadSettings();
         }
 
         return Describe();
@@ -631,7 +729,6 @@ public sealed class PreauHost : IDisposable
     {
         string sid = installation.AccountSid;
         ChangeJournal journal = new(_paths.Journal);
-        DataFolders.Ensure(_paths, sid);
         if (ExamProfile.Prepare(sid) is { Count: > 0 } refused)
         {
             _log.Write($"Réglages refusés par Windows : {string.Join(", ", refused)}");

@@ -1,7 +1,6 @@
 using Preau.Core.Copies;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
-using Preau.Core.Storage;
 
 namespace Preau.Core.Tests;
 
@@ -11,13 +10,16 @@ public sealed class ExamControllerTests : IDisposable
     private readonly Machine _machine;
     private readonly Clock _clock = new();
     private readonly List<string> _log = [];
+    private readonly CopyLibrary _copies;
     private readonly CopyVault _vault;
+    private PreauSettings _settings = new();
     private ExamController _controller;
 
     public ExamControllerTests()
     {
         _machine = new Machine(_folder);
-        _vault = new CopyVault(_folder.Sub("copies"));
+        _copies = new CopyLibrary(new PreauPaths(_folder.Path, ""), _clock);
+        _vault = _copies.Of(Student.FirstId);
         _controller = Restart();
     }
 
@@ -25,8 +27,12 @@ public sealed class ExamControllerTests : IDisposable
 
     /// <summary>Un service qui démarre : il ne connaît que ce qui est sur le disque.</summary>
     private ExamController Restart() => _controller = new ExamController(
-        _machine, _vault, new JsonStore<SessionState>(Path.Combine(_folder.Path, "seance.json"), PreauJsonContext.Default.SessionState),
-        () => new PreauSettings(), _clock, _log.Add);
+        _machine, _copies, new SessionStore(Path.Combine(_folder.Path, "seances")), () => _settings, _clock, _log.Add);
+
+    /// <summary>Ce que le premier élève peut retrouver.</summary>
+    private StudentOpening? Found => _controller.Status.Openings.FirstOrDefault(o => o.StudentId == Student.FirstId);
+
+    private void Start(string mode, StartKind kind, string student = Student.FirstId) => _controller.Start(student, mode, kind);
 
     private void OpenSession(string key)
     {
@@ -56,7 +62,7 @@ public sealed class ExamControllerTests : IDisposable
         Assert.True(_controller.Status.InternetCut);
         Assert.Equal(1, _machine.AppShown);
 
-        _controller.Start("maths", StartKind.New);
+        Start("maths", StartKind.New);
         Assert.Equal("maths", _machine.Mode);
         Write("réponse");
         _controller.Tick();
@@ -79,15 +85,15 @@ public sealed class ExamControllerTests : IDisposable
     public void A_copy_just_returned_can_be_taken_back()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         Write("réponse");
         _controller.Close();
         CloseWindows();
 
         _clock.Advance(TimeSpan.FromMinutes(5));
         OpenSession("b");
-        Assert.Equal(Opening.OfferPrevious, _controller.Status.Opening);
-        _controller.Start("controle", StartKind.Previous);
+        Assert.Equal(Opening.OfferPrevious, Found?.Opening);
+        Start("controle", StartKind.Previous);
 
         Assert.Equal("réponse", Desktop);
         Assert.Single(_vault.List());
@@ -97,7 +103,7 @@ public sealed class ExamControllerTests : IDisposable
     public void After_a_power_cut_everything_is_still_there()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         Write("gardé");
         _controller.Tick();
         Write("écrit juste avant la coupure");
@@ -106,9 +112,9 @@ public sealed class ExamControllerTests : IDisposable
         _clock.Advance(TimeSpan.FromMinutes(3));
         OpenSession("b");
 
-        Assert.Equal(Opening.ContinueAfterFailure, _controller.Status.Opening);
-        Assert.Equal("controle", _controller.Status.ModeId);
-        _controller.Start("controle", StartKind.AfterFailure);
+        Assert.Equal(Opening.ContinueAfterFailure, Found?.Opening);
+        Assert.Equal("controle", Found?.ModeId);
+        Start("controle", StartKind.AfterFailure);
         Assert.Equal("écrit juste avant la coupure", Desktop);
         Assert.Single(Directory.GetFiles(_machine.Desktop));
         Assert.Single(_vault.List());
@@ -120,14 +126,14 @@ public sealed class ExamControllerTests : IDisposable
     public void A_power_cut_that_damaged_the_file_brings_back_the_kept_copy(string left)
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         Write("gardé");
         _controller.Tick();
         Write(left);
 
         Restart();
         OpenSession("b");
-        _controller.Start("controle", StartKind.AfterFailure);
+        Start("controle", StartKind.AfterFailure);
 
         Assert.Equal("gardé", Desktop);
     }
@@ -136,7 +142,7 @@ public sealed class ExamControllerTests : IDisposable
     public void After_a_power_cut_the_time_is_the_one_of_the_sheet_on_the_desktop()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         _clock.Advance(TimeSpan.FromMinutes(1));
         Write("réponse");
         _controller.Tick();
@@ -146,15 +152,15 @@ public sealed class ExamControllerTests : IDisposable
 
         Restart();
         OpenSession("b");
-        Assert.Equal(Opening.ContinueAfterFailure, _controller.Status.Opening);
-        Assert.Equal(written, _controller.Status.PreviousSave);
+        Assert.Equal(Opening.ContinueAfterFailure, Found?.Opening);
+        Assert.Equal(written, Found?.Save);
     }
 
     [Fact]
     public void The_time_of_the_last_save_is_the_one_of_the_file()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         _controller.Tick();
         Assert.Null(_controller.Status.LastSave);
 
@@ -166,14 +172,14 @@ public sealed class ExamControllerTests : IDisposable
 
         Restart();
         OpenSession("b");
-        Assert.Equal(written, _controller.Status.PreviousSave);
+        Assert.Equal(written, Found?.Save);
     }
 
     [Fact]
     public void A_service_restart_goes_unnoticed()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         Write("en cours");
 
         Restart();
@@ -188,7 +194,7 @@ public sealed class ExamControllerTests : IDisposable
     public void Signing_out_without_finishing_still_keeps_the_copy()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         Write("réponse");
         CloseWindows();
 
@@ -196,7 +202,7 @@ public sealed class ExamControllerTests : IDisposable
         Assert.Equal("réponse", File.ReadAllText(Path.Combine(_vault.FilesPath(copy.Folder), "Ma copie.odt")));
         Assert.Null(Desktop);
         OpenSession("b");
-        Assert.Equal(Opening.OfferPrevious, _controller.Status.Opening);
+        Assert.Equal(Opening.OfferPrevious, Found?.Opening);
     }
 
     [Fact]
@@ -216,7 +222,7 @@ public sealed class ExamControllerTests : IDisposable
     public void During_an_exam_only_an_administrator_gets_internet_back()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         _machine.Session = _machine.Session! with { IsInFront = false };
         _controller.Tick();
         Assert.False(_machine.HasInternet);
@@ -230,7 +236,7 @@ public sealed class ExamControllerTests : IDisposable
     public void A_copy_changed_after_the_key_is_no_longer_on_the_key()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         Write("première version");
         Assert.True(_controller.SaveNow());
         _controller.MarkDelivered();
@@ -247,10 +253,10 @@ public sealed class ExamControllerTests : IDisposable
     public void Closing_is_refused_while_the_copy_cannot_be_kept()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         Write("réponse");
-        Directory.Delete(_folder.Sub("copies"), recursive: true);
-        File.WriteAllText(Path.Combine(_folder.Path, "copies"), "un fichier à la place du dossier");
+        Directory.Delete(_folder.Sub("Copies"), recursive: true);
+        File.WriteAllText(Path.Combine(_folder.Path, "Copies"), "un fichier à la place du dossier");
 
         Assert.False(_controller.Close());
         Assert.False(_machine.LoggedOff);
@@ -274,7 +280,7 @@ public sealed class ExamControllerTests : IDisposable
     {
         _machine.FilterFails = true;
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
 
         Assert.Equal(ExamPhase.Working, _controller.Status.Phase);
         Assert.Contains(_log, l => l.StartsWith("Réglage du filtre", StringComparison.Ordinal));
@@ -284,7 +290,7 @@ public sealed class ExamControllerTests : IDisposable
     public void A_program_that_reopens_by_itself_is_announced_once()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         _clock.Advance(TimeSpan.FromMinutes(1));
         _machine.Forbidden = ["jeu"];
         _controller.Tick();
@@ -301,13 +307,110 @@ public sealed class ExamControllerTests : IDisposable
     public void An_exam_where_nothing_was_written_leaves_no_copy()
     {
         OpenSession("a");
-        _controller.Start("controle", StartKind.New);
+        Start("controle", StartKind.New);
         Assert.True(_controller.Close());
         CloseWindows();
         Assert.Empty(_vault.List());
 
         OpenSession("b");
-        Assert.Equal(Opening.New, _controller.Status.Opening);
+        Assert.Null(Found);
+    }
+
+    [Fact]
+    public void Each_student_finds_only_their_own_copy()
+    {
+        _settings = TwoStudents;
+        OpenSession("a");
+        Start("controle", StartKind.New);
+        Write("de Zoé");
+        _controller.Close();
+        CloseWindows();
+
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        OpenSession("b");
+        Assert.Equal([Student.FirstId], _controller.Status.Openings.Select(o => o.StudentId));
+        Assert.Throws<InvalidOperationException>(() => Start("maths", StartKind.New, "eleve-3"));
+        Start("maths", StartKind.Previous, "eleve-2"); // Une demande fausse ne donne pas la copie d'un autre.
+        Assert.Null(Desktop);
+        Assert.Equal("eleve-2", _controller.Status.StudentId);
+        Write("de Tom");
+        _controller.Close();
+        CloseWindows();
+
+        // Le passage de Tom n'a pas fait perdre sa copie à Zoé.
+        OpenSession("c");
+        Assert.Equal([Student.FirstId, "eleve-2"], _controller.Status.Openings.Select(o => o.StudentId));
+        Start("controle", StartKind.Previous);
+        Assert.Equal("de Zoé", Desktop);
+        Assert.Equal("de Tom", ReadCopy("eleve-2"));
+    }
+
+    [Fact]
+    public void After_a_power_cut_another_student_starts_clean_and_nothing_is_lost()
+    {
+        _settings = TwoStudents;
+        OpenSession("a");
+        Start("controle", StartKind.New);
+        Write("gardé");
+        _controller.Tick();
+        Write("écrit juste avant la coupure");
+
+        Restart();
+        OpenSession("b");
+        Start("controle", StartKind.New, "eleve-2");
+        Assert.Null(Desktop);
+        Write("de Tom");
+        _controller.Close();
+        CloseWindows();
+
+        OpenSession("c");
+        Assert.Equal(Opening.ContinueAfterFailure, Found?.Opening);
+        Start("controle", StartKind.AfterFailure);
+        Assert.Equal("écrit juste avant la coupure", Desktop);
+        Assert.Equal("de Tom", ReadCopy("eleve-2"));
+    }
+
+    [Fact]
+    public void The_clock_keeps_counting_after_a_power_cut_and_can_go_back_to_zero()
+    {
+        OpenSession("a");
+        Start("controle", StartKind.New);
+        DateTimeOffset start = _controller.Status.ClockStart!.Value;
+        _clock.Advance(TimeSpan.FromMinutes(20));
+        Restart();
+        OpenSession("b");
+        Start("controle", StartKind.AfterFailure);
+        Assert.Equal(start, _controller.Status.ClockStart);
+
+        _controller.SetClock(_clock.GetUtcNow());
+        Assert.Equal(_clock.GetUtcNow(), _controller.Status.ClockStart);
+        _controller.SetClock(start); // « Annuler »
+        Assert.Equal(start, _controller.Status.ClockStart);
+        _controller.SetClock(_clock.GetUtcNow().AddDays(1));
+        Assert.Equal(_clock.GetUtcNow(), _controller.Status.ClockStart);
+    }
+
+    [Fact]
+    public void A_deleted_copy_is_not_offered_again()
+    {
+        OpenSession("a");
+        Start("controle", StartKind.New);
+        Write("réponse");
+        _controller.Close();
+        CloseWindows();
+        _copies.Delete(Student.FirstId, Assert.Single(_vault.List()).Folder);
+
+        OpenSession("b");
+        Assert.Null(Found);
+    }
+
+    private static PreauSettings TwoStudents { get; } =
+        new() { Students = [new() { Id = Student.FirstId, Name = "Zoé" }, new() { Id = "eleve-2", Name = "Tom" }] };
+
+    private string ReadCopy(string student)
+    {
+        CopyVault vault = _copies.Of(student);
+        return File.ReadAllText(Path.Combine(vault.FilesPath(Assert.Single(vault.List()).Folder), "Ma copie.odt"));
     }
 
     private sealed class Clock : TimeProvider
