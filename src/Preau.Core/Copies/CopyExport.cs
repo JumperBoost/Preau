@@ -6,10 +6,11 @@ namespace Preau.Core.Copies;
 public static class CopyExport
 {
     public const string FolderName = "Copies Préau";
+    public const string TrashName = "Corbeille";
 
     /// <summary>
     /// Copie et relit chaque fichier. Une erreur arrête tout : les originaux ne sont jamais touchés.
-    /// S'il y a plusieurs élèves, chacun a son dossier.
+    /// S'il y a plusieurs élèves, chacun a son dossier. Celles de la corbeille sont à part : Gestion a promis de les garder un mois.
     /// </summary>
     /// <returns>Le dossier créé.</returns>
     public static string Run(CopyLibrary library, IReadOnlyList<Student> students, string documents)
@@ -21,13 +22,17 @@ public static class CopyExport
         }
 
         Directory.CreateDirectory(folder);
-        IReadOnlyList<StoredCopy> copies = library.List(students.Select(s => s.Id));
-        bool isShared = copies.DistinctBy(c => c.StudentId).Count() > 1;
-        foreach (StoredCopy copy in copies)
+        (StoredCopy Copy, CopyVault Vault, string Place)[] copies =
+        [
+            .. library.List(students.Select(s => s.Id)).Select(c => (c, library.Of(c.StudentId), "")),
+            .. library.ListDeleted().Select(c => (c, library.DeletedOf(c.StudentId), TrashName)),
+        ];
+        bool isShared = copies.DistinctBy(c => c.Copy.StudentId).Count() > 1;
+        foreach ((StoredCopy copy, CopyVault vault, string place) in copies)
         {
-            string source = library.Of(copy.StudentId).FilesPath(copy.Folder);
+            string source = vault.FilesPath(copy.Folder);
             string owner = isShared ? NameFolder(students.First(s => s.Id == copy.StudentId), students) : "";
-            string target = Path.Combine(folder, owner, copy.Folder);
+            string target = Path.Combine(folder, place, owner, copy.Folder);
             Directory.CreateDirectory(target);
             foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
             {

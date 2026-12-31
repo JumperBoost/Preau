@@ -9,15 +9,23 @@ namespace Preau.App.Removal;
 internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
 {
     private readonly int _copies = machine.CountCopies();
+    private readonly int _deleted = machine.CountDeletedCopies();
     private bool _keepCopies = true;
     private string? _folder;
     private bool _isUndone;
 
     public override string TablePicture => "gomme-table";
 
-    private bool HasCopies => _copies > 0;
+    private bool HasCopies => _copies + _deleted > 0;
 
-    private string CopiesName => _copies == 1 ? "La copie" : $"Les {_copies} copies";
+    private string CopiesName => _copies switch
+    {
+        0 => "La corbeille",
+        1 => "La copie",
+        _ => $"Les {_copies} copies",
+    };
+
+    private string TrashText => _deleted == 0 || _copies == 0 ? "" : ", corbeille comprise";
 
     public void Start()
     {
@@ -58,7 +66,7 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
             row.Buttons[0].IsSelected = isKept;
             row.Buttons[1].IsSelected = !isKept;
             row.Picture = isKept ? "coche" : "gomme";
-            row.Text = isKept ? "Dans Documents, dossier « Copies Préau »" : "Effacées pour de bon";
+            row.Text = (isKept ? "Dans Documents, dossier « Copies Préau »" : _copies > 1 ? "Effacées pour de bon" : "Effacée pour de bon") + TrashText;
             return Task.CompletedTask;
         }
     }
@@ -69,7 +77,7 @@ internal sealed class RemovalFlow(IRemovalMachine machine) : SheetFlow
         List<(SheetRow Row, Func<Task> Action)> steps = []; // Le programme en dernier : lui seul permet de recommencer.
         if (isKeeping)
         {
-            steps.Add((new(_copies == 1 ? "La copie va dans Documents" : $"Les {_copies} copies vont dans Documents", ""), async () => _folder ??= await machine.KeepCopiesAsync()));
+            steps.Add((new($"{CopiesName} {(_copies > 1 ? "vont" : "va")} dans Documents", ""), async () => _folder ??= await machine.KeepCopiesAsync()));
         }
 
         steps.Add((new("Internet est rétabli", ""), async () =>

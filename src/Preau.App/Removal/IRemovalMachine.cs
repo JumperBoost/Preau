@@ -7,6 +7,9 @@ internal interface IRemovalMachine
 {
     int CountCopies();
 
+    /// <summary>Celles qui attendent dans la corbeille de Gestion.</summary>
+    int CountDeletedCopies();
+
     /// <summary>Range les copies dans Documents et vérifie chaque fichier. Lève une erreur au moindre écart.</summary>
     /// <returns>Le dossier créé.</returns>
     Task<string> KeepCopiesAsync();

@@ -29,7 +29,7 @@ public sealed class CopyLibrary(PreauPaths paths, TimeProvider clock, Action<str
     /// <summary>La dernière copie supprimée d'abord.</summary>
     public IReadOnlyList<StoredCopy> ListDeleted() => !Directory.Exists(paths.DeletedCopies)
         ? []
-        : [.. Directory.EnumerateDirectories(paths.DeletedCopies).SelectMany(d => new CopyVault(d).List()).OrderByDescending(c => c.Record.Deleted)];
+        : [.. Directory.EnumerateDirectories(paths.DeletedCopies).Where(d => Student.IsId(Path.GetFileName(d))).SelectMany(d => new CopyVault(d).List()).OrderByDescending(c => c.Record.Deleted)];
 
     public void Delete(string studentId, string folder) => Move(Of(studentId), DeletedOf(studentId), folder, clock.GetLocalNow());
 
@@ -48,7 +48,7 @@ public sealed class CopyLibrary(PreauPaths paths, TimeProvider clock, Action<str
         return old.Length;
     }
 
-    private CopyVault DeletedOf(string studentId) => Open(paths.DeletedCopies, studentId);
+    public CopyVault DeletedOf(string studentId) => Open(paths.DeletedCopies, studentId);
 
     /// <summary>L'identifiant peut venir d'une demande : il ne désigne jamais un autre dossier.</summary>
     private static CopyVault Open(string root, string studentId) =>

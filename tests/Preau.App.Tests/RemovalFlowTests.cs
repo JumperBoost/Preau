@@ -30,6 +30,23 @@ public class RemovalFlowTests
         Assert.DoesNotContain(flow.Rows, r => r.Title == "Copies");
     }
 
+    [AvaloniaTheory]
+    [InlineData(4, 1, "Les 4 copies", "Dans Documents, dossier « Copies Préau », corbeille comprise", "Effacées pour de bon, corbeille comprise")]
+    [InlineData(1, 0, "La copie", "Dans Documents, dossier « Copies Préau »", "Effacée pour de bon")]
+    [InlineData(0, 2, "La corbeille", "Dans Documents, dossier « Copies Préau »", "Effacée pour de bon")]
+    public async Task Copies_in_the_trash_are_never_lost_without_a_word(int copies, int deleted, string title, string kept, string lost)
+    {
+        FakeMachine machine = new() { Copies = copies, Deleted = deleted };
+        RemovalFlow flow = new(machine);
+        flow.Start();
+        Assert.Equal((title, kept), (flow.Rows[^1].Title, flow.Rows[^1].Text));
+        await SetupFlowTests.Press(flow.Rows[^1].Buttons[1]);
+        Assert.Equal(lost, flow.Rows[^1].Text);
+        await SetupFlowTests.Press(flow.Rows[^1].Buttons[0]);
+        await SetupFlowTests.Press(flow, "Retirer Préau");
+        Assert.Contains("copies", machine.Done);
+    }
+
     [AvaloniaFact]
     public async Task A_failure_keeps_the_program_and_can_be_retried()
     {
@@ -73,7 +90,13 @@ public class RemovalFlowTests
 
         public string? Copied { get; private set; }
 
-        public int CountCopies() => 4;
+        public int Copies { get; set; } = 4;
+
+        public int Deleted { get; set; }
+
+        public int CountCopies() => Copies;
+
+        public int CountDeletedCopies() => Deleted;
 
         public Task<string> KeepCopiesAsync()
         {

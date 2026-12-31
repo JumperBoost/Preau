@@ -22,7 +22,7 @@ internal sealed class RemovalMachine(PreauPaths paths, Func<TopLevel?> window) :
         get
         {
             PreauSettings? settings = new JsonStore<PreauSettings>(paths.Settings, PreauJsonContext.Default.PreauSettings).Read();
-            return [.. _copies.Owners.Select(id => settings?.FindStudent(id) ?? new Student { Id = id })];
+            return [.. _copies.ListStudents().Select(id => settings?.FindStudent(id) ?? new Student { Id = id })];
         }
     }
 
@@ -31,6 +31,8 @@ internal sealed class RemovalMachine(PreauPaths paths, Func<TopLevel?> window) :
         _ = DataUpgrade.Run(paths); // Si le service n'a pas pu ranger les copies de la version 0.1.0.
         return _copies.List(_copies.Owners).Count;
     }
+
+    public int CountDeletedCopies() => _copies.ListDeleted().Count;
 
     public Task<string> KeepCopiesAsync() => Task.Run(() =>
         CopyExport.Run(_copies, Students, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));

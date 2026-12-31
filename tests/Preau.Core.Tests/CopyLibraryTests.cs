@@ -87,6 +87,10 @@ public sealed class CopyLibraryTests : IDisposable
         Assert.NotEqual(first, second);
         Assert.Equal("un", File.ReadAllText(Path.Combine(second, "Camille", folder, "Ma copie.odt")));
         Assert.Equal("deux", File.ReadAllText(Path.Combine(second, "Élève 2", folder, "Ma copie.odt")));
+
+        _copies.Delete("eleve-2", folder);
+        string third = CopyExport.Run(_copies, students, documents);
+        Assert.Equal("deux", File.ReadAllText(Path.Combine(third, "Corbeille", "Élève 2", folder, "Ma copie.odt")));
     }
 
     private string Add(string student, string text)
