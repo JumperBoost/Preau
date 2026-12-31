@@ -188,10 +188,19 @@ public static class HealthChecker
     }
 
     public static string? FindProgram(IReadOnlyList<string> paths) =>
-        paths.Select(Expand).Select(p => p.EndsWith("\\*", StringComparison.Ordinal) ? FindMain(p) : p).FirstOrDefault(File.Exists);
+        paths.Select(Expand).Select(p => p.EndsWith("\\*", StringComparison.Ordinal) ? FindAny(p[..^2]) : File.Exists(p) ? p : null).FirstOrDefault(p => p is not null);
 
-    /// <summary>« …\LibreOffice\program\* » : le programme principal est celui que Préau lance.</summary>
-    private static string FindMain(string folderPattern) => Path.Combine(Path.GetDirectoryName(folderPattern)!, "soffice.exe");
+    /// <summary>« …\LibreOffice\program\* » : celui que Préau lance. Dans un autre dossier, n'importe lequel : tous ont la même règle.</summary>
+    private static string? FindAny(string folder)
+    {
+        string office = Path.Combine(folder, "soffice.exe");
+        return File.Exists(office) ? office : FindAll(folder).FirstOrDefault();
+    }
+
+    /// <summary>Les programmes d'un dossier et de ceux qu'il contient.</summary>
+    public static IEnumerable<string> FindAll(string folder) => Directory.Exists(folder)
+        ? Directory.EnumerateFiles(folder, "*.exe", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
+        : [];
 
     private static string Expand(string path) => Environment.ExpandEnvironmentVariables(path).Replace('/', '\\');
 

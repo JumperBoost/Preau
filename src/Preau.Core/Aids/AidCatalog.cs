@@ -5,7 +5,11 @@ namespace Preau.Core.Aids;
 /// <summary>Les aides connues : celles livrées avec Préau, complétées par les fichiers de l'administrateur.</summary>
 public sealed class AidCatalog
 {
-    private static readonly string[] AllowedRoots = ["%ProgramFiles%/", "%ProgramFiles(x86)%/", "%windir%/"];
+    private static readonly string[] ProgramRoots = ["%ProgramFiles%/", "%ProgramFiles(x86)%/"];
+    private static readonly string[] AllowedRoots = [.. ProgramRoots, "%windir%/"];
+
+    /// <summary>Des dossiers de Program Files partagés par tout le PC : les permettre ouvrirait trop de portes.</summary>
+    private static readonly string[] SharedFolders = ["Common Files", "WindowsApps", "ModifiableWindowsApps", "Windows NT", "Preau"];
 
     private readonly Dictionary<string, Aid> _aids;
 
@@ -51,6 +55,17 @@ public sealed class AidCatalog
             && normalized.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>« %ProgramFiles%/X/* » : tout le dossier d'un logiciel fait de plusieurs programmes. Jamais Program Files en entier.</summary>
+    public static bool IsProtectedFolder(string path)
+    {
+        string normalized = path.Replace('\\', '/');
+        return normalized.EndsWith("/*", StringComparison.Ordinal)
+            && IsProtectedPath(normalized[..^1] + "x.exe")
+            && ProgramRoots.FirstOrDefault(r => normalized.StartsWith(r, StringComparison.OrdinalIgnoreCase)) is { } root
+            && normalized[root.Length..].Split('/')[0] is { Length: > 1 } folder
+            && !SharedFolders.Contains(folder, StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>« C:\Program Files\X\y.exe » devient « %ProgramFiles%/X/y.exe », valable sur un autre PC.</summary>
     public static string ToPortablePath(string path)
     {
@@ -79,7 +94,7 @@ public sealed class AidCatalog
             throw new InvalidDataException($"Identifiant d'aide refusé : « {aid.Id} ».");
         }
 
-        if (aid.Kind == AidKind.Program && (aid.Paths.Count == 0 || !aid.Paths.All(IsProtectedPath)))
+        if (aid.Kind == AidKind.Program && (aid.Paths.Count == 0 || !aid.Paths.All(p => IsProtectedPath(p) || IsProtectedFolder(p))))
         {
             throw new InvalidDataException($"L'aide « {aid.Id} » doit être un logiciel de Program Files ou de Windows.");
         }
