@@ -1,17 +1,16 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Security.Principal;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using Preau.Core;
 using Preau.Core.Aids;
 using Preau.Core.Checks;
+using Preau.Core.Copies;
 using Preau.Core.LibreOffice;
 using Preau.Core.Locking;
 using Preau.Core.Settings;
-using Preau.Core.Storage;
 using Preau.Windows.Accounts;
 using Preau.Windows.Filter;
 
@@ -31,7 +30,7 @@ public static class HealthChecker
 
     private static readonly TimeSpan FilterDelay = TimeSpan.FromSeconds(45);
 
-    internal static HealthReport Run(PreauPaths paths, string accountName, PreauSettings settings, AidCatalog catalog, Func<ExamMode, FilterPolicy> apply)
+    internal static HealthReport Run(PreauPaths paths, string accountName, PreauSettings settings, AidCatalog catalog, Func<ExamMode, FilterPolicy> apply, WorkFolder trial)
     {
         SoftwareList software = SoftwareList.Load(paths.Software);
         Dictionary<string, CheckItem> items = [];
@@ -44,7 +43,7 @@ public static class HealthChecker
 
         AddMissing(items, paths, software, catalog, settings);
         Merge(items, CheckInternet(accountName));
-        Merge(items, CheckCopies(paths));
+        Merge(items, CheckCopies(paths, trial));
         return new HealthReport
         {
             Time = DateTimeOffset.Now,
@@ -142,19 +141,15 @@ public static class HealthChecker
         return new CheckItem(CheckIds.Internet, "Internet", state, Detail: "coupé pendant un contrôle");
     }
 
-    /// <summary>Écrit une copie d'essai là où vont les vraies, la relit, puis l'efface.</summary>
-    private static CheckItem CheckCopies(PreauPaths paths)
+    /// <summary>Une copie d'essai va dans le compte de contrôle et en revient, avec les droits de ce compte.</summary>
+    private static CheckItem CheckCopies(PreauPaths paths, WorkFolder trial)
     {
-        string file = Path.Combine(paths.Copies, "essai.tmp");
-        byte[] written = RandomNumberGenerator.GetBytes(4096);
         try
         {
-            AtomicFile.Write(file, stream => stream.Write(written));
-            bool same = File.ReadAllBytes(file).AsSpan().SequenceEqual(written);
-            File.Delete(file);
-            return new CheckItem(CheckIds.Copies, "Copies", same ? CheckState.Ok : CheckState.Failed);
+            bool isFine = CopyTrial.Run(new CopyVault(Path.Combine(paths.Internal, "Essai")), trial, DateTimeOffset.Now);
+            return new CheckItem(CheckIds.Copies, "Copies", isFine ? CheckState.Ok : CheckState.Failed);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             return new CheckItem(CheckIds.Copies, "Copies", CheckState.Failed, Detail: e.Message);
         }

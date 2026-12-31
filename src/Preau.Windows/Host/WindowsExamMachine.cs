@@ -1,3 +1,5 @@
+using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
 using Preau.Core;
 using Preau.Core.Aids;
 using Preau.Core.Changes;
@@ -28,6 +30,9 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
     private ProgramRules? _rules;
     private IReadOnlyList<int> _withWindow = [];
     private long _lastLaunch;
+    private SafeAccessTokenHandle? _pupil;
+    private bool _isPupilRefused;
+    private bool _isDisposed;
 
     public WindowsExamMachine(
         PreauPaths paths, Installation installation, ChangeJournal journal, Func<AidCatalog> catalog, Action<ExamMode> onModeApplied, Action<string> log)
@@ -81,7 +86,10 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
         try
         {
             ApplyFilter(mode);
-            _onModeApplied(mode);
+            if (!Volatile.Read(ref _isDisposed))
+            {
+                _onModeApplied(mode);
+            }
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
@@ -96,6 +104,11 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
         FilterPolicy policy = BuildPolicy(mode);
         lock (_filterLock)
         {
+            if (_isDisposed)
+            {
+                return policy; // Le retrait a commencé : plus rien ne doit être écrit dans Windows.
+            }
+
             Volatile.Write(ref _rules, CreateRules(policy));
             SoftwareFilter.Apply(policy, _journal);
         }
@@ -127,24 +140,57 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
         }
     }
 
-    public WorkFolder OpenWorkFolder()
+    public WorkFolder OpenWorkFolder() => WorkFolder.OfAccount(Profile, _paths.BlankSheet, AsPupil);
+
+    /// <summary>Un endroit du compte où l'élève ne va jamais, pour vérifier le trajet d'une copie.</summary>
+    public WorkFolder OpenTrialFolder() => new(Path.Combine(Profile, "AppData", "Local", "Preau", "Essai"), _paths.BlankSheet) { AsOwner = AsPupil };
+
+    private string Profile => ExamAccount.FindProfile(_installation.AccountSid)
+        ?? throw new DirectoryNotFoundException("Le dossier du compte de contrôle est introuvable.");
+
+    private void AsPupil(Action action)
     {
-        string profile = ExamAccount.FindProfile(_installation.AccountSid)
-            ?? throw new DirectoryNotFoundException("Le dossier du compte de contrôle est introuvable.");
-        return new WorkFolder(
-            Path.Combine(profile, "Desktop"),
-            _paths.BlankSheet,
-            new ExtraFolder(Path.Combine(profile, "Documents"), "Documents"),
-            new ExtraFolder(Path.Combine(profile, "Downloads"), "Téléchargements"),
-            new ExtraFolder(Path.Combine(profile, "Pictures"), "Images"));
+        if (OpenPupil() is { } token)
+        {
+            WindowsIdentity.RunImpersonated(token, action);
+        }
+        else
+        {
+            action();
+        }
+    }
+
+    /// <returns>Null si Windows refuse. La copie de l'élève compte plus que cette précaution.</returns>
+    private SafeAccessTokenHandle? OpenPupil()
+    {
+        try
+        {
+            return _pupil ??= AccountToken.Open(_installation.AccountName);
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            if (!_isPupilRefused)
+            {
+                _isPupilRefused = true;
+                _log($"Droits de l'élève non obtenus : {e.Message}");
+            }
+
+            return null;
+        }
     }
 
     public void LogOff(ExamSession session) => WindowsSessions.LogOff(session.Id);
 
     public void Dispose()
     {
+        lock (_filterLock)
+        {
+            _isDisposed = true;
+        }
+
         Release();
         _traffic.Dispose();
+        _pupil?.Dispose();
     }
 
     private FilterPolicy BuildPolicy(ExamMode mode) =>

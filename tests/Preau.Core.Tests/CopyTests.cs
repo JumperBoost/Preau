@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Preau.Core.Copies;
 
 namespace Preau.Core.Tests;
@@ -201,6 +202,188 @@ public sealed class CopyTests : IDisposable
         Assert.Equal("retrouvé", File.ReadAllText(Kept(Path.Combine("Dossier Documents", "perdu.odt"))));
         work.Clear(_vault, _session);
         Assert.Empty(Directory.EnumerateFileSystemEntries(documents));
+    }
+
+    [Fact]
+    public void After_a_power_cut_a_file_saved_elsewhere_comes_back_at_the_same_place()
+    {
+        string documents = _folder.Sub("compte/Documents");
+        _folder.Write("compte/NTUSER.DAT", "à Windows");
+        _folder.Write("compte/Documents/redaction.odt", "le début");
+        WorkFolder work = WorkFolder.OfAccount(Path.Combine(_folder.Path, "compte"), Path.Combine(_folder.Path, "vierge.odt"));
+        _vault.Save(_session, work);
+
+        Assert.Equal(0, _vault.RestoreMissing(_session, work));
+        File.Delete(Path.Combine(documents, "redaction.odt"));
+        Assert.Equal(1, _vault.RestoreMissing(_session, work));
+        Assert.Equal("le début", File.ReadAllText(Path.Combine(documents, "redaction.odt")));
+        Assert.Equal(Path.Combine("Dans Documents", "redaction.odt"), Assert.Single(work.ListWork()).RelativePath);
+
+        File.WriteAllText(Path.Combine(documents, "redaction.odt"), "la suite");
+        _vault.Save(_session, work);
+        Assert.True(_vault.Contains(_session, work));
+        work.Clear(_vault, _session);
+        Assert.Empty(work.ListWork());
+        Assert.True(File.Exists(Path.Combine(_folder.Path, "compte", "NTUSER.DAT")));
+    }
+
+    [Fact]
+    public void A_file_left_anywhere_in_the_account_is_found()
+    {
+        string account = _folder.Sub("compte");
+        string[] places = ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos", ""];
+        foreach (string place in places)
+        {
+            _folder.Write(Path.Combine("compte", place, "a.odt"), "texte");
+        }
+
+        WorkFolder work = WorkFolder.OfAccount(account, Path.Combine(_folder.Path, "vierge.odt"));
+        Assert.Equal(places.Length, work.ListWork().Select(f => f.RelativePath).Distinct().Count());
+        _vault.Save(_session, work);
+        work.Clear(_vault, _session);
+        Assert.Empty(work.ListWork());
+    }
+
+    [Fact]
+    public void A_folder_replaced_by_a_link_gives_access_to_nothing()
+    {
+        string secret = _folder.Write("autre/secret.odt", "à quelqu'un d'autre");
+        string account = _folder.Sub("compte");
+        _folder.Write("compte/Desktop/dossier/a.odt", "un");
+        WorkFolder work = WorkFolder.OfAccount(account, Path.Combine(_folder.Path, "vierge.odt"));
+        _vault.Save(_session, work);
+
+        Directory.CreateSymbolicLink(Path.Combine(account, "Documents"), Path.GetDirectoryName(secret)!);
+        Directory.Delete(Path.Combine(work.Path, "dossier"), recursive: true);
+        Directory.CreateSymbolicLink(Path.Combine(work.Path, "dossier"), Path.GetDirectoryName(secret)!);
+
+        Assert.Empty(work.ListWork());
+        Assert.Throws<IOException>(() => _vault.RestoreMissing(_session, work));
+        work.Clear(_vault, _session);
+        Assert.Equal(["secret.odt"], Directory.EnumerateFiles(Path.GetDirectoryName(secret)!).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void Everything_in_the_account_is_touched_in_the_name_of_the_pupil()
+    {
+        int depth = 0, uses = 0;
+        WorkFolder work = new(_work.Path, Path.Combine(_folder.Path, "vierge.odt"))
+        {
+            AsOwner = action =>
+            {
+                Assert.Equal(0, depth++);
+                uses++;
+                action();
+                depth--;
+            },
+        };
+        _folder.Write("travail/a.odt", "un");
+        _vault.Save(_session, work);
+        Assert.Equal(2, uses); // La liste, puis l'ouverture du fichier.
+        File.Delete(Path.Combine(work.Path, "a.odt"));
+        _vault.RestoreMissing(_session, work);
+        Assert.Equal(4, uses); // La liste, puis l'écriture.
+        work.Clear(_vault, _session);
+        Assert.Equal(8, uses); // Deux listes, la comparaison, puis l'effacement.
+    }
+
+    [Fact]
+    public void A_document_cut_in_the_middle_never_replaces_the_good_copy()
+    {
+        string sheet = Path.Combine(_work.Path, "Ma copie.odt");
+        Directory.CreateDirectory(_work.Path);
+        using (ZipArchive archive = ZipFile.Open(sheet, ZipArchiveMode.Create))
+        {
+            using StreamWriter content = new(archive.CreateEntry("content.xml").Open());
+            content.Write(string.Concat(Enumerable.Range(0, 5000)));
+        }
+
+        _vault.Save(_session, _work);
+        byte[] good = File.ReadAllBytes(sheet);
+        Assert.False(_work.IsDamaged(_work.ListWork()[0]));
+
+        // La coupure laisse un début correct et une fin vide, ou un fichier trop court.
+        foreach (byte[] left in new[] { [.. good[..(good.Length / 2)], .. new byte[good.Length - (good.Length / 2)]], good[..(good.Length / 2)] })
+        {
+            File.WriteAllBytes(sheet, left);
+            Assert.Equal(1, _vault.RestoreMissing(_session, _work));
+            Assert.Equal(good, File.ReadAllBytes(sheet));
+        }
+    }
+
+    [Fact]
+    public void An_older_version_left_by_a_power_cut_does_not_replace_the_newer_copy()
+    {
+        string sheet = _folder.Write("travail/Ma copie.odt", "la suite");
+        _vault.Save(_session, _work);
+        File.WriteAllText(sheet, "le début");
+        File.SetLastWriteTimeUtc(sheet, DateTime.UtcNow.AddMinutes(-5));
+
+        Assert.Equal(1, _vault.RestoreMissing(_session, _work));
+        Assert.Equal("la suite", File.ReadAllText(sheet));
+    }
+
+    [Fact]
+    public void A_file_that_cannot_be_read_does_not_stop_the_others()
+    {
+        string locked = _folder.Write("travail/a carte.mm", "retenue");
+        _folder.Write("travail/Ma copie.odt", "du texte");
+        WorkFolder work = new(_work.Path, Path.Combine(_folder.Path, "vierge.odt"));
+        using (new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Throws<IOException>(() => _vault.Save(_session, work));
+        }
+
+        Assert.Equal("du texte", File.ReadAllText(Kept("Ma copie.odt")));
+        Assert.False(File.Exists(Kept("a carte.mm")));
+    }
+
+    [Fact]
+    public void A_file_changed_without_a_new_date_is_copied_when_forced()
+    {
+        string file = _folder.Write("travail/a.odt", "aaaa");
+        _vault.Save(_session, _work);
+        DateTime date = File.GetLastWriteTimeUtc(file);
+        File.WriteAllText(file, "bbbb");
+        File.SetLastWriteTimeUtc(file, date);
+
+        Assert.Equal(0, _vault.Save(_session, _work));
+        Assert.False(_vault.Contains(_session, _work));
+        _vault.Save(_session, _work, isForced: true);
+        Assert.True(_vault.Contains(_session, _work));
+    }
+
+    [Fact]
+    public void A_wrong_file_on_the_key_is_written_again()
+    {
+        string file = _folder.Write("travail/Ma copie.odt", "du texte");
+        string key = _folder.Sub("cle");
+        string onKey = Path.Combine(key, KeyDelivery.Deliver(key, "Camille", Start, _work.ListWork()).Folder!, "Ma copie.odt");
+        File.WriteAllBytes(onKey, new byte[new FileInfo(file).Length]);
+        File.SetLastWriteTimeUtc(onKey, File.GetLastWriteTimeUtc(file));
+
+        Assert.True(KeyDelivery.Deliver(key, "Camille", Start, _work.ListWork()).Succeeded);
+        Assert.Equal("du texte", File.ReadAllText(onKey));
+    }
+
+    [Fact]
+    public void The_daily_trial_leaves_nothing_behind()
+    {
+        CopyVault apart = new(_folder.Sub("essai"));
+        Assert.True(CopyTrial.Run(apart, _work, Start));
+        Assert.Empty(_work.ListWork());
+        Assert.Empty(apart.List());
+        Assert.Single(_vault.List());
+    }
+
+    [Fact]
+    public void A_read_only_file_is_cleared_too()
+    {
+        string file = _folder.Write("travail/sujet/lecture.pdf", "sujet");
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+        _vault.Save(_session, _work);
+        _work.Clear(_vault, _session);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_work.Path));
     }
 
     [Theory]

@@ -16,8 +16,10 @@ public static class FileHash
     public static byte[] Compute(string path)
     {
         using FileStream stream = OpenShared(path);
-        return SHA256.HashData(stream);
+        return Compute(stream);
     }
+
+    public static byte[] Compute(Stream stream) => SHA256.HashData(stream);
 
     /// <summary>
     /// Empreinte relue sur le support. Sans cela, Windows répondrait avec la copie qu'il garde

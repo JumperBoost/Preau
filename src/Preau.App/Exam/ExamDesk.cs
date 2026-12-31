@@ -24,10 +24,7 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
 
     public bool HasOffice => Office is not null;
 
-    private WorkFolder Work => new(
-        Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-        paths.BlankSheet,
-        new ExtraFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Documents"));
+    private WorkFolder Work => WorkFolder.OfAccount(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), paths.BlankSheet);
 
     /// <summary>Le service ne voit pas l'écran : les fenêtres ouvertes lui sont données au passage, il ferme celles qui n'ont rien à faire là.</summary>
     public Task<Reply> SendAsync(Request request) =>

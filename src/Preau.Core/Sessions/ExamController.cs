@@ -261,7 +261,7 @@ public sealed class ExamController(
     {
         lock (_lock)
         {
-            return _phase is ExamPhase.Working or ExamPhase.Closing && Save() && Matches();
+            return _phase is ExamPhase.Working or ExamPhase.Closing && KeepAll();
         }
     }
 
@@ -287,7 +287,7 @@ public sealed class ExamController(
                 return true;
             }
 
-            if (_phase == ExamPhase.Working && !(Save() && Matches()))
+            if (_phase == ExamPhase.Working && !KeepAll())
             {
                 return false;
             }
@@ -329,8 +329,9 @@ public sealed class ExamController(
         Try("Heure de la feuille retrouvée", () =>
         {
             // LibreOffice a pu enregistrer après le dernier passage du service.
-            DateTimeOffset? written = machine.OpenWorkFolder().ListEditedSince(_previous!.Start)
-                .Where(f => !CopyVault.IsDamaged(new FileInfo(f.FullPath)))
+            WorkFolder work = machine.OpenWorkFolder();
+            DateTimeOffset? written = work.ListEditedSince(_previous!.Start)
+                .Where(f => !work.IsDamaged(f))
                 .Max(f => (DateTimeOffset?)f.Modified);
             if (written > _previous.LastSave || _previous.LastSave is null)
             {
@@ -378,13 +379,16 @@ public sealed class ExamController(
         work.Clear(vault, folder ?? "");
     }
 
-    private bool Save()
+    /// <summary>Enregistre, puis compare. Un fichier changé sans que sa taille ni sa date le disent est alors recopié de force.</summary>
+    private bool KeepAll() => Save() && (Matches() || (Save(isForced: true) && Matches()));
+
+    private bool Save(bool isForced = false)
     {
         try
         {
             WorkFolder work = machine.OpenWorkFolder();
             DateTimeOffset? written = work.ListEditedSince(_state!.Start).Max(f => (DateTimeOffset?)f.Modified);
-            if (vault.Save(_state.CopyFolder, work) > 0 && vault.ReadRecord(_state.CopyFolder) is { DeliveredToKey: true } record)
+            if (vault.Save(_state.CopyFolder, work, isForced) > 0 && vault.ReadRecord(_state.CopyFolder) is { DeliveredToKey: true } record)
             {
                 // La clé porte maintenant une version plus ancienne.
                 vault.WriteRecord(_state.CopyFolder, record with { DeliveredToKey = false });
@@ -411,7 +415,7 @@ public sealed class ExamController(
         {
             return vault.Contains(_state!.CopyFolder, machine.OpenWorkFolder());
         }
-        catch (IOException e)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             log($"Vérification impossible : {e.Message}");
             return false;

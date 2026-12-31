@@ -49,7 +49,9 @@ public sealed class CopyVault(string root)
     }
 
     /// <summary>Met à l'abri ce qui a changé. Sans danger à appeler souvent, même fichier ouvert.</summary>
-    public int Save(string folder, WorkFolder work) => FileCopier.CopyChanged(work.ListWork(), FilesPath(folder));
+    /// <param name="isForced">Recopie tout, même ce qui a la bonne taille et la bonne date.</param>
+    public int Save(string folder, WorkFolder work, bool isForced = false) =>
+        FileCopier.CopyChanged(work.ListWork(), FilesPath(folder), isForced ? null : TimeSpan.Zero, work.Open);
 
     /// <summary>Compare les contenus, pas seulement les dates : c'est la vérification avant d'effacer.</summary>
     public bool Contains(string folder, WorkFolder work)
@@ -57,7 +59,7 @@ public sealed class CopyVault(string root)
         foreach (WorkFile file in work.ListWork())
         {
             string kept = Path.Combine(FilesPath(folder), file.RelativePath);
-            if (!File.Exists(kept) || !FileHash.Compute(kept).AsSpan().SequenceEqual(FileHash.Compute(file.FullPath)))
+            if (!File.Exists(kept) || !HasSameContent(kept, file, work))
             {
                 return false;
             }
@@ -70,15 +72,14 @@ public sealed class CopyVault(string root)
     public int Restore(string folder, WorkFolder work)
     {
         string source = FilesPath(folder);
-        HashSet<string> written = [.. work.ListWork().Select(f => f.RelativePath)];
+        Dictionary<string, WorkFile> written = work.ListWork().ToDictionary(f => f.RelativePath, StringComparer.OrdinalIgnoreCase);
         int restored = 0;
         foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             string relative = Path.GetRelativePath(source, file);
-            string current = Path.Combine(work.Path, relative);
-            if (written.Contains(relative))
+            if (written.TryGetValue(relative, out WorkFile? current))
             {
-                if (FileHash.Compute(current).AsSpan().SequenceEqual(FileHash.Compute(file)))
+                if (HasSameContent(file, current, work))
                 {
                     continue;
                 }
@@ -87,24 +88,27 @@ public sealed class CopyVault(string root)
                 relative = Path.Combine(Path.GetDirectoryName(relative) ?? "", renamed);
             }
 
-            FileCopier.Copy(file, Path.Combine(work.Path, relative));
+            work.Write(relative, file);
             restored++;
         }
 
         return restored;
     }
 
-    /// <summary>Après une panne : remet les fichiers disparus ou abîmés, sans toucher aux autres, qui sont plus récents.</summary>
+    /// <summary>Après une panne : remet les fichiers disparus, abîmés, ou revenus à une version d'avant. Les autres sont plus récents.</summary>
     public int RestoreMissing(string folder, WorkFolder work)
     {
         string source = FilesPath(folder);
+        Dictionary<string, WorkFile> present = work.ListWork().ToDictionary(f => f.RelativePath, StringComparer.OrdinalIgnoreCase);
         int restored = 0;
         foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
-            FileInfo current = new(Path.Combine(work.Path, Path.GetRelativePath(source, file)));
-            if (!current.Exists || (IsDamaged(current) && !IsDamaged(new FileInfo(file))))
+            string relative = Path.GetRelativePath(source, file);
+            if (!present.TryGetValue(relative, out WorkFile? current)
+                || File.GetLastWriteTimeUtc(file) > current.Modified.UtcDateTime
+                || (work.IsDamaged(current) && !IsDamaged(file)))
             {
-                FileCopier.Copy(file, current.FullName);
+                work.Write(relative, file);
                 restored++;
             }
         }
@@ -112,13 +116,16 @@ public sealed class CopyVault(string root)
         return restored;
     }
 
-    /// <summary>Une coupure pendant l'écriture laisse un fichier vide, ou de la bonne taille mais plein de zéros.</summary>
-    internal static bool IsDamaged(FileInfo file)
+    private static bool IsDamaged(string file)
     {
-        Span<byte> start = stackalloc byte[16];
-        using FileStream stream = FileHash.OpenShared(file.FullName);
-        int read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
-        return start[..read].TrimEnd((byte)0).IsEmpty;
+        using FileStream stream = FileHash.OpenShared(file);
+        return WorkFolder.IsDamaged(stream);
+    }
+
+    private static bool HasSameContent(string kept, WorkFile file, WorkFolder work)
+    {
+        using FileStream stream = work.Open(file);
+        return FileHash.Compute(kept).AsSpan().SequenceEqual(FileHash.Compute(stream));
     }
 
     public IReadOnlyList<StoredCopy> List()
