@@ -32,7 +32,7 @@
   {
     "id": "pdf",
     "name": "Microsoft Edge",
-    "description": "Lire un PDF, sans Internet",
+    "description": "Voir un PDF ou une image, sans Internet",
     "kind": "Program",
     "paths": [
       "%ProgramFiles(x86)%/Microsoft/Edge/Application/msedge.exe",

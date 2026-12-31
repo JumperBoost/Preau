@@ -67,11 +67,11 @@ internal sealed class FakeDesk : IExamDesk
 
     public Task PrepareSessionAsync() => Task.CompletedTask;
 
-    public int NotepadChecks { get; private set; }
+    public int FileTypeChecks { get; private set; }
 
-    public Task KeepOldNotepadAsync()
+    public Task KeepFileTypesAsync()
     {
-        NotepadChecks++;
+        FileTypeChecks++;
         return Task.CompletedTask;
     }
 

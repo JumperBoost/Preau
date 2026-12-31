@@ -55,7 +55,7 @@ public static unsafe partial class ExamProfile
         ($@"{Policies}\Explorer", "DisableLocalMachineRun", 1),
         ($@"{Policies}\Explorer", "DisableLocalMachineRunOnce", 1),
 
-        // Edge ne sert qu'à lire un PDF : ni jeu, ni Copilot, ni correcteur, ni page du contrôle d'avant.
+        // Edge ne sert qu'à voir un PDF ou une image : ni jeu, ni Copilot, ni correcteur, ni page du contrôle d'avant.
         (Edge, "HideFirstRunExperience", 1),
         (Edge, "BrowserSignin", 0),
         (Edge, "AllowSurfGame", 0),

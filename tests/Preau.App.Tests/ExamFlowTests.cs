@@ -142,10 +142,10 @@ public class ExamFlowTests
     {
         // Dans un compte neuf, Windows choisit le nouveau Bloc-notes, bloqué, quelques secondes après l'ouverture.
         await _flow.StartAsync();
-        int checks = _desk.NotepadChecks;
+        int checks = _desk.FileTypeChecks;
         await _flow.RefreshAsync();
         Assert.Equal(ExamPage.Choice, _flow.Page);
-        Assert.Equal(checks + 1, _desk.NotepadChecks);
+        Assert.Equal(checks + 1, _desk.FileTypeChecks);
     }
 
     [AvaloniaFact]

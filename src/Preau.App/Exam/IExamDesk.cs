@@ -19,8 +19,8 @@ internal interface IExamDesk
     /// <summary>Retire ce que Windows ajoute à un compte neuf, ou après une grande mise à jour.</summary>
     Task PrepareSessionAsync();
 
-    /// <summary>Garde les fichiers .txt dans l'ancien Bloc-notes. Presque rien à faire si c'est déjà le cas.</summary>
-    Task KeepOldNotepadAsync();
+    /// <summary>Garde les fichiers .txt dans l'ancien Bloc-notes, et les images dans Edge. Presque rien à faire si c'est déjà le cas.</summary>
+    Task KeepFileTypesAsync();
 
     /// <summary>La police, le thème et le chronomètre de cet élève.</summary>
     Preferences LoadPreferences(string studentId);

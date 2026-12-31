@@ -34,7 +34,7 @@ internal sealed partial class ExamDesk(PreauPaths paths) : IExamDesk
     /// <summary>Paint est bloqué de toute façon, et sans lui « Nouveau » ne propose plus d'image.</summary>
     public Task PrepareSessionAsync() => TryAsync(() => UserPackages.Remove(UserPackages.Paint));
 
-    public Task KeepOldNotepadAsync() => TryAsync(TextFiles.UseOldNotepad);
+    public Task KeepFileTypesAsync() => TryAsync(FileTypes.Keep);
 
     public Task PrepareOfficeAsync(ExamMode mode) => TryAsync(() => Office?.UseProfile(Path.Combine(paths.Profiles, mode.Id)));
 

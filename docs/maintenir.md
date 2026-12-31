@@ -31,7 +31,7 @@ Sur chaque PC, Préau fait sa propre vérification une fois par jour. Un problè
 | Un nouveau programme de Windows s'ouvre pendant un contrôle | Une mise à jour de Windows l'a ajouté. | `software.json`, puis [publier la liste](publier.md#la-liste-des-logiciels) |
 | Windows affiche un refus à l'ouverture de la session | Un programme lancé par Windows est bloqué. | `software.json`, `openedByWindows` |
 | Un logiciel ajouté dans Gestion ne s'ouvre pas, « bloqué par une stratégie de groupe » | Il dessine sa fenêtre avec un composant de Windows, comme WebView2. | `software.json`, `usedByAddedSoftware` |
-| Un fichier `.txt` est refusé, ou Windows demande avec quoi l'ouvrir | Windows a changé sa façon de choisir le Bloc-notes. | `TextFiles`, puis `DesktopTests` |
+| Un fichier `.txt` ou une image est refusé, ou Windows demande avec quoi l'ouvrir | Windows a changé sa façon de choisir le logiciel. | `FileTypes`, puis `DesktopTests` |
 | Un réglage du compte Examen ne tient plus | Windows a déplacé ou protégé la clé. | `ExamProfile` ; les refus sont dans le journal |
 
 Le journal du service est dans `C:\ProgramData\Preau\Service\journal.txt`. Gestion sait aussi enregistrer un rapport complet, sans nom de personne.

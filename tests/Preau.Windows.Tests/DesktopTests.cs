@@ -28,12 +28,8 @@ public sealed partial class DesktopTests
             known.SetValue(choice.GetValue("ProgId") + "_.txt", 0, RegistryValueKind.DWord);
         }
 
-        TextFiles.UseOldNotepad();
-        char[] program = new char[260];
-        int length = program.Length;
-        const int executable = 2;
-        Assert.Equal(0, FindAssociation(0, executable, ".txt", null, program, ref length));
-        Assert.Equal(OldNotepad, new string(program, 0, length - 1), ignoreCase: true);
+        FileTypes.Keep();
+        Assert.Equal(OldNotepad, FindProgram(".txt"), ignoreCase: true);
 
         // Ouvert pour de vrai : Windows peut encore renvoyer l'ancien programme vers le nouveau.
         string file = Path.Combine(Path.GetTempPath(), "Essai de Préau.txt");
@@ -61,6 +57,15 @@ public sealed partial class DesktopTests
     }
 
     [WindowsFact(asSystem: false)]
+    public void An_image_opens_with_edge_like_a_pdf()
+    {
+        FileTypes.Keep();
+        Assert.All(
+            [".png", ".jpg", ".jpeg", ".jfif", ".gif", ".bmp", ".webp"],
+            extension => Assert.EndsWith("msedge.exe", FindProgram(extension), StringComparison.OrdinalIgnoreCase));
+    }
+
+    [WindowsFact(asSystem: false)]
     public void Only_the_top_of_a_window_stays()
     {
         using Process program = Process.Start(Path.Combine(Environment.SystemDirectory, "charmap.exe"));
@@ -75,6 +80,16 @@ public sealed partial class DesktopTests
         {
             program.Kill();
         }
+    }
+
+    /// <summary>Le programme que Windows prendrait au double-clic.</summary>
+    private static string FindProgram(string extension)
+    {
+        char[] program = new char[260];
+        int length = program.Length;
+        const int executable = 2;
+        Assert.Equal(0, FindAssociation(0, executable, extension, null, program, ref length));
+        return new string(program, 0, length - 1);
     }
 
     private static async Task<T?> WaitForAsync<T>(Func<T?> read)
