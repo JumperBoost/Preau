@@ -43,6 +43,10 @@ public sealed record HealthReport
 
     public required IReadOnlyList<CheckItem> Items { get; init; }
 
+    /// <summary>À refaire chaque jour, et dès que Windows ou Préau a changé : les profils de LibreOffice sont refaits en même temps.</summary>
+    public bool IsOutdated(string windowsVersion, string preauVersion, DateTimeOffset now) =>
+        WindowsVersion != windowsVersion || PreauVersion != preauVersion || now - Time > TimeSpan.FromHours(20);
+
     public bool IsReady => Items.All(i => i.State == CheckState.Ok);
 
     /// <summary>Texte du bouton « Copier le rapport ». Ne contient ni nom, ni chemin personnel.</summary>

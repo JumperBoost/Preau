@@ -30,7 +30,6 @@ public sealed class PreauHost : IDisposable
 
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan CheckPause = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(20);
     private static readonly TimeSpan UndoPatience = TimeSpan.FromMinutes(10);
 
     private static readonly int[] AccountPictureSizes = [32, 40, 48, 64, 96, 192, 208, 240, 424, 448, 1080];
@@ -184,7 +183,7 @@ public sealed class PreauHost : IDisposable
         }
     }
 
-    /// <summary>Vérifie une fois par jour, après une mise à jour de Windows, et dès qu'un mode change.</summary>
+    /// <summary>Vérifie une fois par jour, après une mise à jour de Windows ou de Préau, et dès qu'un mode change.</summary>
     private Task MaintainAsync() => RepeatAsync(async () =>
     {
         HealthReport? last = _reportStore.Read();
@@ -216,7 +215,7 @@ public sealed class PreauHost : IDisposable
             return; // Gestion ou l'installation vient de tout vérifier.
         }
 
-        if (isAsked || last is null || last.WindowsVersion != HealthChecker.ReadWindowsVersion() || DateTimeOffset.Now - last.Time > CheckInterval)
+        if (isAsked || last is null || last.IsOutdated(HealthChecker.ReadWindowsVersion(), HealthChecker.PreauVersion, DateTimeOffset.Now))
         {
             HealthReport? report = Check();
             _notice = report is null || isAsked ? null : ProblemNotice.From(report);
