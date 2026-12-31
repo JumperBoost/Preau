@@ -8,7 +8,7 @@
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Themes.Simple" Version="12.2.2" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
+    <PackageVersion Include="System.ServiceProcess.ServiceController" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Tests">
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.2" />
