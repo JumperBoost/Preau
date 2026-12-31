@@ -19,6 +19,9 @@ Préau s'occupe de tout ça. L'élève retrouve les aides dont il a besoin, et r
 
 1. **L'élève ouvre le compte Examen** de son PC et choisit le type de contrôle, avec le professeur si besoin.
 2. **Une feuille blanche l'attend.** Il écrit dans LibreOffice, avec ses aides : correcteur, syllabes en couleur, lecture à voix haute. En haut de l'écran, une étiquette dit quel contrôle est ouvert, et à quelle heure la copie a été enregistrée.
+
+   ![Une copie dans LibreOffice, les syllabes en couleur, et l'étiquette de Préau en haut de l'écran](docs/images/controle.png)
+
 3. **Il clique sur « Terminer ».** Préau garde la copie sur le PC. Si le professeur a donné une clé USB, il y dépose aussi la copie et son PDF, puis vérifie qu'ils se relisent.
 
 ![La copie est enregistrée, et la clé du professeur est prête](docs/images/fin.png)

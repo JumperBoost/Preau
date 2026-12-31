@@ -91,6 +91,8 @@ Celles du README et de `docs` sont dessinées par les tests, avec des données i
 PREAU_DOCUMENTATION="$PWD/docs/images" dotnet test tests/Preau.App.Tests --filter DocumentationImages
 ```
 
+Seule `controle.png` est une vraie capture, prise dans une machine virtuelle : elle montre aussi LibreOffice. Pas de nom de personne, de compte ou d'école dessus.
+
 ## Licence
 
 Toute contribution est publiée sous licence [GPL-3.0](LICENSE), comme le reste de Préau. Ne rien copier d'un projet dont la licence ne le permet pas : le Cartable Fantastique, par exemple, ne peut pas être ajouté au dépôt.
