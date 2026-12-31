@@ -86,7 +86,7 @@ public sealed class Updater(HttpClient http, PreauPaths paths, IReadOnlyList<str
         UpdateManifest? update = json is null ? null : UpdateManifest.ReadIfNewer(json, current);
         if (update is null)
         {
-            File.Delete(paths.UpdateInstaller);
+            ForgetInstaller();
             return null;
         }
 
@@ -107,6 +107,18 @@ public sealed class Updater(HttpClient http, PreauPaths paths, IReadOnlyList<str
         }
 
         return update.Version;
+    }
+
+    /// <summary>Juste après une mise à jour, l'installeur tourne encore. La recherche du lendemain l'effacera.</summary>
+    private void ForgetInstaller()
+    {
+        try
+        {
+            File.Delete(paths.UpdateInstaller);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     /// <returns>Null si rien n'a encore été publié sous ce nom.</returns>
@@ -160,8 +172,12 @@ public sealed class Updater(HttpClient http, PreauPaths paths, IReadOnlyList<str
         }
     }
 
-    private static string Describe(Exception e) =>
-        e is HttpRequestException or OperationCanceledException ? "GitHub n'a pas répondu. Préau réessaie bientôt." : e.Message;
+    private static string Describe(Exception e) => e switch
+    {
+        HttpRequestException or OperationCanceledException => "GitHub n'a pas répondu. Préau réessaie bientôt.",
+        IOException or UnauthorizedAccessException => $"Le téléchargement n'a pas abouti. Préau réessaie bientôt. ({e.Message})",
+        _ => e.Message,
+    };
 
     /// <summary>L'arrêt du service n'est pas un échec de mise à jour.</summary>
     private static bool IsExpected(Exception e, CancellationToken stop) =>

@@ -47,7 +47,7 @@ internal sealed partial class VersionPage : DeskPage
     {
         null => (null, "recherche en cours"),
         { Ready: { } version } => ("attention", $"version {version} prête"),
-        { Problem: not null } => (null, "GitHub ne répond pas"),
+        { Problem: not null } => (null, "recherche à refaire"),
         _ => ("coche", "à jour"),
     };
 

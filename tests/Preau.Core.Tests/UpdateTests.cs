@@ -73,6 +73,17 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task An_installer_still_running_is_not_a_problem()
+    {
+        Directory.CreateDirectory(_paths.UpdateInstaller); // Comme un programme ouvert, il refuse d'être effacé.
+
+        UpdateStatus status = await RunAsync("0.2.0");
+
+        Assert.Null(status.Problem);
+        Assert.Null(status.Ready);
+    }
+
+    [Fact]
     public async Task A_version_already_there_is_not_downloaded_again()
     {
         await RunAsync();
