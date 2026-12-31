@@ -1,0 +1,45 @@
+# Jetable : deux versions pour la machine virtuelle, qui cherchent leurs mises à jour sur ce PC. Jamais publiées.
+name: Versions d'essai pour la machine virtuelle
+on:
+  push:
+    branches: ['test/essai-vm']
+permissions:
+  contents: read
+env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+jobs:
+  versions:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feat/revue-0.1.0
+          path: avant
+      - uses: actions/checkout@v7
+        with:
+          ref: feat/version-0.1.1
+          path: apres
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: avant/global.json
+      - shell: pwsh
+        run: |
+          Copy-Item avant/global.json global.json # Le meme SDK que les vraies versions.
+          $env:PREAU_CLE_SIGNATURE = ./avant/outils/preparer-essai.ps1
+          # La meme adresse et la meme cle dans les deux versions.
+          foreach ($fichier in 'Updater.cs', 'TrustedKeys.cs') { Copy-Item "avant/src/Preau.Core/Updates/$fichier" "apres/src/Preau.Core/Updates/$fichier" }
+          ./avant/outils/publier.ps1 -Processeur x64 -Version 0.1.0 -Sortie sortie-avant
+          ./apres/outils/publier.ps1 -Processeur x64 -Version 0.1.1 -Sortie sortie-apres
+          New-Item essai/publication -ItemType Directory | Out-Null
+          Move-Item sortie-avant/Preau-Installation-x64.exe essai/Preau-Installation-x64.exe
+          Move-Item sortie-apres/Preau-Installation-x64.exe essai/publication
+          ./avant/outils/decrire-version.ps1 -Installeur essai/publication/Preau-Installation-x64.exe -Version 0.1.1
+          ./avant/outils/signer.ps1 essai/publication/mise-a-jour.json
+          Get-ChildItem essai -Recurse -File | Get-FileHash | Format-Table Hash, Path -AutoSize | Out-String -Width 250 | Tee-Object essai/empreintes.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: essai-vm
+          path: essai
+          retention-days: 7
