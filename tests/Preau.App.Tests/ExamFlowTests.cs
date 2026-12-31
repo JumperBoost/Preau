@@ -37,6 +37,15 @@ public class ExamFlowTests
         Assert.Equal("Enregistré à 10 h 42", _flow.Label.Text);
     }
 
+    [AvaloniaFact]
+    public async Task The_time_goes_on_while_choosing()
+    {
+        await _flow.StartAsync();
+        _clock.Advance(1);
+        await _flow.RefreshAsync();
+        Assert.Equal("Mardi 5 janvier, 10 h 43", _flow.Today);
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]

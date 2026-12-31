@@ -318,6 +318,17 @@ public class DeskFlowTests
     }
 
     [AvaloniaFact]
+    public async Task The_student_is_told_about_a_missing_aid()
+    {
+        _pc.Reply = _pc.Reply with { Report = FakePc.Report(new CheckItem("lirecouleur", "LireCouleur", CheckState.Missing, "lirecouleur")) };
+        StudentFlow flow = new(_pc, new PreauSettings(), new FakeDesk.Clock(), _looks.Add);
+        await flow.RefreshAsync();
+
+        Assert.Equal("Prêt, mais il manque une aide", flow.Status.Title);
+        Assert.Equal("LireCouleur", flow.Status.Detail);
+    }
+
+    [AvaloniaFact]
     public async Task The_student_goes_to_the_sign_in_screen()
     {
         StudentFlow flow = new(_pc, new PreauSettings { HideAccount = true }, new FakeDesk.Clock(), _looks.Add);

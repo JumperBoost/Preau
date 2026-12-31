@@ -47,6 +47,8 @@ internal sealed record Readiness(bool IsReady, string Title, string? Detail, Rem
     /// <summary>Ce qui s'affiche avant la première réponse du service.</summary>
     public static Readiness Loading { get; } = new(true, "Un instant", "Préau regarde si tout est prêt.");
 
+    public static Readiness Ready { get; } = new(true, "Prêt pour le prochain contrôle", null);
+
     public string? RemedyLabel => Remedy switch
     {
         Remedy.Kit => "Installer",
@@ -90,7 +92,7 @@ internal sealed record Readiness(bool IsReady, string Title, string? Detail, Rem
 
         return missing.Length switch
         {
-            0 => new(true, "Prêt pour le prochain contrôle", null),
+            0 => Ready,
             1 => new(true, "Prêt, mais il manque une aide", missing[0].Name, Remedy.Kit),
             _ => new(true, $"Prêt, mais il manque {missing.Length} aides", string.Join(", ", missing.Select(i => i.Name)), Remedy.Kit),
         };

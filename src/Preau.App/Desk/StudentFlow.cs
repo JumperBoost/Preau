@@ -75,7 +75,7 @@ internal sealed partial class StudentFlow : ObservableObject
         Task<IReadOnlyList<StoredCopy>> stored = Task.Run(_desk.ListCopies);
         Reply status = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         Readiness readiness = Readiness.From(status, status.Report, _settings);
-        Status = readiness.IsReady && status.Report is not null ? readiness with { Title = "Prêt pour un contrôle" } : readiness;
+        Status = ReferenceEquals(readiness, Readiness.Ready) ? readiness with { Title = "Prêt pour un contrôle" } : readiness;
         CheckedText = status.Report is { } report ? Readiness.DescribeTime(report.Time, _clock.GetLocalNow()) : "";
         CopyCard[] copies = [.. (await stored).Select((c, i) => new CopyCard(c, _settings, i))];
         Copies = [.. copies.Take(RecentCopies)];

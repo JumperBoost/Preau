@@ -243,6 +243,8 @@ internal sealed partial class ExamFlow : ObservableObject
             return;
         }
 
+        Today = Describe(_clock.GetLocalNow());
+
         // Demandé aussi pendant le choix du mode : le service y apprend quelles fenêtres sont ouvertes.
         Reply reply = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         if (reply.Exam is not { } status || Page != ExamPage.Working)
@@ -256,8 +258,8 @@ internal sealed partial class ExamFlow : ObservableObject
             _closedSeen = closed.Time;
             Message = Message.Create(
                 "croix",
-                $"{closed.Name} reste fermé",
-                "Ce logiciel n'est pas autorisé pendant ce contrôle.",
+                "Ce logiciel reste fermé",
+                $"« {closed.Name} » n'est pas autorisé pendant ce contrôle.",
                 ("Revenir à la copie", CloseMessageAsync));
         }
 
@@ -340,8 +342,8 @@ internal sealed partial class ExamFlow : ObservableObject
         {
             Message = Message.Create(
                 "attention",
-                "La feuille est vide",
-                "Le texte est peut-être dans un autre fichier, sur le Bureau.",
+                _hasOffice ? "La feuille est vide" : "Aucun fichier à garder",
+                _hasOffice ? "Le texte est peut-être dans un autre fichier, sur le Bureau." : "Rien n'a été enregistré sur ce PC pendant ce contrôle.",
                 ("Revenir", BackToWorkAsync),
                 ("Finir quand même", ShowFinishAsync));
             return;

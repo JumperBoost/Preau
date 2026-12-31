@@ -43,7 +43,7 @@ internal sealed partial class FinishState : ObservableObject
 
     public void Describe(IReadOnlyList<WorkFile> files, string time) => Files = files.Count switch
     {
-        0 => $"Aucun texte, à {time}",
+        0 => $"Aucun fichier, à {time}",
         1 => $"{Path.GetFileName(files[0].RelativePath)}, sur ce PC, à {time}",
         _ => $"{files.Count} fichiers, sur ce PC, à {time}",
     };
