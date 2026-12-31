@@ -40,10 +40,12 @@ public sealed record FilterPolicy(IReadOnlyList<FilterRule> Programs, IReadOnlyL
     {
         HashSet<string> allowed = [.. allowedAids];
         Aid[] programs = [.. catalog.All.Where(a => a.Kind == AidKind.Program)];
+        bool hasAddedSoftware = catalog.Added.Any(a => a.Kind == AidKind.Program && allowed.Contains(a.Id));
         string[] allowedPaths =
         [
             .. software.Allowed.SelectMany(a => a.Paths)
                 .Concat(programs.Where(a => allowed.Contains(a.Id)).SelectMany(a => a.Paths))
+                .Concat(hasAddedSoftware ? software.UsedByAddedSoftware : [])
                 .Select(ToRulePath)
                 .Distinct(StringComparer.OrdinalIgnoreCase),
         ];

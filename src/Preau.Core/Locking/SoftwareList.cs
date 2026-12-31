@@ -49,6 +49,12 @@ public sealed record SoftwareList
     public IReadOnlyList<string> OpenedByWindows { get; set; } = [];
 
     /// <summary>
+    /// Composants de Windows avec lesquels d'autres logiciels dessinent leur fenêtre, comme WebView2 pour PDF24.
+    /// Permis seulement dans un mode qui a un logiciel ajouté : sans eux, il ne s'ouvrirait pas.
+    /// </summary>
+    public IReadOnlyList<string> UsedByAddedSoftware { get; set; } = [];
+
+    /// <summary>
     /// Outils interdits que Windows lance un instant à chaque ouverture, comme l'envoi par Bluetooth. Le filtre
     /// les laisse passer, sinon Windows peut afficher un refus. Préau ferme ceux qui restent ouverts.
     /// </summary>
@@ -84,6 +90,7 @@ public sealed record SoftwareList
         string? refused = list.Allowed.SelectMany(a => a.Paths)
             .Concat(list.WindowsScreens)
             .Concat(list.OpenedByWindows)
+            .Concat(list.UsedByAddedSoftware)
             .Concat(list.ClosedByPreau)
             .FirstOrDefault(p => !IsProtected(p));
         if (refused is not null)

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "allowed": [
     { "name": "LibreOffice", "paths": ["%ProgramFiles%/LibreOffice/program/*", "%ProgramFiles(x86)%/LibreOffice/program/*"], "required": true },
     { "name": "Préau", "paths": ["%ProgramFiles%/Preau/Preau.exe"], "required": true },
@@ -149,6 +149,7 @@
     "%windir%/System32/WWAHost.exe"
   ],
   "openedByWindows": ["%ProgramFiles(x86)%/Microsoft/EdgeWebView/Application/*"],
+  "usedByAddedSoftware": ["%ProgramFiles(x86)%/Microsoft/EdgeWebView/Application/*"],
   "allowedPublishers": [
     "CN=MICROSOFT WINDOWS, O=MICROSOFT CORPORATION, L=REDMOND, S=WASHINGTON, C=US"
   ]

@@ -85,6 +85,18 @@ public class FilterPolicyTests
     public void What_windows_opens_for_itself_is_not_offered_to_the_student() =>
         Assert.DoesNotContain(Build("controle").Programs, r => r.Xml.Contains("EdgeWebView", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>La boîte à outils de PDF24 ne s'ouvrait pas : elle dessine sa fenêtre avec WebView2.</summary>
+    [Fact]
+    public void An_added_software_can_draw_its_window()
+    {
+        const string webView = @"%PROGRAMFILES%\Microsoft\EdgeWebView\Application\*";
+        Aid tool = new() { Id = "outil", Name = "Outil", Description = "Logiciel ajouté", Kind = AidKind.Program, Paths = ["%ProgramFiles%/Outil/*"] };
+        AidCatalog catalog = Catalog.With([tool]);
+
+        Assert.Contains(webView, Exceptions(FilterPolicy.Build(Sid, Software, catalog, [tool.Id])));
+        Assert.DoesNotContain(webView, Exceptions(FilterPolicy.Build(Sid, Software, catalog, [])));
+    }
+
     [Theory]
     [InlineData(@"C:\Windows\System32\svchost.exe", true)]
     [InlineData(@"C:\Windows\System32\cmd.exe", false)]

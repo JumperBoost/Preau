@@ -30,7 +30,10 @@ public sealed class AidCatalog
 
     public Aid? Find(string id) => _aids.GetValueOrDefault(id);
 
-    public AidCatalog With(IEnumerable<Aid> others) => new(_aids.Values.Concat(others));
+    /// <summary>Les aides ajoutées par l'administrateur, que Préau ne connaît pas d'avance.</summary>
+    public IReadOnlyCollection<Aid> Added { get; private init; } = [];
+
+    public AidCatalog With(IReadOnlyList<Aid> added) => new(_aids.Values.Concat(added)) { Added = added };
 
     public static AidCatalog LoadBuiltin()
     {
