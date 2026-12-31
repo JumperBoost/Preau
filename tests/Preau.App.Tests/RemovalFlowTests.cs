@@ -31,7 +31,8 @@ public class RemovalFlowTests
     }
 
     [AvaloniaTheory]
-    [InlineData(4, 1, "Les 4 copies", "Dans Documents, dossier « Copies Préau », corbeille comprise", "Effacées pour de bon, corbeille comprise")]
+    [InlineData(1, 1, "Les 2 copies", "Dans Documents, dossier « Copies Préau », corbeille comprise", "Effacées pour de bon, corbeille comprise")]
+    [InlineData(4, 1, "Les 5 copies", "Dans Documents, dossier « Copies Préau », corbeille comprise", "Effacées pour de bon, corbeille comprise")]
     [InlineData(1, 0, "La copie", "Dans Documents, dossier « Copies Préau »", "Effacée pour de bon")]
     [InlineData(0, 2, "La corbeille", "Dans Documents, dossier « Copies Préau »", "Effacée pour de bon")]
     public async Task Copies_in_the_trash_are_never_lost_without_a_word(int copies, int deleted, string title, string kept, string lost)
