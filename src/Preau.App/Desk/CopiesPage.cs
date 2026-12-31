@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Preau.Core.Copies;
+using Preau.Core.Link;
 using Preau.Core.Settings;
 
 namespace Preau.App.Desk;
@@ -15,18 +16,27 @@ internal sealed partial class CopyRow(CopyCard card) : ObservableObject
     public partial bool IsSelected { get; set; }
 }
 
-internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> settings)
+/// <summary>Un bouton pour ne voir que les copies d'un élève. Sans identifiant : toutes.</summary>
+internal sealed record StudentFilter(string? StudentId, string Label, bool IsSelected);
+
+/// <summary>Les copies gardées. Dans Gestion, celles de tous les élèves et la corbeille ; chez l'élève, les siennes.</summary>
+/// <param name="students">Les élèves dont on peut voir les copies ici.</param>
+/// <param name="hasTrash">Vrai dans Gestion : elle seule lit la corbeille.</param>
+internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> settings, Func<IReadOnlyList<Student>> students, bool hasTrash)
     : DeskPage("Copies", "Elles restent sur ce PC, même après la copie sur une clé.")
 {
+    private string? _filter;
+
     public override object? Side => this;
 
     [ObservableProperty]
     public partial IReadOnlyList<CopyMonth> Months { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TrashDates))]
     public partial CopyCard? Selected { get; private set; }
 
-    /// <summary>Ce qui vient de se passer avec la clé.</summary>
+    /// <summary>Ce qui vient de se passer.</summary>
     [ObservableProperty]
     public partial string? Note { get; private set; }
 
@@ -34,13 +44,47 @@ internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> setting
     [ObservableProperty]
     public partial IReadOnlyList<UsbKey> Keys { get; private set; } = [];
 
-    /// <summary>Faux : la page dit à quoi elle servira, plutôt que de rester vide.</summary>
+    /// <summary>La page dit à quoi elle servira, plutôt que de rester vide.</summary>
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
 
-    public override Task OpenAsync() => LoadAsync(null);
+    /// <summary>Vide s'il n'y a qu'un élève.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<StudentFilter> Filters { get; private set; } = [];
 
-    public Task SelectAsync(string folder) => LoadAsync(folder);
+    /// <summary>Les copies supprimées sont à l'écran, à la place des autres.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAct))]
+    public partial bool IsTrash { get; private set; }
+
+    /// <summary>« Corbeille, 2 copies », ou null si elle est vide.</summary>
+    [ObservableProperty]
+    public partial string? TrashText { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAct))]
+    public partial bool IsDeleting { get; private set; }
+
+    public bool CanAct => !IsTrash && !IsDeleting;
+
+    public string DeleteText { get; } = $"Elle attendra {CopyLibrary.TrashDelay.Days} jours dans la corbeille de Gestion.";
+
+    /// <summary>Le jour où elle a été supprimée, et celui où elle disparaîtra.</summary>
+    public string? TrashDates => Selected?.Copy.Record.Deleted is { } time
+        ? $"Supprimée le {CopyCard.Day(time.LocalDateTime)}.\nGardée jusqu'au {CopyCard.Day(time.LocalDateTime + CopyLibrary.TrashDelay)}."
+        : null;
+
+    public override Task OpenAsync()
+    {
+        (IsTrash, _filter) = (false, null);
+        return LoadAsync(null);
+    }
+
+    public Task SelectAsync(StoredCopy copy)
+    {
+        (IsTrash, _filter) = (false, null);
+        return LoadAsync(copy);
+    }
 
     [RelayCommand]
     private void Select(CopyRow row)
@@ -53,10 +97,32 @@ internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> setting
         Selected = row.Card;
         Note = null;
         Keys = [];
+        IsDeleting = false;
     }
 
     [RelayCommand]
-    private void Open() => desk.OpenCopy(Selected!.Copy.Folder);
+    private Task FilterAsync(StudentFilter filter)
+    {
+        _filter = filter.StudentId;
+        return LoadAsync(Selected?.Copy);
+    }
+
+    [RelayCommand]
+    private Task ShowTrashAsync()
+    {
+        IsTrash = true;
+        return LoadAsync(null);
+    }
+
+    [RelayCommand]
+    private Task LeaveTrashAsync()
+    {
+        IsTrash = false;
+        return LoadAsync(null);
+    }
+
+    [RelayCommand]
+    private void Open() => desk.OpenCopy(Selected!.Copy);
 
     [RelayCommand]
     private async Task DeliverAsync()
@@ -75,13 +141,14 @@ internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> setting
     [RelayCommand]
     private async Task DeliverToAsync(UsbKey key)
     {
-        CopyCard card = Selected!;
+        StoredCopy copy = Selected!.Copy;
         Keys = [];
         Note = "Copie en cours, ne pas retirer la clé.";
-        DeliveryResult result = await desk.DeliverAsync(key, card.Copy, settings().StudentName);
+        DeliveryResult result = await desk.DeliverAsync(key, copy, settings().FindStudent(copy.StudentId)?.Name ?? "");
         if (result.Succeeded)
         {
-            await LoadAsync(card.Copy.Folder);
+            await SendAsync(RequestKind.CopyDelivered, copy);
+            await LoadAsync(copy);
         }
 
         Note = result.Problem switch
@@ -94,19 +161,73 @@ internal sealed partial class CopiesPage(IDesk desk, Func<PreauSettings> setting
         };
     }
 
-    private async Task LoadAsync(string? folder)
+    [RelayCommand]
+    private void AskDelete()
+    {
+        (Note, Keys) = (null, []);
+        IsDeleting = true;
+    }
+
+    [RelayCommand]
+    private void KeepCopy() => IsDeleting = false;
+
+    [RelayCommand]
+    private Task DeleteAsync() => MoveAsync(RequestKind.DeleteCopy, "La copie est dans la corbeille.");
+
+    [RelayCommand]
+    private Task RestoreAsync() => MoveAsync(RequestKind.RestoreCopy, "La copie est revenue avec les autres.");
+
+    private async Task MoveAsync(RequestKind kind, string done)
+    {
+        Reply reply = await SendAsync(kind, Selected!.Copy);
+        if (reply.Ok)
+        {
+            await LoadAsync(null);
+        }
+
+        IsDeleting = false;
+        Note = reply.Ok ? done : reply.Message;
+    }
+
+    private Task<Reply> SendAsync(RequestKind kind, StoredCopy copy) =>
+        desk.SendAsync(new Request { Kind = kind, StudentId = copy.StudentId, CopyFolder = copy.Folder });
+
+    /// <param name="wanted">La copie à montrer, si elle est toujours là. Sinon, la plus récente.</param>
+    private async Task LoadAsync(StoredCopy? wanted)
     {
         PreauSettings current = settings();
-        IReadOnlyList<StoredCopy> copies = await Task.Run(desk.ListCopies);
-        CopyRow[] rows = [.. copies.Select((c, i) => new CopyRow(new CopyCard(c, current, i)))];
+        string[] ids = [.. students().Select(s => s.Id)];
+        (IReadOnlyList<StoredCopy> kept, IReadOnlyList<StoredCopy> deleted) =
+            await Task.Run(() => (desk.ListCopies(ids), hasTrash ? desk.ListDeletedCopies() : []));
+        TrashText = deleted.Count switch { 0 => null, 1 => "Corbeille, 1 copie", int n => $"Corbeille, {n} copies" };
+        IsTrash &= deleted.Count > 0;
+        IReadOnlyList<StoredCopy> shown = IsTrash ? deleted : kept;
+        LoadFilters(current, shown);
+        CopyRow[] rows = [.. shown.Where(c => _filter is null || c.StudentId == _filter).Select((c, i) => new CopyRow(new CopyCard(c, current, i, Filters.Count > 0)))];
         Months = [.. rows.GroupBy(r => r.Card.Month).Select(g => new CopyMonth(g.Key, [.. g]))];
         IsEmpty = rows.Length == 0;
-        Selected = null;
-        Note = null;
-        Keys = [];
-        if ((rows.FirstOrDefault(r => r.Card.Copy.Folder == folder) ?? rows.FirstOrDefault()) is { } row)
+        (Selected, Note, Keys, IsDeleting) = (null, null, [], false);
+        if ((rows.FirstOrDefault(r => r.Card.Copy.Folder == wanted?.Folder && r.Card.Copy.StudentId == wanted.StudentId) ?? rows.FirstOrDefault()) is { } row)
         {
             Select(row);
         }
+    }
+
+    /// <summary>Un élève retiré garde son bouton tant qu'il a des copies.</summary>
+    private void LoadFilters(PreauSettings settings, IReadOnlyList<StoredCopy> copies)
+    {
+        Student[] shown = [.. settings.Students.Where(s => students().Contains(s) && (!s.IsRemoved || copies.Any(c => c.StudentId == s.Id)))];
+        if (shown.Length < 2)
+        {
+            (Filters, _filter) = ([], null);
+            return;
+        }
+
+        if (shown.All(s => s.Id != _filter))
+        {
+            _filter = null;
+        }
+
+        Filters = [new(null, "Tous", _filter is null), .. shown.Select(s => new StudentFilter(s.Id, s.Label, s.Id == _filter))];
     }
 }

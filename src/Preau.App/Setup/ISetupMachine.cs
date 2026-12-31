@@ -1,4 +1,5 @@
 using Preau.Core.Link;
+using Preau.Windows.Accounts;
 using Preau.Windows.Install;
 
 namespace Preau.App.Setup;
@@ -9,6 +10,9 @@ internal interface ISetupMachine
     string Version { get; }
 
     WindowsFacts ReadFacts();
+
+    /// <summary>Les comptes Windows de ce PC : l'un d'eux est sans doute celui de l'élève.</summary>
+    IReadOnlyList<WindowsAccount> ListAccounts();
 
     /// <summary>Cherche sur GitHub une version plus récente que celle de ce fichier d'installation.</summary>
     /// <returns>Null s'il n'y en a pas, ou si GitHub ne répond pas.</returns>

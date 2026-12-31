@@ -109,7 +109,7 @@ internal sealed record Readiness(bool IsReady, string Title, string? Detail, Rem
 }
 
 /// <summary>Gestion : l'accueil et ses pages.</summary>
-internal sealed partial class DeskFlow : ObservableObject
+internal sealed partial class DeskFlow : PagedFlow
 {
     private const int RecentCopies = 3;
     private const int ModePictures = 3;
@@ -117,13 +117,13 @@ internal sealed partial class DeskFlow : ObservableObject
     private const double ModesHeight = 190;
     private const double ModesSpacing = 12;
 
-    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromMinutes(10);
 
     private readonly IDesk _desk;
     private readonly TimeProvider _clock;
     private readonly Action<Appearance> _applyAppearance;
     private readonly CopiesPage _copies;
+    private readonly StudentsPage _students;
     private readonly KitPage _kit;
     private readonly ModesPage _modes;
     private readonly SoftwarePage _software;
@@ -137,28 +137,23 @@ internal sealed partial class DeskFlow : ObservableObject
     private bool _isRefreshing;
 
     public DeskFlow(IDesk desk, IKit kit, PreauSettings settings, TimeProvider clock, Action<Appearance> applyAppearance)
+        : base("Préau, gestion")
     {
         _desk = desk;
         _settings = settings;
         _clock = clock;
         _applyAppearance = applyAppearance;
-        _copies = new CopiesPage(desk, () => _settings);
+        _copies = new CopiesPage(desk, () => _settings, () => _settings.Students, hasTrash: true);
+        _students = new StudentsPage(desk, () => _settings, Save);
         _kit = new KitPage(desk, kit, () => _settings, Save, () => Catalog);
         _modes = new ModesPage(() => _settings, Save, () => Catalog, () => _report);
         _software = new SoftwarePage(desk, () => _settings, () => Catalog, () => _report);
         _version = new VersionPage(desk, () => _settings);
         _settingsPage = new SettingsPage(desk, () => _settings, Save);
-        Departure departure = new(desk, settings.AccountName);
-        departure.Left += (_, _) => Page = null;
+        Departure departure = new(desk, () => _settings.AccountName, () => null);
+        departure.Left += (_, _) => ClosePage();
         _departure = new DeparturePage(departure);
     }
-
-    /// <summary>Null : l'accueil.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsHome))]
-    public partial DeskPage? Page { get; private set; }
-
-    public bool IsHome => Page is null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLoading))]
@@ -204,8 +199,8 @@ internal sealed partial class DeskFlow : ObservableObject
 
     private AidCatalog Catalog => AidCatalog.LoadBuiltin().With(_settings.CustomAids);
 
-    /// <summary>À l'ouverture, puis toutes les quelques secondes : une vérification ou un contrôle a pu passer.</summary>
-    public async Task RefreshAsync()
+    /// <summary>Une vérification ou un contrôle a pu passer depuis la dernière fois.</summary>
+    public override async Task RefreshAsync()
     {
         if (!IsHome || IsChecking || _isRefreshing)
         {
@@ -213,7 +208,8 @@ internal sealed partial class DeskFlow : ObservableObject
         }
 
         _isRefreshing = true;
-        Task<IReadOnlyList<StoredCopy>> copies = Task.Run(_desk.ListCopies);
+        string[] students = [.. _settings.Students.Select(s => s.Id)];
+        Task<IReadOnlyList<StoredCopy>> copies = Task.Run(() => _desk.ListCopies(students));
         Reply status = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         _report = status.Report ?? _report;
         _update = status.Update ?? _update;
@@ -240,11 +236,10 @@ internal sealed partial class DeskFlow : ObservableObject
     private Task OpenCopiesAsync() => OpenAsync(_copies);
 
     [RelayCommand]
-    private async Task OpenCopyAsync(CopyCard card)
-    {
-        Page = _copies;
-        await _copies.SelectAsync(card.Copy.Folder);
-    }
+    private Task OpenCopyAsync(CopyCard card) => OpenAsync(_copies, () => _copies.SelectAsync(card.Copy));
+
+    [RelayCommand]
+    private Task OpenStudentsAsync() => OpenAsync(_students);
 
     [RelayCommand]
     private Task OpenKitAsync() => OpenAsync(_kit);
@@ -253,7 +248,7 @@ internal sealed partial class DeskFlow : ObservableObject
     private async Task AddAidAsync()
     {
         await OpenAsync(_kit);
-        await _kit.AddCommand.ExecuteAsync(null);
+        _kit.AddCommand.Execute(null);
     }
 
     [RelayCommand]
@@ -278,29 +273,6 @@ internal sealed partial class DeskFlow : ObservableObject
     [RelayCommand]
     private Task FixAsync() => OpenAsync(Status.Remedy == Remedy.Kit ? _kit : _software);
 
-    [RelayCommand]
-    private async Task GoHomeAsync()
-    {
-        Page = null;
-        await RefreshAsync();
-    }
-
-    /// <summary>La page s'ouvre tout de suite. Si son contenu tarde, elle le dit.</summary>
-    private async Task OpenAsync(DeskPage page)
-    {
-        Task opening = page.OpenAsync();
-        await opening.WaitAsync(Patience).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-        if (!opening.IsCompleted)
-        {
-            page.IsLoading = true;
-            Page = page;
-        }
-
-        await opening;
-        page.IsLoading = false;
-        Page = page;
-    }
-
     private void LoadHome(IReadOnlyList<StoredCopy> stored)
     {
         HashSet<string> missing = [.. (_report?.Items ?? []).Where(i => i.State != CheckState.Ok && i.AidId is not null).Select(i => i.AidId!)];
@@ -321,14 +293,16 @@ internal sealed partial class DeskFlow : ObservableObject
         _software.Load();
         bool isSoftwareFine = _software.Problems.Count == 0;
         (string? Sign, string Value) version = VersionPage.Summarize(_update);
+        IReadOnlyList<Student> students = _settings.ActiveStudents;
         Lines =
         [
+            new(students.Count.ToString(CultureInfo.InvariantCulture), null, students.Count == 1 ? "Élève" : "Élèves", DescribeAccounts(students), OpenStudentsCommand),
             new(isSoftwareFine ? _software.Allowed.Count.ToString(CultureInfo.InvariantCulture) : null, isSoftwareFine ? null : "attention", "Logiciels", isSoftwareFine ? "autorisés" : "à vérifier", OpenSoftwareCommand),
             new(null, "coche", "Internet", "coupé pendant le contrôle", OpenInternetCommand),
             new(null, version.Sign, $"Préau {_desk.Version}", version.Value, OpenVersionCommand),
             new(null, null, "Réglages", "police, thème, compte", OpenSettingsCommand),
         ];
-        CopyCard[] copies = [.. stored.Select((c, i) => new CopyCard(c, _settings, i))];
+        CopyCard[] copies = [.. stored.Select((c, i) => new CopyCard(c, _settings, i, students.Count > 1))];
         Copies = [.. copies.Take(RecentCopies)];
         HasMoreCopies = copies.Length > RecentCopies;
         HasNoCopies = copies.Length == 0;
@@ -337,6 +311,14 @@ internal sealed partial class DeskFlow : ObservableObject
         KitTitle = ready.Length switch { 0 => "La trousse est vide", 1 => "1 aide dans la trousse", int n => $"{n} aides dans la trousse" };
         KitText = string.Join(", ", ready.Select(a => a.Name));
     }
+
+    private static string DescribeAccounts(IReadOnlyList<Student> students) => (students.Count, students.Count(s => s.AccountSid is null)) switch
+    {
+        (1, 0) => "relié à son compte",
+        (_, 0) => "reliés à leur compte",
+        (1, _) => "compte à choisir",
+        (_, int missing) => missing == 1 ? "1 compte à choisir" : $"{missing} comptes à choisir",
+    };
 
     private string? DescribeProblem(ExamMode mode, HashSet<string> missing)
     {

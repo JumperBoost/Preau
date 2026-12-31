@@ -34,12 +34,6 @@ internal sealed partial class SettingsPage(IDesk desk, Func<PreauSettings> setti
         set => Change(settings() with { AutomaticUpdates = value });
     }
 
-    public string StudentName
-    {
-        get => settings().StudentName;
-        set => Change(settings() with { StudentName = value.Trim() });
-    }
-
     [ObservableProperty]
     public partial bool IsChangingPassword { get; private set; }
 

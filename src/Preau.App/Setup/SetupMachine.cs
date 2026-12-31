@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Preau.Core;
 using Preau.Core.Link;
 using Preau.Core.Updates;
+using Preau.Windows.Accounts;
 using Preau.Windows.Host;
 using Preau.Windows.Install;
 
@@ -17,6 +18,8 @@ internal sealed class SetupMachine(PreauPaths paths) : ISetupMachine
     public string Version => HealthChecker.PreauVersion;
 
     public WindowsFacts ReadFacts() => WindowsFacts.Read(paths);
+
+    public IReadOnlyList<WindowsAccount> ListAccounts() => WindowsAccounts.List(examSid: null); // Pas encore de compte de contrôle.
 
     public async Task<Version?> FindNewerVersionAsync()
     {

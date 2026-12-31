@@ -21,7 +21,7 @@ public class LabelTests
         app.Apply(new Appearance { Font = font, SpacedText = isSpaced });
         try
         {
-            ExamFlow flow = new(new FakeDesk(), new PreauSettings(), new FakeDesk.Clock());
+            ExamFlow flow = new(new FakeDesk(), new PreauSettings(), new FakeDesk.Clock(), _ => { });
             LabelState label = flow.Label;
             label.Mode = "Contrôle";
             LabelView view = new() { DataContext = flow };
@@ -44,6 +44,23 @@ public class LabelTests
             }
 
             Assert.Equal(usual, Measure(label.Save));
+            label.Ready(day);
+            foreach (ClockDisplay display in new[] { ClockDisplay.Minutes, ClockDisplay.MinutesAndSeconds })
+            {
+                label.Clock.Display = display;
+                double withClock = Measure(() => label.Clock.Begin(day, day));
+                foreach (int seconds in new[] { 9, 71, 600, 1445, 3599, 3600, 4031, 9 * 3600 })
+                {
+                    Assert.Equal(withClock, Measure(() => label.Clock.Update(day.AddSeconds(seconds))));
+                }
+
+                Assert.Equal(withClock, Measure(() => label.Clock.Reset(day.AddMinutes(5))));
+                Assert.True(label.CanUndo);
+                label.Clock.Begin(day, day);
+            }
+
+            Assert.True(Measure(() => label.Clock.Display = ClockDisplay.Hidden) < usual);
+            Assert.Equal(usual, Measure(() => label.Clock.Display = ClockDisplay.Minutes));
             Assert.Equal(usual, Measure(() => label.Warn("attention-encre", "Appeler")));
 
             double wide = Measure(() => label.Warn("ondes", "Débrancher l'appareil qui donne Internet"));

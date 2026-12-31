@@ -4,6 +4,8 @@ using Avalonia.Input.Platform;
 using Preau.Core;
 using Preau.Core.Copies;
 using Preau.Core.Link;
+using Preau.Core.Settings;
+using Preau.Core.Storage;
 using Preau.Windows.Install;
 
 namespace Preau.App.Removal;
@@ -12,11 +14,26 @@ internal sealed class RemovalMachine(PreauPaths paths, Func<TopLevel?> window) :
 {
     private readonly LinkClient _link = new();
     private readonly PreauInstaller _installer = new(paths);
+    private readonly CopyLibrary _copies = new(paths, TimeProvider.System);
 
-    public int CountCopies() => new CopyVault(paths.Copies).List().Count;
+    /// <summary>Même retirés, même inconnus : aucune copie ne doit être oubliée.</summary>
+    private IReadOnlyList<Student> Students
+    {
+        get
+        {
+            PreauSettings? settings = new JsonStore<PreauSettings>(paths.Settings, PreauJsonContext.Default.PreauSettings).Read();
+            return [.. _copies.Owners.Select(id => settings?.FindStudent(id) ?? new Student { Id = id })];
+        }
+    }
+
+    public int CountCopies()
+    {
+        _ = DataUpgrade.Run(paths); // Si le service n'a pas pu ranger les copies de la version 0.1.0.
+        return _copies.List(_copies.Owners).Count;
+    }
 
     public Task<string> KeepCopiesAsync() => Task.Run(() =>
-        CopyExport.Run(new CopyVault(paths.Copies), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
+        CopyExport.Run(_copies, Students, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
 
     public async Task EnsureServiceAsync()
     {

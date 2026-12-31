@@ -36,6 +36,7 @@ internal sealed class ExamScreens(ExamFlow flow)
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
     };
 
+    private readonly DispatcherTimer _clock = new();
     private int _labelHeight;
 
     public void Open()
@@ -50,6 +51,8 @@ internal sealed class ExamScreens(ExamFlow flow)
         _main.Show();
         Repeat(TimeSpan.FromSeconds(2), flow.RefreshAsync);
         Repeat(TimeSpan.FromSeconds(1), WatchAsync);
+        _clock.Tick += (_, _) => TickClock();
+        flow.Label.Clock.PropertyChanged += OnClockChanged;
         _ = flow.StartAsync();
     }
 
@@ -64,6 +67,27 @@ internal sealed class ExamScreens(ExamFlow flow)
             timer.Start();
         };
         timer.Start();
+    }
+
+    /// <summary>Chaque seconde ou chaque minute, selon ce qui est affiché : jamais pour rien.</summary>
+    private void TickClock()
+    {
+        _clock.Stop();
+        if (flow.Page == ExamPage.Working && flow.Label.Clock.IsShown)
+        {
+            const int margin = 15; // Un minuteur peut sonner un peu en avance.
+            _clock.Interval = flow.UpdateClock() + TimeSpan.FromMilliseconds(margin);
+            _clock.Start();
+        }
+    }
+
+    /// <summary>« Annuler » disparaît avant la minute suivante.</summary>
+    private void OnClockChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ClockState.CanUndo) && flow.Label.Clock.CanUndo)
+        {
+            Dispatcher.UIThread.Post(TickClock);
+        }
     }
 
     private static void KeepOpen(object? sender, WindowClosingEventArgs e) =>
@@ -81,6 +105,7 @@ internal sealed class ExamScreens(ExamFlow flow)
         {
             _label.Show();
             PlaceLabel();
+            TickClock();
         }
         else
         {

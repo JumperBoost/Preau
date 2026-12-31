@@ -210,10 +210,16 @@ public sealed class PreauHost : IDisposable
     });
 
     /// <summary>Relie le premier élève à son compte Windows, choisi à l'installation ou seul possible sur ce PC.</summary>
+    /// <param name="sid">Vide si l'administrateur préfère le faire plus tard. Null s'il n'a pas répondu.</param>
     private void LinkStudent(string? sid)
     {
+        if (sid is "")
+        {
+            return;
+        }
+
         PreauSettings settings = _settingsStore.Read() ?? _settings;
-        if (settings.ActiveStudents is [{ AccountSid: null } student] && (sid ?? WindowsAccounts.FindOnlyStudent(_installation?.AccountSid)) is { } found)
+        if (settings.ActiveStudents is [{ AccountSid: null } student] && (sid ?? WindowsAccounts.FindOnlyStudent(WindowsAccounts.List(_installation?.AccountSid))?.Sid) is { } found)
         {
             _settingsStore.Write(settings with { Students = [.. settings.Students.Select(s => s == student ? s with { AccountSid = found } : s)] });
         }

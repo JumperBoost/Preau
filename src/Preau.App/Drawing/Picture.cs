@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -11,7 +12,12 @@ public sealed class Picture : Control
 {
     public static readonly StyledProperty<string?> SourceProperty = AvaloniaProperty.Register<Picture, string?>(nameof(Source));
 
-    private static readonly Dictionary<(string Name, ThemeVariant Theme), (DrawingGroup Drawing, Size Size)> Cache = [];
+    private const string TextColor = "texte";
+
+    private static readonly Dictionary<(string Name, ThemeVariant Theme, Color Text), (DrawingGroup Drawing, Size Size)> Cache = [];
+
+    /// <summary>Les dessins qui prennent la couleur du texte autour d'eux, comme l'icône d'un bouton.</summary>
+    private static readonly HashSet<string> WrittenLikeText = [];
 
     private static readonly Dictionary<string, string> ThemeColors = new()
     {
@@ -19,13 +25,12 @@ public sealed class Picture : Control
         ["stylo"] = "Stylo",
         ["rouge"] = "Rouge",
         ["rougetexte"] = "RougeTexte",
-        ["surplein"] = "SurPlein",
     };
 
     static Picture()
     {
         AffectsMeasure<Picture>(SourceProperty);
-        AffectsRender<Picture>(SourceProperty);
+        AffectsRender<Picture>(SourceProperty, TextElement.ForegroundProperty);
     }
 
     public string? Source
@@ -66,10 +71,20 @@ public sealed class Picture : Control
             return null;
         }
 
-        if (!Cache.TryGetValue((name, ActualThemeVariant), out (DrawingGroup, Size) picture))
+        Color Text() => WrittenLikeText.Contains(name) ? FindColor(TextColor) : default;
+        if (!Cache.TryGetValue((name, ActualThemeVariant, Text()), out (DrawingGroup, Size) picture))
         {
             using Stream stream = AssetLoader.Open(new Uri($"avares://Preau/Assets/Dessins/{name}.svg"));
-            Cache[(name, ActualThemeVariant)] = picture = SvgReader.Read(stream, FindColor);
+            picture = SvgReader.Read(stream, color =>
+            {
+                if (color == TextColor)
+                {
+                    WrittenLikeText.Add(name);
+                }
+
+                return FindColor(color);
+            });
+            Cache[(name, ActualThemeVariant, Text())] = picture;
         }
 
         return picture;
@@ -77,7 +92,8 @@ public sealed class Picture : Control
 
     /// <summary>Les signes posés sur le papier suivent le thème : une encre foncée ne se verrait pas sur un papier foncé.</summary>
     private Color FindColor(string name) =>
-        ThemeColors.TryGetValue(name, out string? key) && this.TryFindResource(key, ActualThemeVariant, out object? found) && found is ISolidColorBrush brush
+        name == TextColor ? (GetValue(TextElement.ForegroundProperty) as ISolidColorBrush)?.Color ?? Colors.Black
+        : ThemeColors.TryGetValue(name, out string? key) && this.TryFindResource(key, ActualThemeVariant, out object? found) && found is ISolidColorBrush brush
             ? brush.Color
             : throw new ArgumentException($"Couleur inconnue : {name}");
 }

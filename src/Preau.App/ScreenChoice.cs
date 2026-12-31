@@ -14,7 +14,7 @@ internal enum PreauScreen
     /// <summary>Le contrôle, dans la session du compte Examen.</summary>
     Exam,
 
-    /// <summary>L'accueil de l'élève, dans sa session habituelle.</summary>
+    /// <summary>L'espace de l'élève, dans sa session habituelle.</summary>
     Student,
 
     Management,
@@ -49,10 +49,20 @@ internal static class ScreenChoice
 
         // Dans la session de contrôle, le service a déjà ouvert les bons écrans.
         null when Environment.UserName.Equals(settings.AccountName, StringComparison.OrdinalIgnoreCase) => null,
-        null when IsAdministrator() => OpenManagement(),
-        null => RunningWindow.BringForward(StudentTitle) ? null : PreauScreen.Student,
+        null when IsAdministrator() && settings.FindStudentOf(AccountSid) is null => OpenManagement(),
+        null => RunningWindow.BringForward(StudentTitle) || RunningWindow.BringForward(ManagementTitle) ? null : PreauScreen.Student,
         _ => null,
     };
+
+    /// <summary>Le compte Windows de la personne devant l'écran.</summary>
+    public static string AccountSid
+    {
+        get
+        {
+            using WindowsIdentity user = WindowsIdentity.GetCurrent();
+            return user.User!.Value;
+        }
+    }
 
     private static PreauScreen? OpenManagement() =>
         IsElevated(PreauInstaller.ManagementArgument) && !RunningWindow.BringForward(ManagementTitle) ? PreauScreen.Management : null;
@@ -61,7 +71,7 @@ internal static class ScreenChoice
     /// La personne fait-elle partie des administrateurs, même si Préau n'a pas encore ces droits ?
     /// Windows les retire du programme jusqu'à la question « Voulez-vous autoriser cette application ? ».
     /// </summary>
-    private static bool IsAdministrator()
+    public static bool IsAdministrator()
     {
         const string administrators = "S-1-5-32-544";
         using WindowsIdentity user = WindowsIdentity.GetCurrent();

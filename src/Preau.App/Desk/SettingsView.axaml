@@ -7,16 +7,7 @@
         <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" />
       </Border>
       <k:LookView DataContext="{Binding Look}" />
-      <Border Classes="ligne">
-        <DockPanel>
-          <TextBox DockPanel.Dock="Right" Classes="preau" Width="240" Margin="16,8,0,8" VerticalAlignment="Center" PlaceholderText="Prénom Nom" MaxLength="60"
-                   Text="{Binding StudentName, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Nom sur les copies" />
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock Classes="fort" Text="Nom sur les copies" FontSize="{DynamicResource T21}" />
-            <TextBlock Text="Facultatif, il sert à nommer le fichier" FontSize="{DynamicResource T17}" />
-          </StackPanel>
-        </DockPanel>
-      </Border>
+      <TextBlock Text="Pour Gestion, et pour un élève qui n'a rien choisi lui-même." FontSize="{DynamicResource T17}" Margin="0,2,0,14" />
       <Border Classes="ligne">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0" VerticalAlignment="Center">
@@ -44,6 +35,9 @@
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" Margin="16,0,0,0" VerticalAlignment="Center">
             <Button Classes="preau contour choix" Classes.retenu="{Binding IsAccountShown}" Content="Affiché" Command="{Binding ShowAccountCommand}" />
             <Button Classes="preau contour choix" Classes.retenu="{Binding IsAccountHidden}" Content="Masqué" Command="{Binding HideAccountCommand}" />
+            <Button Classes="preau contour choix" Width="48" Padding="0" Command="{Binding AskPasswordCommand}" ToolTip.Tip="Changer le mot de passe" AutomationProperties.Name="Changer le mot de passe du compte Examen">
+              <d:Picture Source="cadenas" Width="24" Height="24" />
+            </Button>
           </StackPanel>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Classes="fort" Text="Compte Examen" FontSize="{DynamicResource T21}" />
@@ -51,22 +45,25 @@
           </StackPanel>
         </DockPanel>
       </Border>
-      <Border Classes="ligne" MinHeight="58">
-        <Panel>
-          <WrapPanel ItemSpacing="30" VerticalAlignment="Center" IsVisible="{Binding !IsChangingPassword}">
-            <Button Classes="preau lien" Command="{Binding AskPasswordCommand}" FontSize="{DynamicResource T18}">
-              <TextBlock Text="Mot de passe du compte Examen" TextDecorations="Underline" />
-            </Button>
-            <Button Classes="preau lien" Command="{Binding RemoveCommand}" FontSize="{DynamicResource T18}">
-              <TextBlock Text="Retirer Préau de ce PC" TextDecorations="Underline" />
-            </Button>
-          </WrapPanel>
-          <DockPanel IsVisible="{Binding IsChangingPassword}" VerticalAlignment="Center">
-            <Button DockPanel.Dock="Right" Classes="preau choix" Content="Changer" Command="{Binding SavePasswordCommand}" Margin="10,0,0,0" />
-            <Button DockPanel.Dock="Right" Classes="preau doux choix" Content="Annuler" Command="{Binding CancelCommand}" Margin="14,0,0,0" />
-            <TextBox Classes="preau" PasswordChar="•" PlaceholderText="Laisser vide : pas de mot de passe" Text="{Binding Password}" AutomationProperties.Name="Nouveau mot de passe du compte Examen" />
-          </DockPanel>
-        </Panel>
+      <Border x:Name="PasswordRow" Classes="ligne" Padding="0,12" IsVisible="{Binding IsChangingPassword}">
+        <DockPanel VerticalAlignment="Center">
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock Classes="fort" Text="Nouveau mot de passe" />
+            <TextBlock Text="Laisser vide pour ne pas en mettre." FontSize="{DynamicResource T17}" />
+          </StackPanel>
+          <Button DockPanel.Dock="Right" Classes="preau choix" Content="Changer" Command="{Binding SavePasswordCommand}" Margin="10,0,0,0" />
+          <Button DockPanel.Dock="Right" Classes="preau doux choix" Content="Annuler" Command="{Binding CancelCommand}" Margin="14,0,0,0" />
+          <TextBox x:Name="Password" Classes="preau" PasswordChar="•" PlaceholderText="Aucun" Text="{Binding Password}" AutomationProperties.Name="Nouveau mot de passe du compte Examen" />
+        </DockPanel>
+      </Border>
+      <Border Classes="ligne">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="preau contour choix" Margin="16,0,0,0" Content="Retirer" Command="{Binding RemoveCommand}" AutomationProperties.Name="Retirer Préau de ce PC" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="fort" Text="Retirer Préau de ce PC" FontSize="{DynamicResource T21}" />
+            <TextBlock Text="Les copies peuvent être gardées" FontSize="{DynamicResource T17}" />
+          </StackPanel>
+        </DockPanel>
       </Border>
     </StackPanel>
   </ScrollViewer>

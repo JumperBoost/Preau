@@ -22,6 +22,9 @@ internal interface IExamDesk
     /// <summary>Garde les fichiers .txt dans l'ancien Bloc-notes. Presque rien à faire si c'est déjà le cas.</summary>
     Task KeepOldNotepadAsync();
 
+    /// <summary>La police, le thème et le chronomètre de cet élève.</summary>
+    Preferences LoadPreferences(string studentId);
+
     /// <summary>Met en place le LibreOffice du mode choisi.</summary>
     Task PrepareOfficeAsync(ExamMode mode);
 
@@ -41,7 +44,7 @@ internal interface IExamDesk
 
     Task<IReadOnlyList<UsbKey>> ListKeysAsync();
 
-    Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work);
+    Task<DeliveryResult> DeliverAsync(UsbKey key, string studentName, DateTimeOffset start, SavedWork work);
 
     /// <summary>Ramène au Bureau une fenêtre de l'Explorateur qui montre un endroit interdit.</summary>
     /// <returns>Vrai si une fenêtre a été ramenée.</returns>

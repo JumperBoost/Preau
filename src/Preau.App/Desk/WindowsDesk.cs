@@ -10,6 +10,7 @@ using Preau.Core.Link;
 using Preau.Core.Locking;
 using Preau.Core.Settings;
 using Preau.Core.Storage;
+using Preau.Windows.Accounts;
 using Preau.Windows.Host;
 using Preau.Windows.Install;
 using Preau.Windows.Sessions;
@@ -19,7 +20,8 @@ namespace Preau.App.Desk;
 internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : IDesk
 {
     private readonly LinkClient _link = new();
-    private readonly CopyVault _vault = new(paths.Copies);
+    private readonly CopyLibrary _copies = new(paths, TimeProvider.System);
+    private readonly JsonStore<PreauSettings> _settings = new(paths.Settings, PreauJsonContext.Default.PreauSettings);
 
     public string Version => HealthChecker.PreauVersion;
 
@@ -27,19 +29,32 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
     public Task<Reply> SendAsync(Request request, TimeSpan? timeout = null) => _link.SendAsync(request, timeout);
 
+    public PreauSettings LoadSettings() => _settings.Read() ?? new PreauSettings();
+
+    public void SaveSettings(PreauSettings settings)
+    {
+        _settings.Write(settings);
+        _ = _link.SendAsync(new Request { Kind = RequestKind.ReloadSettings });
+    }
+
+    public Preferences LoadPreferences(string studentId) =>
+        new JsonStore<Preferences>(paths.Preferences(studentId), PreauJsonContext.Default.Preferences).Read() ?? new Preferences();
+
+    public IReadOnlyList<WindowsAccount> ListAccounts(string examAccount) => WindowsAccounts.List(ExamAccount.FindSid(examAccount));
+
     public bool IsInstalled(IReadOnlyList<string> programs) => HealthChecker.FindProgram(programs) is not null;
 
-    public IReadOnlyList<StoredCopy> ListCopies() => _vault.List();
+    public IReadOnlyList<StoredCopy> ListCopies(IEnumerable<string> studentIds) => _copies.List(studentIds);
 
-    public void OpenCopy(string folder) => Open(_vault.FilesPath(folder));
+    public IReadOnlyList<StoredCopy> ListDeletedCopies() => _copies.ListDeleted();
 
-    public void OpenAllCopies() => Open(paths.Copies);
+    public void OpenCopy(StoredCopy copy) => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{FilesOf(copy)}\""))?.Dispose();
 
     public Task<IReadOnlyList<UsbKey>> ListKeysAsync() => UsbKey.ListAsync();
 
     public Task<DeliveryResult> DeliverAsync(UsbKey key, StoredCopy copy, string studentName) => Task.Run(() =>
     {
-        WorkFolder files = new(_vault.FilesPath(copy.Folder), paths.BlankSheet);
+        WorkFolder files = new(FilesOf(copy), paths.BlankSheet);
         IReadOnlyList<WorkFile> work = files.ListWork();
         string output = Path.Combine(Path.GetTempPath(), $"Preau-{Guid.NewGuid():N}");
         try
@@ -47,13 +62,7 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
             IReadOnlyList<WorkFile> pdfs = OfficeInstallation.Find() is { } office
                 ? new OfficeSession(office, Path.Combine(output, "profil"), files.Path, Path.Combine(output, "pdf")).CreatePdfs(work, TimeSpan.FromSeconds(60))
                 : [];
-            DeliveryResult result = KeyDelivery.Deliver(key.Root, studentName, copy.Record.Start, [.. work, .. pdfs]);
-            if (result.Succeeded)
-            {
-                _vault.WriteRecord(copy.Folder, copy.Record with { DeliveredToKey = true });
-            }
-
-            return result;
+            return KeyDelivery.Deliver(key.Root, studentName, copy.Record.Start, [.. work, .. pdfs]);
         }
         finally
         {
@@ -64,13 +73,7 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
         }
     });
 
-    public void SaveSettings(PreauSettings settings)
-    {
-        new JsonStore<PreauSettings>(paths.Settings, PreauJsonContext.Default.PreauSettings).Write(settings);
-        _ = _link.SendAsync(new Request { Kind = RequestKind.ReloadSettings });
-    }
-
-    public async Task<string?> ChooseFileAsync(bool withExtensions)
+    public async Task<string?> ChooseFileAsync()
     {
         if (window() is not { } owner)
         {
@@ -79,12 +82,30 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
         IReadOnlyList<IStorageFile> files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = withExtensions ? "Choisir un logiciel ou une extension" : "Choisir un logiciel",
-            SuggestedStartLocation = await owner.StorageProvider.TryGetFolderFromPathAsync(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles)),
-            FileTypeFilter = [new FilePickerFileType("Aides") { Patterns = withExtensions ? ["*.exe", "*.oxt"] : ["*.exe"] }],
+            Title = "Choisir un logiciel ou une extension",
+            SuggestedStartLocation = await FindProgramFilesAsync(owner),
+            FileTypeFilter = [new FilePickerFileType("Aides") { Patterns = ["*.exe", "*.oxt"] }],
         });
         return files.Count == 0 ? null : files[0].TryGetLocalPath();
     }
+
+    public async Task<string?> ChooseFolderAsync()
+    {
+        if (window() is not { } owner)
+        {
+            return null;
+        }
+
+        IReadOnlyList<IStorageFolder> folders = await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Choisir le dossier d'un logiciel",
+            SuggestedStartLocation = await FindProgramFilesAsync(owner),
+        });
+        return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
+    }
+
+    public IReadOnlyList<string> ListPrograms(string folder) =>
+        [.. HealthChecker.FindAll(folder).Select(p => Path.GetRelativePath(folder, p)).Order(StringComparer.CurrentCultureIgnoreCase)];
 
     public void CopyExtension(string file, string name) => File.Copy(file, Path.Combine(paths.Extensions, name), overwrite: true);
 
@@ -123,19 +144,23 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
     public void StartRemoval() => Process.Start(new ProcessStartInfo(paths.App, PreauInstaller.RemoveArgument))?.Dispose();
 
-    public void StartManagement()
+    public bool StartManagement()
     {
         try
         {
             Process.Start(new ProcessStartInfo(paths.App, PreauInstaller.ManagementArgument) { UseShellExecute = true, Verb = "runas" })?.Dispose();
+            return true;
         }
         catch (Win32Exception)
         {
-            // Mot de passe non donné : rien ne change.
+            return false; // Mot de passe non donné : rien ne change.
         }
     }
 
     public void ShowSignIn() => WindowsSessions.ShowSignIn();
 
-    private static void Open(string folder) => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\""))?.Dispose();
+    private string FilesOf(StoredCopy copy) => _copies.Of(copy.StudentId).FilesPath(copy.Folder);
+
+    private static Task<IStorageFolder?> FindProgramFilesAsync(TopLevel owner) =>
+        owner.StorageProvider.TryGetFolderFromPathAsync(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
 }

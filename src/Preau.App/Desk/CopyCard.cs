@@ -7,7 +7,8 @@ using Preau.Core.Settings;
 namespace Preau.App.Desk;
 
 /// <summary>Une copie gardée, telle qu'on la montre : une feuille à la couleur de son mode.</summary>
-internal sealed class CopyCard(StoredCopy copy, PreauSettings settings, int index)
+/// <param name="showsOwner">Vrai quand les copies de plusieurs élèves se suivent.</param>
+internal sealed class CopyCard(StoredCopy copy, PreauSettings settings, int index, bool showsOwner = false)
 {
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
     private static readonly double[] Tilts = [-2, 1.5, 2];
@@ -25,15 +26,24 @@ internal sealed class CopyCard(StoredCopy copy, PreauSettings settings, int inde
 
     public double Tilt { get; } = Tilts[index % Tilts.Length];
 
-    public string Date => Day(Start) + Start.ToString(" MMMM", French);
+    /// <summary>L'élève, ou null si toutes les copies sont à la même personne.</summary>
+    public string? Owner { get; } = showsOwner ? settings.FindStudent(copy.StudentId)?.Label : null;
+
+    /// <summary>« Maths », ou « Camille, Maths ».</summary>
+    public string OwnedMode => Owner is null ? Mode : $"{Owner}, {Mode}";
+
+    public string Date => Day(Start);
 
     public string LongDate => Capital(Start.ToString("dddd ", French)) + Date;
 
-    public string DayName => Capital(Start.ToString("dddd ", French)) + Day(Start);
+    public string DayName => Capital(Start.ToString("dddd ", French)) + DayNumber(Start);
 
     public string Month => Capital(Start.ToString(Start.Year == DateTime.Now.Year ? "MMMM" : "MMMM yyyy", French));
 
     public string Time => Start.ToString("H' h 'mm", French);
+
+    /// <summary>« 14 h 10 », ou « 14 h 10, Camille » s'il faut dire de qui elle est.</summary>
+    public string OwnedTime => Owner is null ? Time : $"{Time}, {Owner}";
 
     public bool IsOnKey => copy.Record.DeliveredToKey;
 
@@ -42,7 +52,10 @@ internal sealed class CopyCard(StoredCopy copy, PreauSettings settings, int inde
     private static int PositionOf(PreauSettings settings, string mode) =>
         Math.Max(0, settings.Modes.Select((m, i) => (m.Name, i)).FirstOrDefault(m => m.Name == mode).i);
 
-    private static string Day(DateTime date) => date.Day == 1 ? "1er" : date.Day.ToString(French);
+    /// <summary>« 1er janvier ».</summary>
+    public static string Day(DateTime date) => DayNumber(date) + date.ToString(" MMMM", French);
+
+    private static string DayNumber(DateTime date) => date.Day == 1 ? "1er" : date.Day.ToString(French);
 
     private static string Capital(string text) => char.ToUpper(text[0], French) + text[1..];
 }

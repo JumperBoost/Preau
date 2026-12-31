@@ -1,11 +1,37 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:k="using:Preau.App.Desk"
+             xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
              x:Class="Preau.App.Desk.CopiesView" x:DataType="k:CopiesPage" ClipToBounds="False">
   <DockPanel ClipToBounds="False">
     <Panel DockPanel.Dock="Bottom" Classes="etroit">
       <Border BorderThickness="0,2,0,0" BorderBrush="{DynamicResource Encre}" Padding="0,14,0,20" IsVisible="{Binding !IsEmpty}">
         <k:CopyActions />
       </Border>
+    </Panel>
+    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Filters}" Margin="0,0,0,12" IsVisible="{Binding Filters.Count}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel ItemSpacing="10" LineSpacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="k:StudentFilter">
+          <Button Classes="preau contour choix" Classes.retenu="{Binding IsSelected}" Content="{Binding Label}"
+                  Command="{Binding $parent[k:CopiesView].((k:CopiesPage)DataContext).FilterCommand}" CommandParameter="{Binding}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8" IsVisible="{Binding IsTrash}">
+      <Button DockPanel.Dock="Right" Classes="preau contour petit" Content="Revenir aux copies" Command="{Binding LeaveTrashCommand}" />
+      <TextBlock Classes="fort" Text="Corbeille" FontSize="{DynamicResource T24}" VerticalAlignment="Center" />
+    </DockPanel>
+    <Panel DockPanel.Dock="Bottom" IsVisible="{Binding !IsTrash}">
+      <Button Classes="preau lien" Command="{Binding ShowTrashCommand}" FontSize="{DynamicResource T18}" HorizontalAlignment="Left" Margin="0,10,0,14"
+              IsVisible="{Binding TrashText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="{Binding TrashText}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <d:Picture Source="corbeille" Width="24" Height="24" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding TrashText}" TextDecorations="Underline" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
     </Panel>
     <k:EmptyCopies DockPanel.Dock="Top" Margin="0,16,0,0" IsVisible="{Binding IsEmpty}" />
     <ScrollViewer Classes="page">
@@ -29,7 +55,7 @@
                               <TextBlock Classes="fort" Text="{Binding Card.DayName}" FontSize="{DynamicResource T21}" />
                             </Border>
                             <TextBlock Grid.Column="1" Text="{Binding Card.Time}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Text="{Binding Card.Mode}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" Text="{Binding Card.OwnedMode}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                             <k:KeyMark Grid.Column="3" DataContext="{Binding Card}" IsOnPaper="True" VerticalAlignment="Center" />
                           </Grid>
                         </Panel>

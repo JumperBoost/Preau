@@ -40,9 +40,12 @@
                 <Button Classes="preau objet" Command="{Binding $parent[k:ModesView].((k:ModesPage)DataContext).EditCommand}" CommandParameter="{Binding}"
                         AutomationProperties.Name="{Binding Mode.Name, StringFormat='Changer le mode {0}'}" ToolTip.Tip="Changer le nom ou la couleur">
                   <Border Classes="colonne" Classes.serree="{Binding !$parent[k:ModesView].((k:ModesPage)DataContext).HasRoom}" Background="{Binding Color}" Height="62" Padding="6,0">
-                    <Viewbox StretchDirection="DownOnly" VerticalAlignment="Center">
-                      <TextBlock Classes="fort" Text="{Binding Mode.Name}" FontSize="{DynamicResource T19}" Foreground="White" TextAlignment="Center" MaxWidth="150" />
-                    </Viewbox>
+                    <Panel TextElement.Foreground="White">
+                      <Viewbox StretchDirection="DownOnly" VerticalAlignment="Center" Margin="0,8">
+                        <TextBlock Classes="fort" Text="{Binding Mode.Name}" FontSize="{DynamicResource T19}" TextAlignment="Center" MaxWidth="150" />
+                      </Viewbox>
+                      <d:Picture Source="crayon" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,-2,0" />
+                    </Panel>
                   </Border>
                 </Button>
               </DataTemplate>

@@ -43,11 +43,10 @@ public static unsafe partial class WindowsAccounts
     }
 
     /// <summary>Le compte de l'élève quand il n'y a pas à hésiter : le seul compte standard, ou le seul compte.</summary>
-    public static string? FindOnlyStudent(string? examSid)
+    public static WindowsAccount? FindOnlyStudent(IReadOnlyList<WindowsAccount> accounts)
     {
-        IReadOnlyList<WindowsAccount> accounts = List(examSid);
         WindowsAccount[] standard = [.. accounts.Where(a => !a.IsAdministrator)];
-        return standard.Length == 1 ? standard[0].Sid : accounts.Count == 1 ? accounts[0].Sid : null;
+        return standard.Length == 1 ? standard[0] : accounts.Count == 1 ? accounts[0] : null;
     }
 
     /// <summary>USER_INFO_3.</summary>

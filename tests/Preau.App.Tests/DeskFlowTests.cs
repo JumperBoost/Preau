@@ -39,7 +39,7 @@ public class DeskFlowTests
 
         Assert.False(flow.Status.IsReady);
         Assert.Equal("Loupe", flow.Status.Detail);
-        Assert.Equal("attention", flow.Lines[0].Sign);
+        Assert.Equal("attention", flow.Lines[1].Sign);
     }
 
     [AvaloniaFact]
@@ -270,7 +270,8 @@ public class DeskFlowTests
         await flow.OpenKitCommand.ExecuteAsync(null);
         KitPage page = (KitPage)flow.Page!;
 
-        await page.AddCommand.ExecuteAsync(null);
+        page.AddCommand.Execute(null);
+        await page.AddFileCommand.ExecuteAsync(null);
         await page.SaveCommand.ExecuteAsync(null);
         KitItem added = Assert.Single(page.Items, i => i.IsCustom);
         Assert.Equal("ajout-dictionnaire.oxt", _pc.CopiedExtension);
@@ -289,11 +290,9 @@ public class DeskFlowTests
 
         page.Look.SetThemeCommand.Execute(ThemeChoice.Dark);
         page.HideAccountCommand.Execute(null);
-        page.StudentName = " Nom ";
 
         Assert.Equal(ThemeChoice.Dark, _looks[^1].Theme);
         Assert.True(_pc.Saved!.HideAccount);
-        Assert.Equal("Nom", _pc.Saved.StudentName);
         Assert.True(page.IsAccountHidden);
     }
 
@@ -334,31 +333,6 @@ public class DeskFlowTests
     }
 
     [AvaloniaFact]
-    public async Task The_student_is_told_about_a_missing_aid()
-    {
-        _pc.Reply = _pc.Reply with { Report = FakePc.Report(new CheckItem("lirecouleur", "LireCouleur", CheckState.Missing, "lirecouleur")) };
-        StudentFlow flow = new(_pc, new PreauSettings(), new FakeDesk.Clock(), _looks.Add);
-        await flow.RefreshAsync();
-
-        Assert.Equal("Prêt, mais il manque une aide", flow.Status.Title);
-        Assert.Equal("LireCouleur", flow.Status.Detail);
-    }
-
-    [AvaloniaFact]
-    public async Task The_student_goes_to_the_sign_in_screen()
-    {
-        StudentFlow flow = new(_pc, new PreauSettings { HideAccount = true }, new FakeDesk.Clock(), _looks.Add);
-        await flow.RefreshAsync();
-        Assert.Equal("Prêt pour un contrôle", flow.Status.Title);
-
-        flow.LeaveCommand.Execute(null);
-        await flow.Departure.ContinueCommand.ExecuteAsync(null);
-
-        Assert.Contains(_pc.Requests, r => r.Kind == RequestKind.ShowAccount);
-        Assert.True(_pc.SignInShown);
-    }
-
-    [AvaloniaFact]
     public async Task An_administrator_can_start_an_exam_too()
     {
         DeskFlow flow = Create();
@@ -386,18 +360,114 @@ public class DeskFlowTests
     }
 
     [AvaloniaFact]
-    public void The_student_changes_the_look_through_the_service()
+    public async Task A_deleted_copy_waits_in_the_trash_and_can_come_back()
     {
-        StudentFlow flow = new(_pc, new PreauSettings(), new FakeDesk.Clock(), _looks.Add);
+        DeskFlow flow = Create();
+        await flow.OpenCopiesCommand.ExecuteAsync(null);
+        CopiesPage page = (CopiesPage)flow.Page!;
+        Assert.Null(page.TrashText);
 
-        flow.Look.SetFontCommand.Execute(FontChoice.OpenDyslexic);
+        page.AskDeleteCommand.Execute(null);
+        Assert.True(page.IsDeleting);
+        page.KeepCopyCommand.Execute(null);
+        Assert.Equal(4, _pc.Copies.Count);
+        page.AskDeleteCommand.Execute(null);
+        await page.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal((3, "Corbeille, 1 copie"), (_pc.Copies.Count, page.TrashText));
 
-        Assert.Equal(FontChoice.OpenDyslexic, Assert.Single(_pc.Requests).Appearance!.Font);
-        Assert.Single(_looks);
+        await page.ShowTrashCommand.ExecuteAsync(null);
+        Assert.False(page.CanAct);
+        Assert.Equal("Supprimée le 5 janvier.\nGardée jusqu'au 4 février.", page.TrashDates);
+        await page.RestoreCommand.ExecuteAsync(null);
+        Assert.Equal((4, false, null), (_pc.Copies.Count, page.IsTrash, page.TrashText));
+    }
+
+    [AvaloniaFact]
+    public async Task Copies_can_be_filtered_by_pupil_and_go_to_the_key_under_the_right_name()
+    {
+        AddSecondStudent();
+        _pc.Keys = [FakeDesk.Teacher];
+        DeskFlow flow = Create();
+        await flow.OpenCopiesCommand.ExecuteAsync(null);
+        CopiesPage page = (CopiesPage)flow.Page!;
+        Assert.Equal(["Tous", "Camille", "Alix"], page.Filters.Select(f => f.Label));
+
+        await page.FilterCommand.ExecuteAsync(page.Filters[2]);
+        CopyCard only = Assert.Single(page.Months.SelectMany(m => m.Copies)).Card;
+        Assert.Equal("eleve-2", only.Copy.StudentId);
+        await page.DeliverCommand.ExecuteAsync(null);
+        Assert.Equal("Alix", _pc.DeliveredName);
+    }
+
+    [AvaloniaFact]
+    public async Task A_pupil_is_added_linked_then_removed_without_losing_copies()
+    {
+        DeskFlow flow = Create();
+        await flow.RefreshAsync();
+        Assert.Equal(("1", "Élève", "relié à son compte"), (flow.Lines[0].Number, flow.Lines[0].Name, flow.Lines[0].Value));
+        await flow.OpenStudentsCommand.ExecuteAsync(null);
+        StudentsPage page = (StudentsPage)flow.Page!;
+        Assert.False(Assert.Single(page.Students).CanRemove);
+
+        page.AddCommand.Execute(null);
+        StudentRow added = page.Students[1];
+        Assert.Equal("Élève 2", added.Label);
+        added.Name = " Alix ";
+        Assert.Equal(["Aucun", "Parent"], added.Accounts.Select(a => a.Name)); // Celui de Camille est déjà pris.
+        added.Accounts[1].Command.Execute(null);
+        Student saved = _pc.Saved!.Students[1];
+        Assert.Equal(("eleve-2", "Alix", "S-1-5-21-1"), (saved.Id, saved.Name, saved.AccountSid));
+
+        page.RemoveCommand.Execute(page.Students[0]);
+        Assert.Equal("Alix", Assert.Single(page.Students).Name);
+        Assert.Equal("4 copies", Assert.Single(page.Removed).CopiesText);
+        page.PutBackCommand.Execute(page.Removed[0]);
+        Assert.Equal(2, page.Students.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task A_software_folder_shows_its_programs_before_it_is_accepted()
+    {
+        _pc.Folder = "%ProgramFiles%/PDF24"; // Sous Linux, ce dossier n'a pas d'autre nom.
+        _pc.Programs.AddRange(["pdf24.exe", "pdf24-Creator.exe"]);
+        DeskFlow flow = Create();
+        await flow.OpenKitCommand.ExecuteAsync(null);
+        KitPage page = (KitPage)flow.Page!;
+
+        page.AddCommand.Execute(null);
+        await page.AddFolderCommand.ExecuteAsync(null);
+        Assert.Equal("2 programmes seront permis : pdf24.exe, pdf24-Creator.exe", page.Editor!.Programs);
         Assert.Null(_pc.Saved);
+        await page.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(["%ProgramFiles%/PDF24/*"], Assert.Single(_pc.Saved!.CustomAids).Paths);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(@"C:\Program Files")]
+    [InlineData(@"C:\Windows\System32")]
+    [InlineData(@"C:\Users\Camille\Jeux")]
+    [InlineData(@"D:\Outils")]
+    public async Task A_folder_that_would_open_too_much_is_refused(string folder)
+    {
+        _pc.Folder = folder;
+        _pc.Programs.Add("jeu.exe");
+        DeskFlow flow = Create();
+        await flow.OpenKitCommand.ExecuteAsync(null);
+        KitPage page = (KitPage)flow.Page!;
+
+        await page.AddFolderCommand.ExecuteAsync(null);
+
+        Assert.Null(page.Editor);
+        Assert.Contains("Program Files", page.Note, StringComparison.Ordinal);
+    }
+
+    private void AddSecondStudent()
+    {
+        _pc.Settings = _pc.Settings with { Students = [.. _pc.Settings.Students, new Student { Id = "eleve-2", Name = "Alix" }] };
+        _pc.Copies.Add(FakePc.Copy(new DateTime(2026, 12, 11, 8, 5, 0, DateTimeKind.Local), "Contrôle", isOnKey: false, "eleve-2"));
     }
 
     private static SheetRow Row(VersionPage page, string title) => page.Rows.Single(r => r.Title == title);
 
-    private DeskFlow Create() => new(_pc, new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock(), _looks.Add);
+    private DeskFlow Create() => new(_pc, new SetupFlowTests.FakeKit(), _pc.Settings, new FakeDesk.Clock(), _looks.Add);
 }

@@ -17,13 +17,16 @@
   </UserControl.Resources>
   <Grid RowDefinitions="Auto,*" ClipToBounds="False">
     <DockPanel Margin="56,28,56,14" MinHeight="82" TextElement.Foreground="White">
-      <Button DockPanel.Dock="Left" Classes="preau table" Width="50" Height="50" Padding="0" Margin="0,0,22,0" VerticalAlignment="Center"
-              Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" ToolTip.Tip="Retour à l'accueil" AutomationProperties.Name="Retour à l'accueil">
-        <ThemeVariantScope RequestedThemeVariant="Light">
-          <d:Picture Source="retour" Width="24" Height="24" />
-        </ThemeVariantScope>
+      <Button DockPanel.Dock="Left" Classes="preau table icone" Margin="0,0,22,0" VerticalAlignment="Center"
+              Command="{Binding Back}" ToolTip.Tip="Retour à l'accueil" AutomationProperties.Name="Retour à l'accueil">
+        <d:Picture Source="retour" />
       </Button>
-      <Button DockPanel.Dock="Right" Classes="preau table" Height="50" FontSize="{DynamicResource T18}" Content="Ajouter une aide" Command="{Binding AddCommand}" VerticalAlignment="Center" />
+      <Button DockPanel.Dock="Right" Classes="preau table" Height="50" FontSize="{DynamicResource T18}" Command="{Binding AddCommand}" VerticalAlignment="Center" AutomationProperties.Name="Ajouter une aide">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <d:Picture Source="plus" Width="22" Height="22" VerticalAlignment="Center" />
+          <TextBlock Text="Ajouter une aide" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
       <StackPanel Margin="0,0,16,0">
         <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T38}" />
         <TextBlock Text="{Binding Text}" />
@@ -57,18 +60,32 @@
             <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" />
           </Border>
 
+          <Border DockPanel.Dock="Top" Background="White" CornerRadius="10" Padding="24,18" Margin="0,0,0,16" IsVisible="{Binding IsChoosing}">
+            <StackPanel Spacing="14">
+              <TextBlock Classes="fort" Text="Que faut-il ajouter ?" FontSize="{DynamicResource T21}" />
+              <WrapPanel ItemSpacing="12" LineSpacing="10">
+                <Button Classes="preau contour petit" Content="Un programme ou une extension" Command="{Binding AddFileCommand}" />
+                <Button Classes="preau contour petit" Content="Tout le dossier d'un logiciel" Command="{Binding AddFolderCommand}" />
+                <Button Classes="preau doux petit" Content="Annuler" Command="{Binding CancelCommand}" />
+              </WrapPanel>
+              <TextBlock Text="Le dossier entier sert aux logiciels faits de plusieurs programmes, comme PDF24." FontSize="{DynamicResource T17}" />
+            </StackPanel>
+          </Border>
           <Border DockPanel.Dock="Top" Background="White" CornerRadius="10" Padding="24,18" Margin="0,0,0,16" DataContext="{Binding Editor}"
                   IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}" x:DataType="k:AidEditor">
             <StackPanel Spacing="12">
               <TextBlock Classes="fort" Text="{Binding FileName, StringFormat='Ajouter {0}'}" FontSize="{DynamicResource T21}" />
-              <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="14">
+              <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="14">
                 <TextBox Classes="preau" MaxLength="30" Text="{Binding Name}" PlaceholderText="Nom de l'aide" AutomationProperties.Name="Nom de l'aide" />
-                <TextBox Grid.Column="1" Classes="preau" MaxLength="50" Text="{Binding Description}" PlaceholderText="À quoi elle sert" AutomationProperties.Name="À quoi elle sert" />
+                <TextBox Grid.Column="1" Classes="preau" MaxLength="50" Text="{Binding Description}" PlaceholderText="Son rôle" AutomationProperties.Name="À quoi elle sert" />
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
                   <Button Classes="preau doux" Height="50" FontSize="{DynamicResource T18}" Content="Annuler" Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).CancelCommand}" />
                   <Button Classes="preau" Height="50" FontSize="{DynamicResource T18}" Content="Ajouter" Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).SaveCommand}" IsEnabled="{Binding CanSave}" />
                 </StackPanel>
               </Grid>
+              <ScrollViewer MaxHeight="130" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsFolder}">
+                <TextBlock Text="{Binding Programs}" FontSize="{DynamicResource T17}" Margin="0,0,16,0" />
+              </ScrollViewer>
               <TextBlock Text="Elle sera coupée dans tous les modes. La page Modes permet ensuite de la cocher." FontSize="{DynamicResource T17}" />
             </StackPanel>
           </Border>
@@ -99,14 +116,13 @@
                             </ItemsPanelTemplate>
                           </ItemsControl.ItemsPanel>
                         </ItemsControl>
-                        <Button Classes="preau lien" FontSize="{DynamicResource T17}" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}"
+                        <Button Classes="preau lien petite" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}" ToolTip.Tip="Enlever de la trousse"
                                 Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).RemoveCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Enlever {0}'}">
-                          <TextBlock Text="Enlever" TextDecorations="Underline" />
+                          <d:Picture Source="corbeille" />
                         </Button>
-                        <Button Classes="preau lien" FontSize="{DynamicResource T17}" HorizontalAlignment="Right" IsVisible="{Binding CanReplace}" IsEnabled="{Binding !IsBusy}"
-                                Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}"
-                                AutomationProperties.Name="{Binding Name, StringFormat='Remplacer {0}'}" ToolTip.Tip="Choisir une version plus récente">
-                          <TextBlock Text="Remplacer" TextDecorations="Underline" />
+                        <Button Classes="preau lien petite" HorizontalAlignment="Right" IsVisible="{Binding CanReplace}" IsEnabled="{Binding !IsBusy}" ToolTip.Tip="Choisir une version plus récente"
+                                Command="{Binding $parent[k:KitView].((k:KitPage)DataContext).ActCommand}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding Name, StringFormat='Remplacer {0}'}">
+                          <d:Picture Source="actualiser" />
                         </Button>
                       </StackPanel>
                       <StackPanel VerticalAlignment="Center">

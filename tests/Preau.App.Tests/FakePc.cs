@@ -5,6 +5,7 @@ using Preau.Core.Link;
 using Preau.Core.Locking;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
+using Preau.Windows.Accounts;
 
 namespace Preau.App.Tests;
 
@@ -14,6 +15,15 @@ internal sealed class FakePc : IDesk
     public List<Request> Requests { get; } = [];
 
     public List<string> Missing { get; } = [];
+
+    /// <summary>Ce que le service garde : les réglages que Gestion écrit s'y retrouvent.</summary>
+    public PreauSettings Settings { get; set; } = new() { Students = [new Student { Id = Student.FirstId, Name = "Camille", AccountSid = Account }] };
+
+    public const string Account = "S-1-5-21-2";
+
+    public Dictionary<string, Preferences> Preferences { get; } = [];
+
+    public List<WindowsAccount> Accounts { get; } = [new("S-1-5-21-1", "Parent", IsAdministrator: true), new(Account, "Camille", IsAdministrator: false)];
 
     public List<StoredCopy> Copies { get; } =
     [
@@ -33,13 +43,22 @@ internal sealed class FakePc : IDesk
 
     public PreauSettings? Saved { get; private set; }
 
+    public List<StoredCopy> Trash { get; } = [];
+
     public IReadOnlyList<UsbKey> Keys { get; set; } = [];
 
     public UsbKey? Delivered { get; private set; }
 
     public DeliveryProblem Problem { get; set; }
 
+    /// <summary>Le nom écrit sur la clé.</summary>
+    public string? DeliveredName { get; private set; }
+
     public string? File { get; set; }
+
+    public string? Folder { get; set; }
+
+    public List<string> Programs { get; } = [];
 
     public string? CopiedExtension { get; private set; }
 
@@ -68,22 +87,48 @@ internal sealed class FakePc : IDesk
     public Task<Reply> SendAsync(Request request, TimeSpan? timeout = null)
     {
         Requests.Add(request);
+        switch (request.Kind)
+        {
+            case RequestKind.DeleteCopy:
+                Move(request, Copies, Trash, FakeDesk.Morning);
+                break;
+            case RequestKind.RestoreCopy:
+                Move(request, Trash, Copies, null);
+                break;
+            case RequestKind.SetPreferences:
+                Preferences[request.StudentId!] = request.Preferences!;
+                break;
+        }
+
         return Task.FromResult(Reply);
     }
 
+    private static void Move(Request request, List<StoredCopy> from, List<StoredCopy> to, DateTimeOffset? deleted)
+    {
+        StoredCopy copy = from.Single(c => c.StudentId == request.StudentId && c.Folder == request.CopyFolder);
+        from.Remove(copy);
+        to.Add(copy with { Record = copy.Record with { Deleted = deleted } });
+    }
+
+    public PreauSettings LoadSettings() => Settings;
+
+    public Preferences LoadPreferences(string studentId) => Preferences.GetValueOrDefault(studentId) ?? new Preferences();
+
+    public IReadOnlyList<WindowsAccount> ListAccounts(string examAccount) => Accounts;
+
     public bool IsInstalled(IReadOnlyList<string> paths) => !paths.Any(Missing.Contains);
 
-    public IReadOnlyList<StoredCopy> ListCopies() => Copies;
+    public IReadOnlyList<StoredCopy> ListCopies(IEnumerable<string> studentIds) => [.. Copies.Where(c => studentIds.Contains(c.StudentId))];
 
-    public void OpenCopy(string folder) => Opened = folder;
+    public IReadOnlyList<StoredCopy> ListDeletedCopies() => Trash;
 
-    public void OpenAllCopies() => Opened = "toutes";
+    public void OpenCopy(StoredCopy copy) => Opened = copy.Folder;
 
     public Task<IReadOnlyList<UsbKey>> ListKeysAsync() => Task.FromResult(Keys);
 
     public Task<DeliveryResult> DeliverAsync(UsbKey key, StoredCopy copy, string studentName)
     {
-        Delivered = key;
+        (Delivered, DeliveredName) = (key, studentName);
         if (Problem == DeliveryProblem.None)
         {
             Copies[Copies.IndexOf(copy)] = copy with { Record = copy.Record with { DeliveredToKey = true } };
@@ -92,9 +137,13 @@ internal sealed class FakePc : IDesk
         return Task.FromResult(new DeliveryResult(Problem, "Copie"));
     }
 
-    public void SaveSettings(PreauSettings settings) => Saved = settings;
+    public void SaveSettings(PreauSettings settings) => Settings = Saved = settings;
 
-    public Task<string?> ChooseFileAsync(bool withExtensions) => Task.FromResult(File);
+    public Task<string?> ChooseFileAsync() => Task.FromResult(File);
+
+    public Task<string?> ChooseFolderAsync() => Task.FromResult(Folder);
+
+    public IReadOnlyList<string> ListPrograms(string folder) => Programs;
 
     public void CopyExtension(string file, string name) => CopiedExtension = name;
 
@@ -108,12 +157,13 @@ internal sealed class FakePc : IDesk
 
     public void StartRemoval() => RemovalStarted = true;
 
-    public void StartManagement()
-    {
-    }
+    /// <summary>Faux : la personne a répondu « Non » à Windows.</summary>
+    public bool ManagementAllowed { get; set; } = true;
+
+    public bool StartManagement() => ManagementAllowed;
 
     public void ShowSignIn() => SignInShown = true;
 
-    private static StoredCopy Copy(DateTime start, string mode, bool isOnKey) =>
-        new(start.ToString("s", System.Globalization.CultureInfo.InvariantCulture), new CopyRecord { Start = start, ModeName = mode, DeliveredToKey = isOnKey });
+    public static StoredCopy Copy(DateTime start, string mode, bool isOnKey, string student = Student.FirstId) =>
+        new(start.ToString("s", System.Globalization.CultureInfo.InvariantCulture), new CopyRecord { Start = start, ModeName = mode, DeliveredToKey = isOnKey }, student);
 }

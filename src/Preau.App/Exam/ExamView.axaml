@@ -10,6 +10,53 @@
           <d:Picture Source="{Binding Selected.Picture}" Width="430" Height="720" HorizontalAlignment="Right" VerticalAlignment="Top" />
           <d:Paper MarginWidth="92" IsLong="True" Margin="60,40,420,0" />
 
+          <!-- Choix de l'élève -->
+          <Panel Margin="60,40,420,0" IsVisible="{Binding Page, Converter={x:Static e:PageIs.Who}}">
+            <StackPanel>
+              <StackPanel Margin="122,22,32,0">
+                <ContentControl Classes="entete" Content="{Binding Today}" />
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,18,0,2" ClipToBounds="False">
+                  <TextBlock Classes="titre" Text="Qui passe le contrôle ?" />
+                </Viewbox>
+                <TextBlock Text="Choisir son nom, pour retrouver ses préférences et ranger la copie au bon endroit." Margin="0,0,0,22" />
+              </StackPanel>
+              <ScrollViewer Height="{Binding StudentsHeight}" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
+                <ItemsControl ItemsSource="{Binding Students}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="e:StudentChoice">
+                      <Button Classes="mode" Classes.choisi="{Binding IsSelected}" Height="84"
+                              Command="{Binding $parent[UserControl].((e:ExamFlow)DataContext).SelectStudentCommand}" CommandParameter="{Binding}"
+                              AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Hint}">
+                        <Panel>
+                          <Border Margin="94,0,0,0" BorderThickness="0,2,0,0" BorderBrush="{DynamicResource Encre}" />
+                          <DockPanel Margin="122,0,28,0" VerticalAlignment="Center">
+                            <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,0,24,0" ClipToBounds="False">
+                              <Border BorderThickness="3" BorderBrush="{DynamicResource Encre}" />
+                              <d:Picture Source="coche-case" Width="66" Height="60" Margin="-6,-16,-16,0" IsVisible="{Binding IsSelected}"
+                                         HorizontalAlignment="Left" VerticalAlignment="Top" />
+                            </Panel>
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,3" ClipToBounds="False">
+                              <StackPanel Spacing="2" MaxWidth="560" ClipToBounds="False">
+                                <Border Classes="fluo" Classes.choisi="{Binding IsSelected}">
+                                  <TextBlock Text="{Binding Name}" FontSize="{DynamicResource T26}" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="540" />
+                                </Border>
+                                <TextBlock Text="{Binding Hint}" FontSize="{DynamicResource T19}" IsVisible="{Binding Hint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                            </Viewbox>
+                          </DockPanel>
+                        </Panel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+              <Border Height="2" Background="{DynamicResource Encre}" Margin="94,0,0,0" />
+              <d:RuledPaper Line="{DynamicResource LigneFine}" Height="170" Margin="94,0,0,0" />
+            </StackPanel>
+            <Button Classes="preau" Height="64" Padding="44,0" Margin="122,0,32,44" FontSize="{DynamicResource T24}" Content="Continuer" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    IsDefault="True" Command="{Binding ContinueAsStudentCommand}" />
+          </Panel>
+
           <!-- Choix du mode -->
           <Panel Margin="60,40,420,0" IsVisible="{Binding Page, Converter={x:Static e:PageIs.Choice}}">
             <StackPanel>
@@ -18,7 +65,12 @@
                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,18,0,2" ClipToBounds="False">
                   <TextBlock Classes="titre" Text="Quel contrôle aujourd'hui ?" />
                 </Viewbox>
-                <TextBlock Text="Choisir un mode. En cas de doute, demander au professeur." Margin="0,0,0,22" />
+                <DockPanel Margin="0,0,0,22">
+                  <Button DockPanel.Dock="Right" Classes="preau lien" Command="{Binding ChangeStudentCommand}" Margin="16,0,0,0" IsVisible="{Binding HasStudents}">
+                    <TextBlock Text="Ce n'est pas moi" TextDecorations="Underline" TextWrapping="NoWrap" />
+                  </Button>
+                  <TextBlock Text="Choisir un mode. En cas de doute, demander au professeur." />
+                </DockPanel>
               </StackPanel>
               <ScrollViewer Height="{Binding ModesHeight}" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
                 <ItemsControl ItemsSource="{Binding Modes}" x:Name="ModeList">

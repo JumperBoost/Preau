@@ -4,6 +4,7 @@ using Preau.App.Sheets;
 using Preau.Core.Checks;
 using Preau.Core.Link;
 using Preau.Core.Updates;
+using Preau.Windows.Accounts;
 using Preau.Windows.Install;
 
 namespace Preau.App.Setup;
@@ -24,6 +25,8 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
     private readonly SheetRow _password = new("Mot de passe", "Facultatif. Sans lui, l'élève ouvre le compte en un clic.") { Password = "" };
     private readonly List<KitChoice> _choices = [];
     private bool _hasAccount;
+    private SheetRow? _studentRow;
+    private WindowsAccount? _studentAccount;
 
     /// <summary>Ce que l'administrateur veut faire d'une chose de la trousse.</summary>
     private sealed class KitChoice(KitEntry entry, SheetRow row)
@@ -127,10 +130,33 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
             [
                 new SheetRow("Rien de personnel dedans", "Il est remis à neuf avant chaque contrôle.", "coche"),
                 _password,
+                _studentRow ??= CreateStudentRow(),
             ],
             new SheetButton("Retour", ShowWindowsAsync, ButtonLook.Soft),
             new SheetButton("Continuer", ShowKitAsync));
         return Task.CompletedTask;
+    }
+
+    /// <summary>D'autres élèves pourront être ajoutés plus tard, dans Gestion.</summary>
+    private SheetRow CreateStudentRow()
+    {
+        IReadOnlyList<WindowsAccount> accounts = machine.ListAccounts();
+        SheetRow row = new("Compte habituel de l'élève", "Pour y retrouver ses copies et ses préférences.");
+        WindowsAccount?[] choices = [.. accounts, null];
+        row.Buttons = [.. choices.Select(a => new SheetButton(a?.Name ?? "Plus tard", () => ChooseAsync(a), ButtonLook.Choice) { Subject = row.Title })];
+        ChooseAsync(WindowsAccounts.FindOnlyStudent(accounts));
+        return row;
+
+        Task ChooseAsync(WindowsAccount? account)
+        {
+            _studentAccount = account;
+            foreach ((SheetButton button, WindowsAccount? choice) in row.Buttons.Zip(choices))
+            {
+                button.IsSelected = choice == account;
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     private Task ShowKitAsync()
@@ -186,6 +212,7 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
         if (!_hasAccount)
         {
             rows.Add(new SheetRow("Compte Examen", string.IsNullOrEmpty(_password.Password) ? "Un compte Windows standard, sans mot de passe" : "Un compte Windows standard, avec mot de passe"));
+            rows.Add(new SheetRow("Espace de l'élève", _studentAccount is null ? "À relier plus tard à son compte, dans Gestion" : $"Dans le compte Windows « {_studentAccount.Name} »"));
         }
 
         if (wanted.Length > 0)
@@ -292,7 +319,7 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
     private async Task CreateAccountAsync()
     {
         Reply reply = await machine.SendAsync(
-            new Request { Kind = RequestKind.CreateAccount, Password = _password.Password }, AccountTimeout);
+            new Request { Kind = RequestKind.CreateAccount, Password = _password.Password, StudentAccount = _studentAccount?.Sid ?? "" }, AccountTimeout);
         if (!reply.Ok)
         {
             throw new InvalidOperationException(reply.Message ?? "Le compte n'a pas pu être créé.");

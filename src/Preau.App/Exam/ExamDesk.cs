@@ -4,12 +4,13 @@ using Preau.Core.Copies;
 using Preau.Core.LibreOffice;
 using Preau.Core.Link;
 using Preau.Core.Settings;
+using Preau.Core.Storage;
 using Preau.Windows.Sessions;
 
 namespace Preau.App.Exam;
 
 /// <summary>Le vrai bureau de l'élève, avec les droits du compte de contrôle.</summary>
-internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings) : IExamDesk
+internal sealed partial class ExamDesk(PreauPaths paths) : IExamDesk
 {
     private readonly LinkClient _link = new();
 
@@ -63,8 +64,11 @@ internal sealed partial class ExamDesk(PreauPaths paths, PreauSettings settings)
 
     public Task<IReadOnlyList<UsbKey>> ListKeysAsync() => UsbKey.ListAsync();
 
-    public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work) =>
-        Task.Run(() => KeyDelivery.Deliver(key.Root, settings.StudentName, start, [.. work.Files, .. work.Pdfs]));
+    public Preferences LoadPreferences(string studentId) =>
+        new JsonStore<Preferences>(paths.Preferences(studentId), PreauJsonContext.Default.Preferences).Read() ?? new Preferences();
+
+    public Task<DeliveryResult> DeliverAsync(UsbKey key, string studentName, DateTimeOffset start, SavedWork work) =>
+        Task.Run(() => KeyDelivery.Deliver(key.Root, studentName, start, [.. work.Files, .. work.Pdfs]));
 
     public Task<bool> KeepExplorerInPlaceAsync() => Task.Run(ExplorerWindows.KeepInPlace);
 

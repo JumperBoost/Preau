@@ -7,12 +7,36 @@
       <TextBlock Classes="fort" Text="{Binding Selected.LongDate}" FontSize="{DynamicResource T20}" />
       <TextBlock Text="{Binding Selected.Time, StringFormat=', {0}'}" FontSize="{DynamicResource T20}" />
     </WrapPanel>
-    <UniformGrid Classes="boutons" ColumnSpacing="12" RowSpacing="10">
-      <Button Classes="preau" Classes.retenu="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
+    <TextBlock Classes="fort" Text="{Binding Selected.Owner}" FontSize="{DynamicResource T18}" IsVisible="{Binding Selected.Owner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding CanAct}">
+      <Button Classes="preau cle" Classes.retenu="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
               Content="Copier sur une clé" Command="{Binding DeliverCommand}" HorizontalAlignment="Stretch" Padding="12,0" />
-      <Button Classes="preau contour" Classes.table="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
-              Content="Ouvrir" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch" Padding="12,0" />
-    </UniformGrid>
+      <Button Classes="preau contour ouvrir" Classes.table="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
+              Content="Ouvrir" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch" />
+      <Button Classes="preau contour icone corbeille" Classes.table="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}" Width="56" Height="56"
+              Command="{Binding AskDeleteCommand}" ToolTip.Tip="Supprimer cette copie" AutomationProperties.Name="Supprimer cette copie">
+        <d:Picture Source="corbeille" />
+      </Button>
+    </Grid>
+
+    <StackPanel Spacing="10" IsVisible="{Binding IsDeleting}">
+      <TextBlock Classes="fort" Text="Supprimer cette copie ?" FontSize="{DynamicResource T18}" />
+      <TextBlock Text="{Binding DeleteText}" FontSize="{DynamicResource T18}" />
+      <Grid ColumnDefinitions="Auto,12,*">
+        <Button Classes="preau contour petit" Classes.table="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
+                Content="Garder" Command="{Binding KeepCopyCommand}" Padding="14,0" />
+        <Button Grid.Column="2" Classes="preau petit" Classes.retenu="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
+                Content="Supprimer" Command="{Binding DeleteCommand}" HorizontalAlignment="Stretch" Padding="8,0" />
+      </Grid>
+    </StackPanel>
+
+    <StackPanel Spacing="10" IsVisible="{Binding IsTrash}">
+      <TextBlock Text="{Binding TrashDates}" FontSize="{DynamicResource T18}" />
+      <Button Classes="preau" Classes.retenu="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
+              Content="Récupérer" Command="{Binding RestoreCommand}" HorizontalAlignment="Stretch" />
+    </StackPanel>
+
     <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     <ItemsControl ItemsSource="{Binding Keys}">
       <ItemsControl.ItemsPanel>
@@ -31,11 +55,29 @@
     </ItemsControl>
   </StackPanel>
   <UserControl.Styles>
-    <Style Selector="UniformGrid.boutons">
-      <Setter Property="Columns" Value="1" />
+    <Style Selector="Button.cle">
+      <Setter Property="Grid.ColumnSpan" Value="3" />
     </Style>
-    <Style Selector="d|Stage:etroit UniformGrid.boutons">
-      <Setter Property="Columns" Value="2" />
+    <Style Selector="Button.ouvrir">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+    <Style Selector="Button.corbeille">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="2" />
+      <Setter Property="Margin" Value="10,10,0,0" />
+    </Style>
+    <Style Selector="d|Stage:etroit Button.cle">
+      <Setter Property="Grid.ColumnSpan" Value="1" />
+    </Style>
+    <Style Selector="d|Stage:etroit Button.ouvrir">
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Margin" Value="10,0,0,0" />
+    </Style>
+    <Style Selector="d|Stage:etroit Button.corbeille">
+      <Setter Property="Grid.Row" Value="0" />
+      <Setter Property="Margin" Value="10,0,0,0" />
     </Style>
   </UserControl.Styles>
 </UserControl>

@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="using:Preau.App.Drawing" xmlns:k="using:Preau.App.Desk"
+             x:Class="Preau.App.Desk.StudentsView" x:DataType="k:StudentsPage" ClipToBounds="False">
+  <ScrollViewer Classes="page">
+    <StackPanel Classes="page">
+      <ItemsControl ItemsSource="{Binding Students}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="k:StudentRow">
+            <Border Classes="ligne" Padding="0,16">
+              <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <Button Grid.Column="2" Classes="preau contour icone" Margin="14,0,0,0" IsVisible="{Binding CanRemove}" ToolTip.Tip="Retirer cet élève. Ses copies restent."
+                          Command="{Binding $parent[k:StudentsView].((k:StudentsPage)DataContext).RemoveCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Label, StringFormat='Retirer {0}'}">
+                    <d:Picture Source="corbeille" />
+                  </Button>
+                  <TextBlock Grid.Column="1" Text="{Binding CopiesText}" FontSize="{DynamicResource T18}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                  <TextBox Classes="preau" MaxLength="60" PlaceholderText="Prénom Nom"
+                           Text="{Binding Name, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding Label, StringFormat='Nom de {0}'}" />
+                </Grid>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Left" Text="Compte Windows" FontSize="{DynamicResource T18}" Margin="0,13,16,0" VerticalAlignment="Top" />
+                  <ItemsControl ItemsSource="{Binding Accounts}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel ItemSpacing="10" LineSpacing="8" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="k:AccountChoice">
+                        <Button Classes="preau contour choix" Classes.retenu="{Binding IsSelected}" Command="{Binding Command}" MaxWidth="260" AutomationProperties.Name="{Binding Name}">
+                          <TextBlock Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <ItemsControl ItemsSource="{Binding Removed}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="k:StudentRow">
+            <Border Classes="ligne">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="preau contour choix" Content="Remettre" Margin="14,0,0,0"
+                        Command="{Binding $parent[k:StudentsView].((k:StudentsPage)DataContext).PutBackCommand}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding Label, StringFormat='Remettre {0}'}" />
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="fort" Text="{Binding Label, StringFormat='{}{0}, retiré'}" />
+                  <TextBlock Text="{Binding CopiesText}" FontSize="{DynamicResource T17}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Border Height="1" Background="{DynamicResource Ligne}" />
+      <Button Classes="preau contour petit" Margin="0,22,0,0" HorizontalAlignment="Left" Command="{Binding AddCommand}" AutomationProperties.Name="Ajouter un élève">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <d:Picture Source="plus" Width="22" Height="22" VerticalAlignment="Center" />
+          <TextBlock Text="Ajouter un élève" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <TextBlock Margin="0,16,0,0" FontSize="{DynamicResource T17}" Text="Le nom est facultatif : il sert à nommer la copie sur la clé. Tous partagent le compte Examen, et y disent qui ils sont avant de commencer." />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

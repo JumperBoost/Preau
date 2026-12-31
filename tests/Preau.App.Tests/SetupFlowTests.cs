@@ -4,6 +4,7 @@ using Preau.App.Setup;
 using Preau.App.Sheets;
 using Preau.Core.Checks;
 using Preau.Core.Link;
+using Preau.Windows.Accounts;
 using Preau.Windows.Install;
 
 namespace Preau.App.Tests;
@@ -54,7 +55,8 @@ public class SetupFlowTests
         await Press(flow, "Installer");
 
         Assert.True(pc.ProgramInstalled);
-        Assert.Equal("secret", pc.Requests.Single(r => r.Kind == RequestKind.CreateAccount).Password);
+        Request account = pc.Requests.Single(r => r.Kind == RequestKind.CreateAccount);
+        Assert.Equal(("secret", "S-1-5-21-2"), (account.Password, account.StudentAccount));
         Assert.Equal(["libreoffice", "cartable-fantastique"], kit.Installed);
         Assert.Equal("Préau est installé", flow.Title);
         Assert.All(flow.Rows, r => Assert.Equal("coche", r.Picture));
@@ -62,6 +64,26 @@ public class SetupFlowTests
         Assert.True(flow.CanLeave);
         await Press(flow, "Ouvrir Gestion");
         Assert.True(pc.ManagementOpened);
+    }
+
+    [AvaloniaFact]
+    public async Task The_administrator_says_which_account_is_the_pupils()
+    {
+        FakePc pc = new();
+        pc.Accounts.Add(new WindowsAccount("S-1-5-21-3", "Alix", IsAdministrator: false));
+        SetupFlow flow = new(pc, new FakeKit());
+        await flow.StartAsync();
+        await Press(flow, "Continuer");
+        SheetRow row = Row(flow, "Compte habituel de l'élève");
+        Assert.Equal("Plus tard", row.Buttons.Single(b => b.IsSelected).Label); // Deux comptes possibles : Préau ne devine pas.
+
+        await Press(row.Buttons.Single(b => b.Label == "Alix"));
+        Assert.Equal("Alix", row.Buttons.Single(b => b.IsSelected).Label);
+        await Press(flow, "Continuer");
+        await Press(flow, "Continuer");
+        Assert.Contains("Alix", Row(flow, "Espace de l'élève").Text, StringComparison.Ordinal);
+        await Press(flow, "Installer");
+        Assert.Equal("S-1-5-21-3", pc.Requests.Single(r => r.Kind == RequestKind.CreateAccount).StudentAccount);
     }
 
     [AvaloniaFact]
@@ -216,6 +238,10 @@ public class SetupFlowTests
         ];
 
         public WindowsFacts ReadFacts() => Facts;
+
+        public List<WindowsAccount> Accounts { get; } = [new("S-1-5-21-1", "Parent", IsAdministrator: true), new("S-1-5-21-2", "Camille", IsAdministrator: false)];
+
+        public IReadOnlyList<WindowsAccount> ListAccounts() => Accounts;
 
         public Task<Version?> FindNewerVersionAsync() => Task.FromResult(Newer);
 

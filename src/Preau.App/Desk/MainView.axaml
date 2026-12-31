@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:k="using:Preau.App.Desk"
+             x:Class="Preau.App.Desk.MainView" x:DataType="k:MainFlow"
+             FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T19}">
+  <DockPanel Background="{DynamicResource Table}">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="40,12,40,0" IsVisible="{Binding HasTabs}">
+      <Button Classes="preau onglet" Classes.ouvert="{Binding IsStudent}" Content="Élève" Command="{Binding ShowStudentCommand}" />
+      <Button Classes="preau onglet" Classes.ouvert="{Binding IsManaging}" Content="Gestion" Command="{Binding ShowManagementCommand}" />
+    </StackPanel>
+    <ContentControl Content="{Binding Current}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+      <ContentControl.DataTemplates>
+        <DataTemplate x:DataType="k:StudentFlow">
+          <k:StudentView />
+        </DataTemplate>
+        <DataTemplate x:DataType="k:DeskFlow">
+          <k:DeskView />
+        </DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
+  </DockPanel>
+
+  <UserControl.Styles>
+    <Style Selector="Button.onglet">
+      <Setter Property="Height" Value="42" />
+      <Setter Property="Padding" Value="22,0" />
+      <Setter Property="FontSize" Value="{DynamicResource T18}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.onglet:pointerover">
+      <Setter Property="Background" Value="#4A5780" />
+    </Style>
+    <Style Selector="Button.onglet.ouvert, Button.onglet.ouvert:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Fluo}" />
+      <Setter Property="Foreground" Value="{DynamicResource SurFluo}" />
+    </Style>
+  </UserControl.Styles>
+</UserControl>

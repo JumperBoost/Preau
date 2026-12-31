@@ -27,8 +27,8 @@
             <TextBlock Text="{Binding Status.RemedyLabel}" TextDecorations="Underline" />
           </Button>
           <TextBlock Text="{Binding CheckedText}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" IsVisible="{Binding !IsLoading}" />
-          <Button Classes="preau lien blanc" Command="{Binding CheckCommand}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" IsVisible="{Binding !IsChecking}">
-            <TextBlock Text="Vérifier maintenant" TextDecorations="Underline" />
+          <Button Classes="preau lien petite blanc" Command="{Binding CheckCommand}" IsVisible="{Binding !IsChecking}" ToolTip.Tip="Vérifier maintenant" AutomationProperties.Name="Vérifier maintenant">
+            <d:Picture Source="actualiser" />
           </Button>
         </WrapPanel>
       </StackPanel>

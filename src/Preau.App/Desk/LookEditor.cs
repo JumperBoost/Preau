@@ -29,6 +29,9 @@ internal sealed partial class LookEditor(Func<Appearance> look, Action<Appearanc
     [RelayCommand]
     private void SetTheme(ThemeChoice theme) => Apply(look() with { Theme = theme });
 
+    /// <summary>D'autres choix que les siens viennent d'être chargés.</summary>
+    public void Reload() => OnPropertyChanged("");
+
     private void Apply(Appearance changed)
     {
         change(changed);

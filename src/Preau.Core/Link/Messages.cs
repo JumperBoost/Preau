@@ -81,7 +81,7 @@ public sealed record Request
     /// <summary>Avec <see cref="RequestKind.SetClock"/> : l'instant où le chronomètre était à zéro.</summary>
     public DateTimeOffset? ClockStart { get; init; }
 
-    /// <summary>Avec <see cref="RequestKind.CreateAccount"/> : le compte Windows de l'élève, si l'administrateur l'a choisi.</summary>
+    /// <summary>Avec <see cref="RequestKind.CreateAccount"/> : le compte Windows de l'élève. Vide pour le choisir plus tard, null pour laisser faire Préau.</summary>
     public string? StudentAccount { get; init; }
 
     /// <summary>L'erreur qui a fermé un écran de Préau.</summary>

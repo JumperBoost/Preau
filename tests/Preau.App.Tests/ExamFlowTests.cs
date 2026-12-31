@@ -11,9 +11,18 @@ public class ExamFlowTests
 {
     private readonly FakeDesk _desk = new();
     private readonly FakeDesk.Clock _clock = new();
+    private readonly List<Appearance> _looks = [];
     private readonly ExamFlow _flow;
 
-    public ExamFlowTests() => _flow = new ExamFlow(_desk, new PreauSettings(), _clock);
+    public ExamFlowTests() => _flow = new ExamFlow(_desk, new PreauSettings(), _clock, _looks.Add);
+
+    private static StudentOpening AfterFailure(string studentId) => new(studentId, Opening.ContinueAfterFailure, "maths", FakeDesk.Morning);
+
+    private ExamFlow CreateForTwo() => new(
+        _desk,
+        new PreauSettings { Students = [new Student { Id = "eleve-1", Name = "Camille" }, new Student { Id = "eleve-2", Name = "Alix" }] },
+        _clock,
+        _looks.Add);
 
     private async Task WriteAsync()
     {
@@ -192,7 +201,7 @@ public class ExamFlowTests
     [AvaloniaFact]
     public async Task After_a_power_cut_one_click_is_enough()
     {
-        _desk.Status = _desk.Status with { Opening = Opening.ContinueAfterFailure, ModeId = "maths", PreviousSave = FakeDesk.Morning };
+        _desk.Status = _desk.Status with { Openings = [AfterFailure(Student.FirstId)] };
         await _flow.StartAsync();
         Assert.Equal("Le contrôle peut continuer", _flow.Message?.Title);
         await _flow.Message!.PrimaryCommand.ExecuteAsync(null);
@@ -200,6 +209,96 @@ public class ExamFlowTests
         Request start = _desk.Requests.Single(r => r.Kind == RequestKind.Start);
         Assert.Equal(("maths", StartKind.AfterFailure), (start.ModeId, start.Start));
         Assert.Equal(ExamPage.Working, _flow.Page);
+    }
+
+    [AvaloniaFact]
+    public async Task With_several_pupils_nothing_starts_before_the_right_name()
+    {
+        _desk.Preferences["eleve-2"] = new Preferences { Appearance = new Appearance { Font = FontChoice.OpenDyslexic }, Clock = ClockDisplay.Hidden };
+        _desk.Keys = [FakeDesk.Teacher];
+        ExamFlow flow = CreateForTwo();
+        await flow.StartAsync();
+        Assert.Equal(ExamPage.Who, flow.Page);
+        Assert.False(flow.ContinueAsStudentCommand.CanExecute(null)); // Rien ne dit qui est là.
+
+        flow.SelectStudentCommand.Execute(flow.Students[1]);
+        flow.ContinueAsStudentCommand.Execute(null);
+        Assert.Equal((ExamPage.Choice, "Alix, mardi 5 janvier, 10 h 42"), (flow.Page, flow.Today));
+        Assert.Equal(FontChoice.OpenDyslexic, _looks[^1].Font);
+        Assert.False(flow.Label.Clock.IsShown);
+
+        await flow.BeginCommand.ExecuteAsync(null);
+        Assert.Equal("eleve-2", _desk.Requests.Single(r => r.Kind == RequestKind.Start).StudentId);
+        await flow.FinishCommand.ExecuteAsync(null);
+        await flow.DeliverCommand.ExecuteAsync(FakeDesk.Teacher);
+        Assert.Equal("Alix", _desk.DeliveredName);
+    }
+
+    [AvaloniaFact]
+    public async Task The_pupil_who_asked_for_the_exam_is_proposed_first_and_can_say_no()
+    {
+        _desk.ExpectedStudentId = "eleve-1";
+        ExamFlow flow = CreateForTwo();
+        await flow.StartAsync();
+        Assert.True(flow.Students[0].IsSelected);
+
+        flow.ContinueAsStudentCommand.Execute(null);
+        flow.ChangeStudentCommand.Execute(null);
+        Assert.Equal(ExamPage.Who, flow.Page);
+        flow.SelectStudentCommand.Execute(flow.Students[1]);
+        flow.ContinueAsStudentCommand.Execute(null);
+        Assert.StartsWith("Alix", flow.Today, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task After_a_power_cut_only_the_right_pupil_continues_the_copy()
+    {
+        _desk.Status = _desk.Status with { Openings = [AfterFailure("eleve-2")] };
+        _desk.ExpectedStudentId = "eleve-1";
+        ExamFlow flow = CreateForTwo();
+        await flow.StartAsync();
+        Assert.True(flow.Students[1].IsSelected);
+        Assert.Null(flow.Message);
+
+        flow.SelectStudentCommand.Execute(flow.Students[0]);
+        flow.ContinueAsStudentCommand.Execute(null);
+        Assert.Null(flow.Message);
+
+        flow.ChangeStudentCommand.Execute(null);
+        flow.SelectStudentCommand.Execute(flow.Students[1]);
+        flow.ContinueAsStudentCommand.Execute(null);
+        Assert.Equal("Le contrôle peut continuer", flow.Message?.Title);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(ClockDisplay.Minutes, "0 min", "24 min", "1 h 05")]
+    [InlineData(ClockDisplay.MinutesAndSeconds, "0:00", "24:05", "1:05:12")]
+    public async Task The_clock_counts_from_the_start_and_a_reset_can_be_undone(ClockDisplay display, string first, string second, string third)
+    {
+        _desk.Preferences[Student.FirstId] = new Preferences { Clock = display };
+        await WriteAsync();
+        ClockState time = _flow.Label.Clock;
+        Assert.Equal(first, time.Text);
+
+        _clock.Advance(new TimeSpan(0, 24, 5));
+        TimeSpan next = _flow.UpdateClock();
+        Assert.Equal((second, display == ClockDisplay.Minutes ? 55 : 1), (time.Text, next.TotalSeconds));
+
+        _clock.Advance(new TimeSpan(0, 41, 7));
+        _flow.UpdateClock();
+        Assert.Equal(third, time.Text);
+
+        await _flow.ResetClockCommand.ExecuteAsync(null);
+        Assert.Equal((first, true), (time.Text, _flow.Label.CanUndo));
+        Assert.Equal(_clock.GetLocalNow(), _desk.Requests[^1].ClockStart);
+        await _flow.UndoClockCommand.ExecuteAsync(null);
+        Assert.Equal((third, false), (time.Text, _flow.Label.CanUndo));
+        Assert.Equal(FakeDesk.Morning, _desk.Requests[^1].ClockStart);
+
+        await _flow.ResetClockCommand.ExecuteAsync(null);
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        _flow.UpdateClock();
+        Assert.False(_flow.Label.CanUndo);
     }
 
     [AvaloniaFact]
@@ -261,10 +360,11 @@ public class ExamFlowTests
     [AvaloniaFact]
     public async Task Preau_restarted_during_the_exam_goes_straight_to_the_label()
     {
-        _desk.Status = _desk.Status with { Phase = ExamPhase.Working, ModeId = "maths", Start = FakeDesk.Morning };
-        await _flow.StartAsync();
+        _desk.Status = _desk.Status with { Phase = ExamPhase.Working, ModeId = "maths", StudentId = "eleve-2", Start = FakeDesk.Morning.AddMinutes(-20), ClockStart = FakeDesk.Morning.AddMinutes(-3) };
+        ExamFlow flow = CreateForTwo();
+        await flow.StartAsync();
 
-        Assert.Equal(ExamPage.Working, _flow.Page);
+        Assert.Equal((ExamPage.Working, "3 min"), (flow.Page, flow.Label.Clock.Text));
         Assert.DoesNotContain(_desk.Requests, r => r.Kind == RequestKind.Start);
     }
 

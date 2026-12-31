@@ -50,15 +50,25 @@ internal sealed partial class KitItem(string id, string name, string description
 }
 
 /// <summary>Une aide que l'administrateur ajoute lui-même.</summary>
-internal sealed partial class AidEditor(string file) : ObservableObject
+/// <param name="path">Un programme, une extension de LibreOffice, ou le dossier d'un logiciel.</param>
+/// <param name="programs">Ce que contient le dossier. Null pour un seul fichier.</param>
+internal sealed partial class AidEditor(string path, IReadOnlyList<string>? programs = null) : ObservableObject
 {
-    public string File { get; } = file;
+    public string File { get; } = path;
+
+    public bool IsFolder => programs is not null;
+
+    public bool IsExtension => Path.GetExtension(File).Equals(".oxt", StringComparison.OrdinalIgnoreCase);
 
     public string FileName => Path.GetFileName(File);
 
+    /// <summary>Tout ce que l'élève pourra ouvrir : l'administrateur le lit avant d'accepter.</summary>
+    public string? Programs { get; } = programs is null ? null
+        : $"{(programs.Count == 1 ? "1 programme sera permis" : $"{programs.Count} programmes seront permis")} : {string.Join(", ", programs)}";
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave))]
-    public partial string Name { get; set; } = Path.GetFileNameWithoutExtension(file);
+    public partial string Name { get; set; } = programs is null ? Path.GetFileNameWithoutExtension(path) : Path.GetFileName(path);
 
     [ObservableProperty]
     public partial string Description { get; set; } = "";
@@ -78,6 +88,10 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
     [ObservableProperty]
     public partial IReadOnlyList<KitItem> Items { get; private set; } = [];
 
+    /// <summary>« Que faut-il ajouter ? » : un fichier, ou le dossier d'un logiciel.</summary>
+    [ObservableProperty]
+    public partial bool IsChoosing { get; private set; }
+
     [ObservableProperty]
     public partial AidEditor? Editor { get; private set; }
 
@@ -86,7 +100,7 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
 
     public override async Task OpenAsync()
     {
-        Editor = null;
+        (Editor, IsChoosing) = (null, false);
         IReadOnlyList<ExamMode> modes = settings().Modes;
         Legend = [.. modes.Select(m => Chip(m, isAllowed: true))];
         IReadOnlyList<KitEntry> entries = await kit.ListAsync();
@@ -159,17 +173,45 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
     }
 
     [RelayCommand]
-    private async Task AddAsync()
+    private void Add() => (Note, Editor, IsChoosing) = (null, null, true);
+
+    [RelayCommand]
+    private async Task AddFileAsync()
     {
-        Note = null;
-        if (await desk.ChooseFileAsync(withExtensions: true) is { } file)
+        if (await desk.ChooseFileAsync() is { } file)
         {
-            Editor = new AidEditor(file);
+            (IsChoosing, Editor) = (false, new AidEditor(file));
         }
     }
 
+    /// <summary>Pour un logiciel fait de plusieurs programmes. Refusé avant même de demander un nom.</summary>
     [RelayCommand]
-    private void Cancel() => Editor = null;
+    private async Task AddFolderAsync()
+    {
+        if (await desk.ChooseFolderAsync() is not { } folder)
+        {
+            return;
+        }
+
+        IsChoosing = false;
+        if (!AidCatalog.IsProtectedFolder(ToPattern(folder)))
+        {
+            Note = "Choisir le dossier d'un seul logiciel, dans Program Files.";
+            return;
+        }
+
+        IReadOnlyList<string> programs = await Task.Run(() => desk.ListPrograms(folder));
+        if (programs.Count == 0)
+        {
+            Note = $"Il n'y a aucun programme dans {Path.GetFileName(folder)}.";
+            return;
+        }
+
+        Editor = new AidEditor(folder, programs);
+    }
+
+    [RelayCommand]
+    private void Cancel() => (Editor, IsChoosing) = (null, false);
 
     [RelayCommand]
     private async Task SaveAsync()
@@ -179,7 +221,7 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
             return;
         }
 
-        bool isExtension = Path.GetExtension(editor.File).Equals(".oxt", StringComparison.OrdinalIgnoreCase);
+        bool isExtension = editor.IsExtension;
         string id = NewId(editor.Name);
         Aid aid = new()
         {
@@ -187,7 +229,7 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
             Name = editor.Name.Trim(),
             Description = editor.Description.Trim() is { Length: > 0 } text ? text : isExtension ? "Extension de LibreOffice" : "Logiciel ajouté",
             Kind = isExtension ? AidKind.LibreOfficeExtension : AidKind.Program,
-            Paths = isExtension ? [] : [AidCatalog.ToPortablePath(editor.File)],
+            Paths = isExtension ? [] : [editor.IsFolder ? ToPattern(editor.File) : AidCatalog.ToPortablePath(editor.File)],
             ExtensionNames = isExtension ? [id] : [],
         };
         Editor = null;
@@ -223,6 +265,8 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
         });
         await OpenAsync();
     }
+
+    private static string ToPattern(string folder) => AidCatalog.ToPortablePath(Path.TrimEndingDirectorySeparator(folder)) + "/*";
 
     private string NewId(string name)
     {

@@ -71,7 +71,8 @@ public class ScreenshotTests
         await Setup_screens();
         await Removal_screens();
         await Management_screens("");
-        await Student_screens();
+        await Student_screens("");
+        await Who_takes_the_exam(6);
         Assert.True(_problems.Count == 0, string.Join(Environment.NewLine, _problems));
     }
 
@@ -101,7 +102,8 @@ public class ScreenshotTests
         await Setup_screens();
         await Removal_screens();
         await Management_screens("");
-        await Student_screens();
+        await Student_screens("");
+        await Who_takes_the_exam(6);
     }
 
     [AvaloniaFact]
@@ -151,7 +153,7 @@ public class ScreenshotTests
             new CheckItem("grammalecte", "Grammalecte", CheckState.Missing) { AidId = "grammalecte" },
             new CheckItem("lirecouleur", "LireCouleur", CheckState.Missing) { AidId = "lirecouleur" },
             new CheckItem("cartable-fantastique", "Cartable Fantastique", CheckState.Missing) { AidId = "cartable-fantastique" });
-        ExamFlow exam = new(new FakeDesk { Report = missing }, settings, new FakeDesk.Clock());
+        ExamFlow exam = new(new FakeDesk { Report = missing }, settings, new FakeDesk.Clock(), _ => { });
         Window window = Show(new ExamView { DataContext = exam });
         await exam.StartAsync();
         Save(window, $"eleve-1-choix-{count}-modes");
@@ -183,7 +185,7 @@ public class ScreenshotTests
     public async Task Messages_and_label()
     {
         FakeDesk desk = new();
-        desk.Status = desk.Status with { Opening = Opening.OfferPrevious, ModeId = "controle", PreviousSave = FakeDesk.Morning };
+        desk.Status = desk.Status with { Openings = [new StudentOpening(Student.FirstId, Opening.OfferPrevious, "controle", FakeDesk.Morning)] };
         ExamFlow flow = Create(desk);
         Window window = Show(new ExamView { DataContext = flow });
         await flow.StartAsync();
@@ -201,6 +203,10 @@ public class ScreenshotTests
         desk.Battery = 14;
         await flow.RefreshAsync();
         Save(label, "eleve-2-etiquette-batterie");
+        desk.Battery = null;
+        await flow.RefreshAsync();
+        await flow.ResetClockCommand.ExecuteAsync(null);
+        Save(label, "eleve-2-etiquette-remise-a-zero");
     }
 
     [AvaloniaFact]
@@ -241,14 +247,26 @@ public class ScreenshotTests
     [InlineData("-sombre")]
     public async Task Management_screens(string suffix)
     {
-        FakePc pc = new();
-        DeskFlow flow = new(pc, new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock(), _ => { });
-        Window window = Show(new DeskView { DataContext = flow });
+        FakePc pc = CreatePcForTwo();
+        DeskFlow flow = new(pc, new SetupFlowTests.FakeKit(), pc.Settings, new FakeDesk.Clock(), _ => { });
+        MainFlow main = new(pc, new StudentFlow(pc, null, new FakeDesk.Clock(), null) { ShowsManagement = false }, flow, hasTabs: true);
+        Window window = Show(new MainView { DataContext = main }, 1280, 774);
         window.RequestedThemeVariant = suffix.Length == 0 ? ThemeVariant.Light : ThemeVariant.Dark;
         await flow.RefreshAsync();
         Save(window, "gestion-0-accueil" + suffix);
         await flow.OpenCopiesCommand.ExecuteAsync(null);
+        CopiesPage copies = (CopiesPage)flow.Page!;
         Save(window, "gestion-1-copies" + suffix);
+        copies.AskDeleteCommand.Execute(null);
+        Save(window, "gestion-1-copies-supprimer" + suffix);
+        await copies.DeleteCommand.ExecuteAsync(null);
+        await copies.ShowTrashCommand.ExecuteAsync(null);
+        Save(window, "gestion-1-copies-corbeille" + suffix);
+        await flow.OpenStudentsCommand.ExecuteAsync(null);
+        StudentsPage students = (StudentsPage)flow.Page!;
+        Save(window, "gestion-8-eleves" + suffix);
+        students.RemoveCommand.Execute(students.Students[1]);
+        Save(window, "gestion-8-eleves-retire" + suffix);
         await flow.OpenModesCommand.ExecuteAsync(null);
         Save(window, "gestion-2-modes" + suffix);
         ((ModesPage)flow.Page!).AddCommand.Execute(null);
@@ -258,8 +276,17 @@ public class ScreenshotTests
         Save(window, "gestion-2-modes-changer" + suffix);
         await flow.OpenKitCommand.ExecuteAsync(null);
         Save(window, "gestion-3-trousse" + suffix);
+        KitPage kit = (KitPage)flow.Page!;
+        kit.AddCommand.Execute(null);
+        Save(window, "gestion-3-trousse-ajout" + suffix);
+        await kit.AddFolderCommand.ExecuteAsync(null);
+        Save(window, "gestion-3-trousse-dossier" + suffix);
+        await kit.SaveCommand.ExecuteAsync(null);
+        Save(window, "gestion-3-trousse-ajoutee" + suffix);
         await flow.OpenSettingsCommand.ExecuteAsync(null);
         Save(window, "gestion-5-reglages" + suffix);
+        ((SettingsPage)flow.Page!).AskPasswordCommand.Execute(null);
+        Save(window, "gestion-5-reglages-mot-de-passe" + suffix);
         await flow.OpenInternetCommand.ExecuteAsync(null);
         Save(window, "gestion-6-internet" + suffix);
         await flow.OpenVersionCommand.ExecuteAsync(null);
@@ -269,24 +296,62 @@ public class ScreenshotTests
         Save(window, "gestion-0-accueil-alerte" + suffix);
         await flow.OpenSoftwareCommand.ExecuteAsync(null);
         Save(window, "gestion-4-logiciels" + suffix);
+        await main.ShowStudentCommand.ExecuteAsync(null);
+        Save(window, "gestion-9-eleve" + suffix);
     }
 
-    [AvaloniaFact]
-    public async Task Student_screens()
+    [AvaloniaTheory]
+    [InlineData("")]
+    [InlineData("-sombre")]
+    public async Task Student_screens(string suffix)
     {
         FakePc pc = new();
-        StudentFlow flow = new(pc, new PreauSettings(), new FakeDesk.Clock(), _ => { });
+        StudentFlow flow = new(pc, FakePc.Account, new FakeDesk.Clock(), _ => { });
         Window window = Show(new StudentView { DataContext = flow }, 980, 566);
+        window.RequestedThemeVariant = suffix.Length == 0 ? ThemeVariant.Light : ThemeVariant.Dark;
         await flow.RefreshAsync();
-        Save(window, "acces-1-accueil");
-        flow.LeaveCommand.Execute(null);
-        Save(window, "acces-2-passage");
-        flow.GoBackCommand.Execute(null);
-        flow.OpenLookCommand.Execute(null);
-        Save(window, "acces-3-police");
+        Save(window, "acces-1-accueil" + suffix);
+        await flow.LeaveCommand.ExecuteAsync(null);
+        Save(window, "acces-2-passage" + suffix);
+        await flow.OpenLookCommand.ExecuteAsync(null);
+        Save(window, "acces-3-preferences" + suffix);
+        await flow.OpenCopiesCommand.ExecuteAsync(null);
+        Save(window, "acces-4-copies" + suffix);
+
+        StudentFlow unknown = new(pc, "S-1-5-21-9", new FakeDesk.Clock(), _ => { });
+        window = Show(new StudentView { DataContext = unknown }, 980, 566);
+        await unknown.RefreshAsync();
+        Save(window, "acces-5-compte-sans-eleve" + suffix);
     }
 
-    private static ExamFlow Create(FakeDesk desk) => new(desk, new PreauSettings(), new FakeDesk.Clock());
+    [AvaloniaTheory]
+    [InlineData(2)]
+    [InlineData(6)]
+    public async Task Who_takes_the_exam(int count)
+    {
+        string[] names = ["Camille", "Alix", "Sacha", "Charlie", "Dominique", "Maxence"];
+        PreauSettings settings = new() { Students = [.. names.Take(count).Select((n, i) => new Student { Id = $"eleve-{i + 1}", Name = n })] };
+        FakeDesk desk = new();
+        desk.Status = desk.Status with { Openings = [new StudentOpening("eleve-2", Opening.ContinueAfterFailure, "maths", FakeDesk.Morning)] };
+        ExamFlow flow = new(desk, settings, new FakeDesk.Clock(), _ => { });
+        Window window = Show(new ExamView { DataContext = flow });
+        await flow.StartAsync();
+        Save(window, $"eleve-0-qui-{count}");
+        flow.SelectStudentCommand.Execute(flow.Students[0]);
+        flow.ContinueAsStudentCommand.Execute(null);
+        Save(window, $"eleve-1-choix-parmi-{count}");
+    }
+
+    private static FakePc CreatePcForTwo()
+    {
+        FakePc pc = new() { Folder = "%ProgramFiles%/PDF24" };
+        pc.Settings = pc.Settings with { Students = [.. pc.Settings.Students, new Student { Id = "eleve-2", Name = "Alix" }] };
+        pc.Copies.Insert(1, FakePc.Copy(new DateTime(2026, 12, 21, 8, 5, 0, DateTimeKind.Local), "Maths", isOnKey: false, "eleve-2"));
+        pc.Programs.AddRange(["pdf24.exe", "pdf24-Assistant.exe", "pdf24-Creator.exe", "pdf24-DocTool.exe", "pdf24-Launcher.exe", "pdf24-Ocr.exe", "pdf24-Reader.exe", "pdf24-Toolbox.exe"]);
+        return pc;
+    }
+
+    private static ExamFlow Create(FakeDesk desk) => new(desk, new PreauSettings(), new FakeDesk.Clock(), _ => { });
 
     private Window Show(Control content, double width = 1280, double height = 720)
     {

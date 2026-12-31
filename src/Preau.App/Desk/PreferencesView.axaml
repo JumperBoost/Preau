@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:k="using:Preau.App.Desk" xmlns:c="using:Preau.Core.Settings"
+             x:Class="Preau.App.Desk.PreferencesView" x:DataType="k:LookPage" ClipToBounds="False">
+  <ScrollViewer Classes="page">
+    <StackPanel Classes="page">
+      <Border Classes="note" Margin="0,0,0,14" IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding Problem}" FontSize="{DynamicResource T18}" />
+      </Border>
+      <k:LookView DataContext="{Binding Look}" />
+      <Border Classes="ligne">
+        <DockPanel>
+          <WrapPanel DockPanel.Dock="Right" ItemSpacing="10" LineSpacing="8" MaxWidth="480" ItemsAlignment="End" Margin="12,10,0,10" VerticalAlignment="Center" HorizontalAlignment="Right">
+            <Button Classes="preau contour choix" Classes.retenu="{Binding ShowsMinutes}" Content="Minutes" Command="{Binding SetClockCommand}" CommandParameter="{x:Static c:ClockDisplay.Minutes}" />
+            <Button Classes="preau contour choix" Classes.retenu="{Binding ShowsSeconds}" Content="Minutes et secondes" Command="{Binding SetClockCommand}" CommandParameter="{x:Static c:ClockDisplay.MinutesAndSeconds}" />
+            <Button Classes="preau contour choix" Classes.retenu="{Binding HidesClock}" Content="Masqué" Command="{Binding SetClockCommand}" CommandParameter="{x:Static c:ClockDisplay.Hidden}" />
+          </WrapPanel>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Classes="fort" Text="Chronomètre" FontSize="{DynamicResource T21}" />
+            <TextBlock Text="Pendant un contrôle, en haut de l'écran" FontSize="{DynamicResource T17}" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Border Height="1" Background="{DynamicResource Ligne}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

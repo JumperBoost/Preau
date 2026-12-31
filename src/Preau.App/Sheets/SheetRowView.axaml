@@ -10,10 +10,10 @@
       <DockPanel Margin="0,10" VerticalAlignment="Center">
         <TextBox DockPanel.Dock="Right" Classes="preau" Width="220" Margin="16,0,0,0" PasswordChar="•" PlaceholderText="Aucun"
                  IsVisible="{Binding HasPassword}" Text="{Binding Password}" AutomationProperties.Name="{Binding Title}" />
-        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Buttons}" VerticalAlignment="Center" Margin="16,0,0,0" IsVisible="{Binding Buttons.Count}">
+        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Buttons}" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="420" IsVisible="{Binding Buttons.Count}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <StackPanel Orientation="Horizontal" Spacing="10" />
+              <WrapPanel ItemSpacing="10" LineSpacing="10" ItemsAlignment="End" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>

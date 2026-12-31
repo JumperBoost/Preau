@@ -20,6 +20,12 @@
     <DataTemplate x:DataType="k:SettingsPage">
       <k:SettingsView />
     </DataTemplate>
+    <DataTemplate x:DataType="k:StudentsPage">
+      <k:StudentsView />
+    </DataTemplate>
+    <DataTemplate x:DataType="k:LookPage">
+      <k:PreferencesView />
+    </DataTemplate>
     <DataTemplate x:DataType="k:InternetPage">
       <ScrollViewer Classes="page">
         <ItemsControl Classes="page" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource LigneDeFeuille}" ClipToBounds="False" />
@@ -44,13 +50,13 @@
   <Grid ColumnDefinitions="*,Auto" ClipToBounds="False">
     <d:Paper MarginWidth="92" IsLong="True" Margin="56,36,0,0">
       <Panel ClipToBounds="False">
-        <Button Classes="preau" Width="50" Height="50" Padding="0" Margin="22,58,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip.Tip="Retour à l'accueil"
-                Command="{Binding $parent[k:DeskView].((k:DeskFlow)DataContext).GoHomeCommand}" AutomationProperties.Name="Retour à l'accueil">
-          <d:Picture Source="retour" Width="24" Height="24" />
+        <Button Classes="preau icone" Margin="22,58,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip.Tip="Retour à l'accueil"
+                Command="{Binding Back}" AutomationProperties.Name="Retour à l'accueil">
+          <d:Picture Source="retour" />
         </Button>
         <DockPanel Margin="124,20,40,0" ClipToBounds="False">
           <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-            <TextBlock Classes="fort" Text="Préau, gestion" FontSize="{DynamicResource T17}" />
+            <TextBlock Classes="fort" Text="{Binding Owner}" FontSize="{DynamicResource T17}" />
             <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T36}" Margin="0,4" />
             <TextBlock Text="{Binding Text}" />
           </StackPanel>

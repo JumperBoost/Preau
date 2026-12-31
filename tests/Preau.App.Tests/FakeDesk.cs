@@ -54,11 +54,16 @@ internal sealed class FakeDesk : IExamDesk
         };
         if (request.Kind == RequestKind.Start)
         {
-            Status = Status with { Phase = ExamPhase.Working, ModeId = request.ModeId, Start = Morning, LastSave = Morning };
+            Status = Status with { Phase = ExamPhase.Working, StudentId = request.StudentId, ModeId = request.ModeId, Start = Morning, LastSave = Morning };
         }
 
-        return Task.FromResult(new Reply { Ok = ok, Installed = true, Exam = Status, Report = Report, Installing = Installing });
+        return Task.FromResult(new Reply { Ok = ok, Installed = true, Exam = Status, Report = Report, Installing = Installing, ExpectedStudentId = ExpectedStudentId });
     }
+
+    public string? ExpectedStudentId { get; set; }
+
+    /// <summary>Les préférences de chaque élève. Les autres n'ont rien choisi.</summary>
+    public Dictionary<string, Preferences> Preferences { get; } = [];
 
     public Task PrepareSessionAsync() => Task.CompletedTask;
 
@@ -69,6 +74,8 @@ internal sealed class FakeDesk : IExamDesk
         NotepadChecks++;
         return Task.CompletedTask;
     }
+
+    public Preferences LoadPreferences(string studentId) => Preferences.GetValueOrDefault(studentId) ?? new Preferences();
 
     public Task PrepareOfficeAsync(ExamMode mode)
     {
@@ -97,9 +104,12 @@ internal sealed class FakeDesk : IExamDesk
 
     public UsbKey? Delivered { get; private set; }
 
-    public Task<DeliveryResult> DeliverAsync(UsbKey key, DateTimeOffset start, SavedWork work)
+    /// <summary>Le nom écrit sur la clé.</summary>
+    public string? DeliveredName { get; private set; }
+
+    public Task<DeliveryResult> DeliverAsync(UsbKey key, string studentName, DateTimeOffset start, SavedWork work)
     {
-        Delivered = key;
+        (Delivered, DeliveredName) = (key, studentName);
         return Task.FromResult(new DeliveryResult(Problem, "Copie"));
     }
 
@@ -121,6 +131,8 @@ internal sealed class FakeDesk : IExamDesk
 
         public override DateTimeOffset GetUtcNow() => _now.ToUniversalTime();
 
-        public void Advance(double minutes) => _now += TimeSpan.FromMinutes(minutes);
+        public void Advance(double minutes) => Advance(TimeSpan.FromMinutes(minutes));
+
+        public void Advance(TimeSpan time) => _now += time;
     }
 }

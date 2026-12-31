@@ -10,13 +10,36 @@
         <Border Background="{Binding Label.ModeColor}" Padding="16,0">
           <TextBlock Text="{Binding Label.Mode}" Foreground="White" VerticalAlignment="Center" TextWrapping="NoWrap" />
         </Border>
+        <Button x:Name="Clock" Classes="chrono" Classes.alerte="{Binding Label.IsWarning}" IsVisible="{Binding Label.Clock.IsShown}"
+                Command="{Binding ResetClockCommand}" ToolTip.Tip="Remettre à zéro" AutomationProperties.Name="{Binding Label.Clock.SpokenName}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <d:Picture Source="chrono" Width="15" Height="15" VerticalAlignment="Center" />
+            <Panel>
+              <Panel Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+                <TextBlock Classes="chiffres" Text="{Binding Label.Clock.WidestShort}" TextWrapping="NoWrap" />
+                <TextBlock Classes="chiffres" Text="{Binding Label.Clock.WidestLong}" TextWrapping="NoWrap" />
+              </Panel>
+              <TextBlock Classes="chiffres" Text="{Binding Label.Clock.Text}" TextWrapping="NoWrap" />
+            </Panel>
+          </StackPanel>
+        </Button>
         <Panel x:Name="Status" Margin="16,0" VerticalAlignment="Center">
           <!-- La place des textes ordinaires, toujours gardée : l'étiquette ne bouge pas quand l'un remplace l'autre. -->
           <Panel x:Name="Kept" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
             <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.WidestSaved}" Margin="24,0,0,0" TextWrapping="NoWrap" />
             <TextBlock Text="{x:Static e:LabelState.Saving}" TextWrapping="NoWrap" />
+            <StackPanel Orientation="Horizontal" Spacing="14" IsVisible="{Binding Label.Clock.IsShown}">
+              <TextBlock Text="Remis à zéro" TextWrapping="NoWrap" />
+              <TextBlock Text="Annuler" TextWrapping="NoWrap" />
+            </StackPanel>
           </Panel>
-          <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Left" IsVisible="{Binding Label.CanUndo}">
+            <TextBlock Classes="etat" Text="Remis à zéro" VerticalAlignment="Center" TextWrapping="NoWrap" />
+            <Button Classes="annuler" Command="{Binding UndoClockCommand}" AutomationProperties.Name="Annuler la remise à zéro">
+              <TextBlock Text="Annuler" TextDecorations="Underline" TextWrapping="NoWrap" />
+            </Button>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Left" IsVisible="{Binding !Label.CanUndo}">
             <d:Picture Source="{Binding Label.Picture}" Height="15" Width="17" VerticalAlignment="Center"
                        IsVisible="{Binding Label.Picture, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Classes="etat chiffres" Classes.alerte="{Binding Label.IsWarning}" Text="{Binding Label.Text}" VerticalAlignment="Center" TextWrapping="NoWrap" />
@@ -42,6 +65,34 @@
       <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="TextBlock.etat.alerte">
+      <Setter Property="Foreground" Value="#17203D" />
+    </Style>
+    <Style Selector="Button.chrono, Button.annuler">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.chrono">
+      <Setter Property="Background" Value="#26FFFFFF" />
+      <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style Selector="Button.chrono.alerte">
+      <Setter Property="Background" Value="#F4CB1C" />
+      <Setter Property="Foreground" Value="#17203D" />
+    </Style>
+    <Style Selector="Button.chrono:pointerover">
+      <Setter Property="Background" Value="#4DFFFFFF" />
+    </Style>
+    <Style Selector="Button.chrono:focus-visible, Button.annuler:focus-visible">
+      <Setter Property="Background" Value="#FFE24D" />
       <Setter Property="Foreground" Value="#17203D" />
     </Style>
     <Style Selector="Button.terminer">
