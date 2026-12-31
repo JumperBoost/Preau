@@ -12,9 +12,6 @@ Préau s'occupe de tout ça. L'élève retrouve les aides dont il a besoin, et r
 
 ![L'élève choisit son contrôle : Contrôle, Sans correcteur ou Maths](docs/images/choix.png)
 
-> [!NOTE]
-> Préau est jeune et n'a pas encore servi en classe. L'essayer d'abord à la maison, avec l'élève, avant un vrai contrôle.
-
 ## Un contrôle avec Préau
 
 1. **L'élève ouvre le compte Examen** de son PC et choisit le type de contrôle, avec le professeur si besoin. Si plusieurs élèves se partagent le PC, il commence par choisir son nom.
