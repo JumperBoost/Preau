@@ -54,6 +54,9 @@ public sealed class PreauHost : IDisposable
     private AccountVisibility? _visibility;
     private volatile ProblemNotice? _notice;
     private uint? _explainedTo;
+
+    /// <summary>Les avis déjà posés. Personne ne travaille dedans : la mise à jour ne les attend pas, elle les ferme.</summary>
+    private readonly HashSet<int> _shownNotices = [];
     private long _checked;
     private DateTimeOffset _undone;
     private Task _closing = Task.CompletedTask;
@@ -291,15 +294,26 @@ public sealed class PreauHost : IDisposable
     /// </summary>
     private void InstallUpdate(UpdateStatus status)
     {
-        if (!status.IsInstallDue(Current) || !IsIdle || _kit.IsBusy || Process.GetProcessesByName("Preau").Length > 0
+        if (!status.IsInstallDue(Current) || !IsIdle || _kit.IsBusy || IsPreauInUse()
             || _installation is not { } installation || WindowsSessions.Find(installation.AccountSid) is not null)
         {
             return;
         }
 
+        Remember(installation with { LastNotice = null }); // La nouvelle version vérifie tout, et redira ce qui est encore vrai.
         _updateStore.Write(status with { Tried = DateTimeOffset.Now });
         _log.Write($"Installation de la version {status.Ready}.");
         Process.Start(new ProcessStartInfo(_paths.UpdateInstaller, PreauInstaller.SilentArgument) { UseShellExecute = false })?.Dispose();
+    }
+
+    private bool IsPreauInUse()
+    {
+        lock (_shownNotices)
+        {
+            int[] open = [.. Process.GetProcessesByName("Preau").Select(p => p.Id)];
+            _shownNotices.IntersectWith(open); // Windows peut redonner le numéro d'un avis fermé à une vraie fenêtre.
+            return open.Length > _shownNotices.Count;
+        }
     }
 
     /// <summary>Prépare LibreOffice et vérifie chaque mode. Jamais pendant un contrôle.</summary>
@@ -347,7 +361,7 @@ public sealed class PreauHost : IDisposable
                 return;
             }
 
-            WindowsSessions.Launch(session.Id, _paths.App, NoticeArgument);
+            LaunchNotice(session);
             Remember(installation with { LastNotice = notice.Title });
         }
 
@@ -362,10 +376,18 @@ public sealed class PreauHost : IDisposable
             : null;
         if (other is not null && other.Id != _explainedTo)
         {
-            WindowsSessions.Launch(other.Id, _paths.App, NoticeArgument);
+            LaunchNotice(other);
         }
 
         _explainedTo = other?.Id;
+    }
+
+    private void LaunchNotice(UserSession session)
+    {
+        lock (_shownNotices)
+        {
+            _shownNotices.Add(WindowsSessions.Launch(session.Id, _paths.App, NoticeArgument));
+        }
     }
 
     private bool IsIdle => _controller?.Status.Phase == ExamPhase.Idle;
