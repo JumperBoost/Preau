@@ -45,6 +45,10 @@ public sealed class CopyVault(string root)
         return true;
     }
 
+    /// <summary>Vrai si un fichier gardé a été écrit depuis l'ouverture. Un sujet copié depuis une clé garde sa date d'origine.</summary>
+    public bool HasWorkSince(string folder, DateTimeOffset start) =>
+        Directory.EnumerateFiles(FilesPath(folder), "*", SearchOption.AllDirectories).Any(f => File.GetLastWriteTimeUtc(f) >= start.UtcDateTime);
+
     /// <summary>Met à l'abri ce qui a changé. Sans danger à appeler souvent, même fichier ouvert.</summary>
     /// <param name="isForced">Recopie tout, même ce qui a la bonne taille et la bonne date.</param>
     public int Save(string folder, WorkFolder work, bool isForced = false) =>

@@ -353,6 +353,33 @@ public sealed class ExamControllerTests : IDisposable
     }
 
     [Fact]
+    public void An_exam_with_only_the_subject_leaves_no_copy()
+    {
+        OpenSession("a");
+        Start("maths", StartKind.New);
+        Write("réponse");
+        _controller.Close();
+        CloseWindows();
+        _clock.Advance(TimeSpan.FromMinutes(5));
+
+        OpenSession("b");
+        Start("controle", StartKind.New);
+        string subject = Path.Combine(_machine.Desktop, "Sujet.pdf");
+        File.WriteAllText(subject, "sujet");
+        File.SetLastWriteTimeUtc(subject, _clock.GetUtcNow().UtcDateTime.AddDays(-1));
+        _controller.Tick();
+        Assert.True(_controller.Close());
+        CloseWindows();
+
+        Assert.Equal("Maths", Assert.Single(_vault.List()).Record.ModeName);
+        Assert.False(File.Exists(subject));
+        Assert.Single(Directory.EnumerateFiles(_folder.Path, "Sujet.pdf", SearchOption.AllDirectories)); // Dans la corbeille de Gestion.
+
+        OpenSession("c");
+        Assert.Equal("maths", Found?.ModeId);
+    }
+
+    [Fact]
     public void A_sheet_left_empty_does_not_hide_the_copy_before_it()
     {
         OpenSession("a");

@@ -465,6 +465,7 @@ public sealed class ExamController(
         if (_phase != ExamPhase.Choosing || Last is not { } last || !IsLeftOnDesktop(last))
         {
             Try("Remise à neuf du compte", ClearWork);
+            Try("Séance sans réponse", DiscardUnanswered);
         }
 
         _session = null;
@@ -552,16 +553,36 @@ public sealed class ExamController(
             store.Write(_state);
             if (Vault.DeleteIfEmpty(_state.CopyFolder))
             {
-                if (_replaced is not null)
-                {
-                    store.Write(_replaced with { IsOpen = false });
-                }
+                OfferReplaced();
             }
             else if (Vault.ReadRecord(_state.CopyFolder) is { } record)
             {
                 Vault.WriteRecord(_state.CopyFolder, record with { End = Now });
             }
         });
+    }
+
+    /// <summary>
+    /// L'élève n'a rien écrit, seul le sujet était sur le Bureau : l'écran de fin a dit « Pas de copie ».
+    /// Rien n'est effacé pour autant, Gestion peut encore le sortir de la corbeille.
+    /// </summary>
+    private void DiscardUnanswered()
+    {
+        if (_state is { IsOpen: false } && Vault.ReadRecord(_state.CopyFolder) is not null
+            && !Vault.HasWorkSince(_state.CopyFolder, _state.Start) && machine.OpenWorkFolder().ListWork().Count == 0)
+        {
+            copies.Delete(_state.StudentId, _state.CopyFolder);
+            OfferReplaced();
+        }
+    }
+
+    /// <summary>La copie d'avant redevient celle qu'on peut reprendre.</summary>
+    private void OfferReplaced()
+    {
+        if (_replaced is not null)
+        {
+            store.Write(_replaced with { IsOpen = false });
+        }
     }
 
     private void Try(string what, Action action)
