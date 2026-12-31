@@ -42,6 +42,10 @@ public static partial class TextFiles
         }
 
         MarkProgramsAsKnown(user);
+        using (RegistryKey notepad = user.CreateSubKey(@"Software\Microsoft\Notepad"))
+        {
+            SetZero(notepad, "ShowStoreBanner"); // Sinon il propose sans cesse d'installer le nouveau.
+        }
 
         // Tant que ce raccourci existe, Windows ouvre le nouveau même quand on lui demande l'ancien par son chemin.
         File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\notepad.exe"));
@@ -58,11 +62,15 @@ public static partial class TextFiles
         using RegistryKey known = user.CreateSubKey(Known);
         foreach (string program in programs?.GetValueNames() ?? [])
         {
-            string name = program + "_.txt";
-            if (known.GetValue(name) is not 0)
-            {
-                known.SetValue(name, 0, RegistryValueKind.DWord);
-            }
+            SetZero(known, program + "_.txt");
+        }
+    }
+
+    private static void SetZero(RegistryKey key, string name)
+    {
+        if (key.GetValue(name) is not 0)
+        {
+            key.SetValue(name, 0, RegistryValueKind.DWord);
         }
     }
 
