@@ -297,6 +297,24 @@ public sealed class ExamControllerTests : IDisposable
         Assert.Single(_log, l => l.Contains("jeu", StringComparison.Ordinal));
     }
 
+    /// <summary>L'élève peut ranger un cours sur le disque depuis son compte, avant ou pendant le contrôle.</summary>
+    [Fact]
+    public void What_the_pupil_prepared_is_closed_at_each_arrival()
+    {
+        OpenSession("a");
+        _controller.Start("controle", StartKind.New);
+        _controller.Tick();
+        Assert.Equal(1, _machine.Closings);
+
+        _machine.Session = _machine.Session! with { IsInFront = false };
+        _controller.Tick();
+        Assert.Equal(1, _machine.Closings);
+
+        _machine.Session = _machine.Session with { IsInFront = true };
+        _controller.Tick();
+        Assert.Equal(2, _machine.Closings);
+    }
+
     /// <summary>L'antivirus de Windows ouvre un programme à chaque retour : l'élève voyait « Ce logiciel reste fermé ».</summary>
     [Fact]
     public void A_program_opened_by_Windows_on_the_way_back_is_closed_quietly()
@@ -384,6 +402,10 @@ public sealed class ExamControllerTests : IDisposable
         public IReadOnlyList<string> Forbidden { get; set; } = [];
 
         public IReadOnlyList<string> CloseForbidden(ExamSession session) => Forbidden;
+
+        public int Closings { get; private set; }
+
+        public void ClosePrepared() => Closings++;
 
         public void ResetDesktopSettings()
         {

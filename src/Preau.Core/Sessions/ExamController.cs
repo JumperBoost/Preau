@@ -33,6 +33,9 @@ public interface IExamMachine
     /// <returns>Les noms des programmes fermés.</returns>
     IReadOnlyList<string> CloseForbidden(ExamSession session);
 
+    /// <summary>Ferme au compte de contrôle ce que l'élève a pu préparer ailleurs sur le PC, sans attendre.</summary>
+    void ClosePrepared();
+
     /// <summary>Remet les réglages du bureau, que l'élève ou Windows a pu changer.</summary>
     void ResetDesktopSettings();
 
@@ -118,7 +121,7 @@ public sealed class ExamController(
     private bool _internetCut;
     private ClosedProgram? _closed;
 
-    /// <summary>Choix du mode, ou retour dans la session après un autre compte, un verrouillage ou une veille.</summary>
+    /// <summary>Ouverture, choix du mode, ou retour dans la session après un autre compte, un verrouillage ou une veille.</summary>
     private DateTimeOffset _arrivedAt;
 
     private DateTimeOffset Now => clock.GetLocalNow();
@@ -167,9 +170,10 @@ public sealed class ExamController(
                 OnSessionOpened(session);
             }
 
-            if (session.IsInFront && _session is { IsInFront: false })
+            if (session.IsInFront && _session is not { IsInFront: true })
             {
                 _arrivedAt = Now;
+                Try("Fichiers préparés", machine.ClosePrepared);
             }
 
             _session = session;

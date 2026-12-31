@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Net.Sockets;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32;
 using Preau.Core.Aids;
@@ -130,6 +131,89 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         }
 
         Assert.Equal(SocketError.Success, Exam("github.com", 443));
+    }
+
+    [WindowsFact]
+    public void Notes_prepared_on_the_disk_stay_closed()
+    {
+        ChangeJournal journal = new(JournalPath);
+        string sid = ExamAccount.Create(ExamName, "Essai", journal);
+        using var token = AccountToken.Open(ExamName);
+        string root = Path.GetPathRoot(Environment.SystemDirectory)!;
+        string[] Rights() =>
+        [
+            .. new DirectoryInfo(root).GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
+                .Select(r => $"{r.IdentityReference} {r.AccessControlType} {r.FileSystemRights} {r.InheritanceFlags} {r.PropagationFlags}").Order(),
+        ];
+        string? Read(string file) => WindowsIdentity.RunImpersonated(token, () =>
+        {
+            try
+            {
+                return File.ReadAllText(file);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return null;
+            }
+        });
+
+        string[] before = Rights();
+        DirectoryInfo old = Directory.CreateDirectory(Path.Combine(root, "PreauAvant"));
+        DirectoryInfo late = new(Path.Combine(root, "PreauApres"));
+        string hidden = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "preau-cours.txt");
+        try
+        {
+            ExamAccount.Create(OtherName, "Essai", journal);
+            using var pupil = AccountToken.Open(OtherName);
+            WindowsIdentity.RunImpersonated(pupil, () => File.WriteAllText(hidden, "cours"));
+            Assert.Equal("cours", Read(hidden));
+
+            string oldNote = Path.Combine(old.CreateSubdirectory("Cours").FullName, "note.txt");
+            File.WriteAllText(oldNote, "cours");
+            Assert.Equal("cours", Read(oldNote));
+
+            Assert.Contains(root, ClosedPlaces.List());
+            foreach (string place in ClosedPlaces.List())
+            {
+                Measure($"{place} fermé", () =>
+                {
+                    journal.Record(new SystemChange { Kind = ChangeKind.ClosedPlace, Target = sid, Name = place });
+                    ClosedPlaces.Close(sid, place);
+                    return true;
+                });
+            }
+
+            late.Create();
+            string lateNote = Path.Combine(late.FullName, "note.txt");
+            File.WriteAllText(lateNote, "cours");
+            Assert.Null(Read(oldNote));
+            Assert.Null(Read(lateNote));
+            Assert.Null(Read(hidden));
+            Assert.Equal("cours", WindowsIdentity.RunImpersonated(pupil, () => File.ReadAllText(hidden)));
+
+            // Le reste marche comme avant : Windows, Program Files, le menu Démarrer et ses propres fichiers.
+            Assert.NotNull(Read(Path.Combine(System32, @"drivers\etc\hosts")));
+            Assert.NotNull(Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), "desktop.ini")));
+            string own = Path.Combine(ExamAccount.FindProfile(sid)!, "Desktop", "essai.txt");
+            WindowsIdentity.RunImpersonated(token, () => File.WriteAllText(own, "copie"));
+            Assert.Equal("copie", Read(own));
+            Assert.True(WindowsIdentity.RunImpersonated(token, () => Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(Edge)!).Any()));
+            Assert.True(WindowsIdentity.RunImpersonated(token, () => Directory.EnumerateFileSystemEntries(root).Any()));
+
+            Measure("tout rouvert", () => journal.Revert(new SystemReverter(), c => c.Kind == ChangeKind.ClosedPlace).Count == 0);
+            Assert.Equal("cours", Read(hidden));
+            Assert.Equal("cours", Read(oldNote));
+            Assert.Equal(before, Rights());
+        }
+        finally
+        {
+            File.Delete(hidden);
+            old.Delete(recursive: true);
+            if (late.Exists)
+            {
+                late.Delete(recursive: true);
+            }
+        }
     }
 
     [WindowsFact]

@@ -14,8 +14,8 @@ public enum ChangeKind
     /// <summary>Les règles AppLocker.</summary>
     SoftwareFilter,
 
-    /// <summary>Le dossier public, fermé au compte de contrôle. La cible est le SID du compte.</summary>
-    PublicFolder,
+    /// <summary>Un endroit du PC fermé au compte de contrôle. La cible est le SID du compte, le nom est le dossier.</summary>
+    ClosedPlace,
 
     /// <summary>Le compte de contrôle, avec son dossier.</summary>
     Account,
@@ -29,7 +29,7 @@ public sealed record SystemChange
     /// <summary>Clé du registre, service, ou SID du compte.</summary>
     public required string Target { get; init; }
 
-    /// <summary>Nom de la valeur dans la clé du registre.</summary>
+    /// <summary>Nom de la valeur dans la clé du registre, ou dossier fermé.</summary>
     public string? Name { get; init; }
 
     /// <summary>L'ancienne valeur. Null si rien n'existait.</summary>

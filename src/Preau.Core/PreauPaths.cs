@@ -37,6 +37,9 @@ public sealed class PreauPaths(string data, string program)
 
     public string Journal => Path.Combine(Internal, "windows.json");
 
+    /// <summary>Les endroits du PC fermés au compte de contrôle, jusqu'au bout.</summary>
+    public string Closed => Path.Combine(Internal, "fermes.json");
+
     public string Session => Path.Combine(Internal, "seance.json");
 
     public string Network => Path.Combine(Internal, "reseau.json");

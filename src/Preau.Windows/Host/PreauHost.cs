@@ -56,6 +56,7 @@ public sealed class PreauHost : IDisposable
     private uint? _explainedTo;
     private long _checked;
     private DateTimeOffset _undone;
+    private Task _closing = Task.CompletedTask;
     private volatile PreauSettings _settings = new();
 
     public PreauHost(PreauPaths paths)
@@ -144,14 +145,7 @@ public sealed class PreauHost : IDisposable
             _log.Write);
 
         (_machine, _visibility, _controller) = (machine, visibility, controller);
-        try
-        {
-            PublicFolder.Close(installation.AccountSid, journal);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            _log.Write($"Dossier public : {e.Message}");
-        }
+        machine.ClosePrepared();
 
         // Le filtre est posé avant tout contrôle, sur le dernier mode utilisé.
         machine.ApplyMode(_settings.FindMode(installation.LastModeId) ?? _settings.Modes[0]);
@@ -593,12 +587,11 @@ public sealed class PreauHost : IDisposable
 
             _log.Write($"Le compte « {installation.AccountName} » a été supprimé.");
             (_controller, _visibility) = (null, null);
-            _machine?.Dispose();
-            _machine = null;
+            ReleaseMachine();
             try
             {
                 // Windows laisse parfois l'ancien dossier, et le nouveau compte n'aurait pas le bon.
-                if (Revert(c => c.Kind is ChangeKind.Account or ChangeKind.PublicFolder && c.Target == installation.AccountSid) is { } problem)
+                if (Revert(c => c.Kind is ChangeKind.Account or ChangeKind.ClosedPlace && c.Target == installation.AccountSid) is { } problem)
                 {
                     _log.Write($"Ancien dossier du compte : {problem}");
                 }
@@ -719,13 +712,23 @@ public sealed class PreauHost : IDisposable
 
     private string? RestoreInternet()
     {
-        _machine?.Dispose();
-        _machine = null;
+        ReleaseMachine();
         return null;
+    }
+
+    private void ReleaseMachine()
+    {
+        if (_machine is { } machine)
+        {
+            machine.Dispose();
+            _closing = machine.Closing;
+            _machine = null;
+        }
     }
 
     private string? Revert(Func<SystemChange, bool> filter)
     {
+        _closing.Wait(); // Sinon, un dossier pourrait se refermer juste après avoir été rouvert.
         IReadOnlyList<RevertFailure> failures = new ChangeJournal(_paths.Journal).Revert(new SystemReverter(), filter);
         return failures.Count == 0
             ? null

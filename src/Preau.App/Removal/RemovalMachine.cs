@@ -10,6 +10,9 @@ namespace Preau.App.Removal;
 
 internal sealed class RemovalMachine(PreauPaths paths, Func<TopLevel?> window) : IRemovalMachine
 {
+    /// <summary>Rouvrir les dossiers d'un disque bien rempli demande quelques minutes.</summary>
+    private static readonly TimeSpan UndoTimeout = TimeSpan.FromMinutes(15);
+
     private readonly LinkClient _link = new();
     private readonly PreauInstaller _installer = new(paths);
 
@@ -27,7 +30,7 @@ internal sealed class RemovalMachine(PreauPaths paths, Func<TopLevel?> window) :
     }
 
     public Task<Reply> UndoAsync(UndoStep step) =>
-        _link.SendAsync(new Request { Kind = RequestKind.Undo, Step = step }, TimeSpan.FromMinutes(3));
+        _link.SendAsync(new Request { Kind = RequestKind.Undo, Step = step }, UndoTimeout);
 
     public Task RemoveProgramAsync() => Task.Run(_installer.Remove);
 
