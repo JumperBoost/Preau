@@ -15,23 +15,17 @@
           <StackPanel Orientation="Horizontal" Spacing="6">
             <d:Picture Source="chrono" Width="15" Height="15" VerticalAlignment="Center" />
             <Panel>
-              <Panel Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
-                <TextBlock Classes="chiffres" Text="{Binding Label.Clock.WidestShort}" TextWrapping="NoWrap" />
-                <TextBlock Classes="chiffres" Text="{Binding Label.Clock.WidestLong}" TextWrapping="NoWrap" />
-              </Panel>
+              <TextBlock Classes="chiffres" Text="{Binding Label.Clock.Widest}" TextWrapping="NoWrap"
+                         Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
               <TextBlock Classes="chiffres" Text="{Binding Label.Clock.Text}" TextWrapping="NoWrap" />
             </Panel>
           </StackPanel>
         </Button>
         <Panel x:Name="Status" Margin="16,0" VerticalAlignment="Center">
           <!-- La place des textes ordinaires, toujours gardée : l'étiquette ne bouge pas quand l'un remplace l'autre. -->
-          <Panel x:Name="Kept" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
-            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.WidestSaved}" Margin="24,0,0,0" TextWrapping="NoWrap" />
-            <TextBlock Text="{x:Static e:LabelState.Saving}" TextWrapping="NoWrap" />
-            <StackPanel Orientation="Horizontal" Spacing="14" IsVisible="{Binding Label.Clock.IsShown}">
-              <TextBlock Text="Remis à zéro" TextWrapping="NoWrap" />
-              <TextBlock Text="Annuler" TextWrapping="NoWrap" />
-            </StackPanel>
+          <Panel x:Name="Kept" Margin="24,0,0,0" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.NotSavedYet}" TextWrapping="NoWrap" />
+            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.WidestSaved}" TextWrapping="NoWrap" />
           </Panel>
           <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Left" IsVisible="{Binding Label.CanUndo}">
             <TextBlock Classes="etat" Text="Remis à zéro" VerticalAlignment="Center" TextWrapping="NoWrap" />
@@ -59,7 +53,7 @@
     </Style>
     <!-- Tous les chiffres ont la même largeur : l'heure change sans rien pousser. -->
     <Style Selector="TextBlock.chiffres">
-      <Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="FontFeatures" Value="tnum, -kern" />
     </Style>
     <Style Selector="TextBlock.etat">
       <Setter Property="Foreground" Value="White" />

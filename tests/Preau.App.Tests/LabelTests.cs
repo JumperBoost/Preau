@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Preau.App.Exam;
 using Preau.Core.Settings;
 
@@ -36,6 +37,8 @@ public class LabelTests
             }
 
             double usual = Measure(() => label.Ready(null));
+            TextBlock text = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible && t.Classes.Contains("etat") && t.Text == LabelState.NotSavedYet);
+            Assert.InRange(((Control)text.Parent!.Parent!).Bounds.Width - text.Bounds.Right, 0, 12); // Pas de grand vide avant le premier enregistrement.
             Assert.InRange(view.Bounds.Height, 20, 24); // La barre de titre d'une fenêtre agrandie fait 23 points, et les menus de LibreOffice sont juste dessous.
             DateTimeOffset day = new(new DateTime(2027, 1, 5, 0, 0, 0, DateTimeKind.Local));
             foreach ((int hour, int minute) in new[] { (8, 0), (9, 59), (10, 11), (11, 11), (14, 48), (20, 0) })
@@ -49,9 +52,16 @@ public class LabelTests
             {
                 label.Clock.Display = display;
                 double withClock = Measure(() => label.Clock.Begin(day, day));
-                foreach (int seconds in new[] { 9, 71, 600, 1445, 3599, 3600, 4031, 9 * 3600 })
+                foreach (int seconds in new[] { 9, 71, 600, 1445, 3599 })
                 {
                     Assert.Equal(withClock, Measure(() => label.Clock.Update(day.AddSeconds(seconds))));
+                }
+
+                double afterAnHour = Measure(() => label.Clock.Update(day.AddHours(1)));
+                Assert.Equal(display == ClockDisplay.MinutesAndSeconds, afterAnHour > withClock); // « 1:00:00 » n'a pas sa place gardée : le vide se verrait pendant une heure.
+                foreach (int seconds in new[] { 4031, 9 * 3600 })
+                {
+                    Assert.Equal(afterAnHour, Measure(() => label.Clock.Update(day.AddSeconds(seconds))));
                 }
 
                 Assert.Equal(withClock, Measure(() => label.Clock.Reset(day.AddMinutes(5))));

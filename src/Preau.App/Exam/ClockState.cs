@@ -20,20 +20,18 @@ internal sealed partial class ClockState : ObservableObject
 
     /// <summary>Choisi par l'élève dans ses préférences.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsShown), nameof(WidestShort), nameof(WidestLong))]
+    [NotifyPropertyChangedFor(nameof(IsShown), nameof(Widest))]
     public partial ClockDisplay Display { get; set; }
 
     public bool IsShown => Display != ClockDisplay.Hidden;
 
     /// <summary>« 24 min », « 1 h 05 », « 24:05 » ou « 1:05:12 ».</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SpokenName))]
+    [NotifyPropertyChangedFor(nameof(SpokenName), nameof(Widest))]
     public partial string Text { get; private set; } = "";
 
-    /// <summary>Le plus large des temps avant une heure, puis après : l'étiquette garde leur place.</summary>
-    public string WidestShort => Display == ClockDisplay.Minutes ? "00 min" : "00:00";
-
-    public string WidestLong => Display == ClockDisplay.Minutes ? "0 h 00" : "0:00:00";
+    /// <summary>La place gardée. Avec les secondes, elle change une seule fois, au bout d'une heure.</summary>
+    public string Widest => Display == ClockDisplay.Minutes ? "00 min" : Text.Length > "00:00".Length ? "0:00:00" : "00:00";
 
     public string SpokenName => $"Temps passé : {Text}. Remettre à zéro";
 

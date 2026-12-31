@@ -14,10 +14,11 @@ internal sealed partial class LabelState : ObservableObject
         }
     };
 
-    /// <summary>Le plus long des textes ordinaires, avec son heure.</summary>
-    public const string WidestSaved = "Enregistré à 00 h 00";
+    /// <summary>Avant le premier enregistrement. De la même longueur que <see cref="WidestSaved"/> : rien ne bouge ensuite, et rien n'est vide.</summary>
+    public const string NotSavedYet = "Enregistrement auto";
 
-    public const string Saving = "Enregistrement en cours";
+    /// <summary>La place gardée pour l'heure.</summary>
+    public const string WidestSaved = "Enregistré à 00 h 00";
 
     public ClockState Clock { get; } = new();
 
@@ -48,8 +49,8 @@ internal sealed partial class LabelState : ObservableObject
     {
         IsBusy = false;
         IsWarning = false;
-        Picture = lastSave is null ? null : "coche-blanche";
-        Text = lastSave is { } time ? $"Enregistré à {ExamFlow.Time(time)}" : "Prêt";
+        Picture = "coche-blanche";
+        Text = lastSave is { } time ? $"Enregistré à {ExamFlow.Time(time)}" : NotSavedYet;
     }
 
     public void Warn(string picture, string text)
@@ -65,6 +66,6 @@ internal sealed partial class LabelState : ObservableObject
         IsBusy = true;
         IsWarning = false;
         Picture = null;
-        Text = Saving;
+        Text = "Enregistrement…";
     }
 }
