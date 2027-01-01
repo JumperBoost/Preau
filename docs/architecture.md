@@ -59,7 +59,9 @@ Les écrans et le service échangent des messages JSON sur un canal nommé de Wi
 | Où en est la séance, montrer le compte Examen | tous les comptes |
 | Commencer, enregistrer, terminer, remettre le chronomètre à zéro | le compte Examen seulement |
 | Choisir ses préférences, mettre une copie à la corbeille ou l'en sortir | l'élève, pour ses propres affaires, et un administrateur |
-| Supprimer définitivement une copie de la corbeille, créer le compte, installer, vérifier, retirer | un administrateur seulement |
+| Supprimer définitivement une copie de la corbeille, créer le compte, installer, vérifier, ouvrir une page, retirer | un administrateur seulement |
+
+Gestion peut être ouverte dans la session de l'élève, avec le mot de passe d'un administrateur. Le navigateur de cet administrateur n'y montrerait qu'une page blanche : c'est donc le service qui ouvre l'aide et les sites, avec le compte de la session.
 
 Un programme qui se connecte sans rien dire, ou sans lire la réponse, est lâché au bout de cinq secondes.
 

@@ -3,6 +3,7 @@ using Preau.Core;
 using Preau.Core.Link;
 using Preau.Core.Settings;
 using Preau.Core.Storage;
+using Preau.Windows.Host;
 
 namespace Preau.App;
 
@@ -18,6 +19,12 @@ internal static class Program
         }
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportCrash(e.ExceptionObject);
+        if (args is [PreauHost.PageArgument, string page])
+        {
+            Browser.Open(page);
+            return 0;
+        }
+
         PreauSettings settings = new JsonStore<PreauSettings>(PreauPaths.Default.Settings, PreauJsonContext.Default.PreauSettings).Read() ?? new();
         return ScreenChoice.Make(args.FirstOrDefault(), settings) is { } screen
             ? AppBuilder.Configure(() => new App(screen, settings)).UsePlatformDetect().LogToTrace().StartWithClassicDesktopLifetime(args)

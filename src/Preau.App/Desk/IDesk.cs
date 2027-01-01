@@ -62,11 +62,11 @@ internal interface IDesk
     /// <returns>Faux si l'administrateur n'a pas choisi d'endroit.</returns>
     Task<bool> SaveReportAsync(PreauSettings settings);
 
-    void OpenPage(Uri address);
+    Task OpenPageAsync(Uri address);
 
     /// <summary>Ouvre l'aide livrée avec Préau dans le navigateur, sans Internet.</summary>
     /// <param name="address">Écrite par <see cref="HelpAddress"/>.</param>
-    void OpenHelp(string address);
+    Task OpenHelpAsync(string address);
 
     /// <summary>Lance la version déjà téléchargée et ferme Gestion, qui se rouvrira ensuite.</summary>
     void StartUpdate();

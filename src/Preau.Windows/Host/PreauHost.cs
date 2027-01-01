@@ -28,6 +28,9 @@ public sealed class PreauHost : IDisposable
     /// <summary>Montre un problème dans la session de la personne qui utilise le PC.</summary>
     public const string NoticeArgument = "--avis";
 
+    /// <summary>Suivi d'une adresse : l'ouvre dans le navigateur, sans rien montrer d'autre.</summary>
+    public const string PageArgument = "--page";
+
     private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan CheckPause = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan UndoPatience = TimeSpan.FromMinutes(10);
@@ -533,6 +536,7 @@ public sealed class PreauHost : IDisposable
             RequestKind.Install => Install(request.AidId ?? ""),
             RequestKind.Check => await Task.Run(() => new Reply { Ok = true, Report = Check() }).ConfigureAwait(false),
             RequestKind.Update => new Reply { Ok = true, Update = await FindUpdateAsync().ConfigureAwait(false) },
+            RequestKind.OpenPage when PageAddress.Check(request.Address, _paths.Help) is { } page => OpenPage(page),
             RequestKind.Undo => await Task.Run(() => Undo(request.Step)).ConfigureAwait(false),
             _ => Reply.Failure("Demande inconnue."),
         };
@@ -593,6 +597,17 @@ public sealed class PreauHost : IDisposable
         }
 
         return Describe();
+    }
+
+    private Reply OpenPage(string page)
+    {
+        if (WindowsSessions.List().FirstOrDefault(s => s.IsInFront) is not { } session)
+        {
+            return Reply.Failure("Aucune session n'est à l'écran.");
+        }
+
+        WindowsSessions.Launch(session.Id, _paths.App, $"{PageArgument} \"{page}\"");
+        return Reply.Success;
     }
 
     private Reply CheckSoon()

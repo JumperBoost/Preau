@@ -401,6 +401,28 @@ public class DeskFlowTests
         Assert.Equal((4, false, null), (_pc.Copies.Count, page.IsTrash, page.TrashText));
     }
 
+    /// <summary>Sinon, la copie d'après serait montrée à la place, et supprimée par erreur.</summary>
+    [AvaloniaFact]
+    public async Task A_copy_chosen_while_another_one_leaves_stays_chosen()
+    {
+        DeskFlow flow = Create();
+        await flow.OpenCopiesCommand.ExecuteAsync(null);
+        CopiesPage page = (CopiesPage)flow.Page!;
+        (string second, string third) = (_pc.Copies[2].Folder, _pc.Copies[3].Folder);
+
+        _pc.WhileWorking = () => Choose(second);
+        await page.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal((second, "La copie est dans la corbeille."), (page.Selected!.Copy.Folder, page.Note));
+
+        _pc.WhileWorking = null;
+        Task reading = page.FilterCommand.ExecuteAsync(new StudentFilter(null, "Tous", true));
+        Choose(third);
+        await reading;
+        Assert.Equal(third, page.Selected!.Copy.Folder);
+
+        void Choose(string folder) => page.SelectCommand.Execute(page.Months.SelectMany(m => m.Copies).Single(r => r.Card.Copy.Folder == folder));
+    }
+
     [AvaloniaFact]
     public async Task Management_reads_the_trash_of_each_pupil_and_can_erase_a_copy_for_good()
     {

@@ -123,9 +123,5 @@ internal sealed partial class VersionPage : DeskPage
         }
     }
 
-    private Task OpenSource()
-    {
-        _desk.OpenPage(Source);
-        return Task.CompletedTask;
-    }
+    private Task OpenSource() => _desk.OpenPageAsync(Source);
 }

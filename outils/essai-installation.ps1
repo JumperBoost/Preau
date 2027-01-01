@@ -14,6 +14,15 @@ function Mesurer([string] $Quoi, [scriptblock] $Action) {
     Write-Host ("    {0} : {1:0.0} s" -f $Quoi, ((Get-Date) - $debut).TotalSeconds)
 }
 
+function AttendreAide([string] $Page) {
+    $limite = (Get-Date).AddSeconds(60)
+    do { Start-Sleep 1; $titres = @(Get-Process msedge -ErrorAction SilentlyContinue | Where-Object MainWindowTitle).MainWindowTitle }
+    until ($titres -like "$Page, aide de Préau*" -or (Get-Date) -gt $limite)
+    Write-Host "    navigateur : $($titres -join ' | ')"
+    Verifier ([bool]($titres -like "$Page, aide de Préau*")) "l'aide s'ouvre dans le navigateur, à la page « $Page »"
+    Get-Process msedge | Stop-Process -Force
+}
+
 try {
     # Le fichier reste ouvert tant que ses écrans le sont.
     $fichier = Start-Process $Installation -PassThru
@@ -78,14 +87,14 @@ try {
     Cliquer 'Modes'
     Attendre 'Retour à l''accueil'
     Cliquer 'Aide'
-    $limite = (Get-Date).AddSeconds(60)
-    do { Start-Sleep 1; $titres = @(Get-Process msedge -ErrorAction SilentlyContinue | Where-Object MainWindowTitle).MainWindowTitle }
-    until ($titres -like 'Modes, aide de Préau*' -or (Get-Date) -gt $limite)
-    Write-Host "    navigateur : $($titres -join ' | ')"
-    Verifier ([bool]($titres -like 'Modes, aide de Préau*')) 'l''aide s''ouvre dans le navigateur, à la bonne page'
-    Get-Process msedge | Stop-Process -Force
+    AttendreAide 'Modes'
     Cliquer 'Retour à l''accueil'
     Attendre 'Vérifier maintenant'
+
+    # Depuis la session d'un élève, c'est le service qui l'ouvre. Il n'ouvre rien d'autre qu'un site ou l'aide.
+    Verifier (Envoyer @{ kind = 'OpenPage'; address = "$(([Uri] $cible).AbsoluteUri)/Aide/eleve.html?font=Luciole#copies" }).ok 'le service ouvre l''aide'
+    AttendreAide 'Retrouver ses copies'
+    Verifier (-not (Envoyer @{ kind = 'OpenPage'; address = 'file:///C:/Windows/System32/cmd.exe' }).ok) 'le service refuse d''ouvrir un programme'
 
     (Start-Process "$cible\Preau.exe" '--gestion' -PassThru).WaitForExit(20000) | Out-Null
     Verifier (@(Get-Process Preau).Count -eq 1) 'ouvrir Gestion deux fois montre la même fenêtre'

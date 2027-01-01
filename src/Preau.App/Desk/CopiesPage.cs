@@ -166,7 +166,7 @@ internal sealed partial class CopiesPage(string title, IDesk desk, Func<PreauSet
         if (result.Succeeded)
         {
             await SendAsync(RequestKind.CopyDelivered, copy);
-            await LoadAsync(copy);
+            await LoadAsync(Selected?.Copy);
         }
 
         Note = result.Problem switch
@@ -199,10 +199,11 @@ internal sealed partial class CopiesPage(string title, IDesk desk, Func<PreauSet
 
     private async Task MoveAsync(RequestKind kind, string done)
     {
-        Reply reply = await SendAsync(kind, Selected!.Copy);
+        CopyCard moved = Selected!;
+        Reply reply = await SendAsync(kind, moved.Copy);
         if (reply.Ok)
         {
-            await LoadAsync(null);
+            await LoadAsync(Selected == moved ? null : Selected?.Copy);
         }
 
         IsDeleting = false;
@@ -212,13 +213,20 @@ internal sealed partial class CopiesPage(string title, IDesk desk, Func<PreauSet
     private Task<Reply> SendAsync(RequestKind kind, StoredCopy copy) =>
         desk.SendAsync(new Request { Kind = kind, StudentId = copy.StudentId, CopyFolder = copy.Folder });
 
+    /// <summary>Un clic fait pendant la lecture compte : revenir à une autre copie ferait supprimer la mauvaise.</summary>
     /// <param name="wanted">La copie à montrer, si elle est toujours là. Sinon, la plus récente.</param>
     private async Task LoadAsync(StoredCopy? wanted)
     {
+        CopyCard? before = Selected;
         PreauSettings current = settings();
         string[] ids = [.. students().Select(s => s.Id)];
         (IReadOnlyList<StoredCopy> kept, IReadOnlyList<StoredCopy> deleted) =
             await Task.Run(() => (desk.ListCopies(ids), desk.ListDeletedCopies(ids)));
+        if (Selected != before)
+        {
+            wanted = Selected?.Copy;
+        }
+
         TrashText = DescribeTrash(deleted.Count);
         IsTrash &= deleted.Count > 0;
         (Title, Text) = IsTrash ? ("Corbeille", TrashPageText) : (_keptTitle, KeptText);

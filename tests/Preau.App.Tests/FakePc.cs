@@ -86,9 +86,13 @@ internal sealed class FakePc : IDesk
         Items = items,
     };
 
+    /// <summary>Ce que la personne fait pendant que le service travaille.</summary>
+    public Action? WhileWorking { get; set; }
+
     public Task<Reply> SendAsync(Request request, TimeSpan? timeout = null)
     {
         Requests.Add(request);
+        WhileWorking?.Invoke();
         switch (request.Kind)
         {
             case RequestKind.DeleteCopy:
@@ -161,9 +165,13 @@ internal sealed class FakePc : IDesk
 
     public Task<bool> SaveReportAsync(PreauSettings settings) => Task.FromResult(ReportWanted);
 
-    public void OpenPage(Uri address) => Opened = address.AbsoluteUri;
+    public Task OpenPageAsync(Uri address) => OpenHelpAsync(address.AbsoluteUri);
 
-    public void OpenHelp(string address) => Opened = address;
+    public Task OpenHelpAsync(string address)
+    {
+        Opened = address;
+        return Task.CompletedTask;
+    }
 
     public bool UpdateStarted { get; private set; }
 
