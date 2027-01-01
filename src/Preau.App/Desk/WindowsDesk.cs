@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -18,7 +18,7 @@ using Preau.Windows.Sessions;
 
 namespace Preau.App.Desk;
 
-internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : IDesk
+internal sealed partial class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : IDesk
 {
     private readonly LinkClient _link = new();
     private readonly CopyLibrary _copies = new(paths, TimeProvider.System);
@@ -141,13 +141,18 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
     public void OpenPage(Uri address) => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose();
 
-    /// <summary>Windows ouvre un fichier en oubliant la fin de son adresse : la page et la police. Une page de passage la donne au navigateur.</summary>
+    /// <summary>Par Windows, la fin de l'adresse serait oubliée : la page, la police et le thème. Le navigateur la reçoit donc directement.</summary>
     public void OpenHelp(string address)
     {
-        string target = WebUtility.HtmlEncode($"{new Uri(paths.Help).AbsoluteUri}/{address}");
-        string passage = Path.Combine(Path.GetTempPath(), "Preau-aide.html");
-        File.WriteAllText(passage, $"""<!doctype html><meta charset="utf-8"><title>Préau</title><meta http-equiv="refresh" content="0;url={target}">""");
-        Process.Start(new ProcessStartInfo(passage) { UseShellExecute = true })?.Dispose();
+        string page = $"{new Uri(paths.Help).AbsoluteUri}/{address}";
+        try
+        {
+            Process.Start(new ProcessStartInfo(FindBrowser(), $"\"{page}\""))?.Dispose();
+        }
+        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
+        {
+            OpenPage(new Uri(page)); // Un navigateur qui ne se laisse pas lancer ainsi : l'aide s'ouvre à sa première page.
+        }
     }
 
     public void StartUpdate()
@@ -177,4 +182,16 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
 
     private static Task<IStorageFolder?> FindProgramFilesAsync(TopLevel owner) =>
         owner.StorageProvider.TryGetFolderFromPathAsync(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
+
+    /// <summary>Le programme du navigateur habituel, ou vide si Windows ne le dit pas.</summary>
+    private static string FindBrowser()
+    {
+        const int executable = 2;
+        char[] path = new char[1024];
+        int length = path.Length;
+        return AssocQueryString(0, executable, "https", "open", path, ref length) == 0 ? new string(path, 0, length - 1) : "";
+    }
+
+    [LibraryImport("shlwapi.dll", EntryPoint = "AssocQueryStringW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int AssocQueryString(int flags, int wanted, string association, string verb, [Out] char[] text, ref int length);
 }
