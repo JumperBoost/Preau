@@ -59,6 +59,7 @@ public class SetupFlowTests
         Assert.Equal(("secret", "S-1-5-21-2"), (account.Password, account.StudentAccount));
         Assert.Equal(["libreoffice", "cartable-fantastique"], kit.Installed);
         Assert.Equal("Préau est installé", flow.Title);
+        Assert.Null(flow.Note);
         Assert.All(flow.Rows, r => Assert.Equal("coche", r.Picture));
         Assert.EndsWith("Grammalecte", flow.Rows[^1].Text, StringComparison.Ordinal);
         Assert.True(flow.CanLeave);
@@ -146,6 +147,7 @@ public class SetupFlowTests
         pc.AccountFailure = null;
         await Press(flow, "Réessayer");
         Assert.Equal("Préau est installé", flow.Title);
+        Assert.Null(flow.Note);
     }
 
     [AvaloniaFact]

@@ -278,7 +278,6 @@ internal sealed class SetupFlow(ISetupMachine machine, IKit kit) : SheetFlow
             [.. jobs.Select(j => j.Row)],
             new SheetButton("Terminer", FinishAsync, ButtonLook.Outlined),
             new SheetButton("Ouvrir Gestion", OpenManagementAsync));
-        Note = "Dernière étape à faire avec l'élève : ouvrir « Examen » et rendre une copie pour de vrai.";
     }
 
     private async Task RetryAsync(IReadOnlyList<Job> jobs, Job failed)

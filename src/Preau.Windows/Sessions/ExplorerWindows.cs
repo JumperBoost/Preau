@@ -93,7 +93,7 @@ public static partial class ExplorerWindows
         }
     }
 
-    /// <summary>Ferme la fenêtre entière : chaque onglet garde son propre chemin de retour.</summary>
+    /// <summary>S'il y a plusieurs onglets, Windows ne ferme que celui qui est devant, avec son propre chemin de retour.</summary>
     private static void Close(IDispatch window)
     {
         // IShellBrowser donne aussi la fenêtre, mais Windows refuse cet appel en dehors d'un fil d'écran.
