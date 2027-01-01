@@ -151,7 +151,7 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("%ProgramFiles%/PDF24/*", true)]
+    [InlineData("%ProgramFiles%/Outils/*", true)]
     [InlineData("%ProgramFiles(x86)%/Éditeur/Logiciel/*", true)]
     [InlineData("%ProgramFiles%/*", false)]
     [InlineData("%ProgramFiles%//*", false)]
@@ -160,6 +160,6 @@ public sealed class SettingsTests : IDisposable
     [InlineData("%ProgramFiles%/Common Files/Outils/*", false)]
     [InlineData("%windir%/System32/*", false)]
     [InlineData("C:/Users/Public/*", false)]
-    [InlineData("%ProgramFiles%/PDF24/lecteur.exe", false)]
+    [InlineData("%ProgramFiles%/Outils/lecteur.exe", false)]
     public void Only_the_folder_of_one_program_can_be_allowed(string path, bool isAllowed) => Assert.Equal(isAllowed, AidCatalog.IsProtectedFolder(path));
 }

@@ -59,11 +59,13 @@ Un essai porte une phrase qui dit ce que Préau promet : `A_power_cut_that_damag
 
 ## Écrire pour les écrans
 
-Les lecteurs sont des élèves dyslexiques et des adultes pressés.
+Les lecteurs sont des élèves dyslexiques et des personnes pressées.
 
 - Une idée par phrase, des mots courants, pas de jargon ni d'anglais.
 - Un bouton dit ce qu'il fait : « Copier sur la clé », pas « Valider ».
 - Un problème s'accompagne de sa cause et de ce qu'il faut faire.
+- L'élève ne lit que ce qu'il peut faire lui-même. Ce qui se règle dans Gestion, il le demande à la personne qui s'occupe du PC.
+- Ne jamais citer le logiciel ou le cas qui a fait naître une fonction : dire à quoi elle sert.
 - Rien ne compte ni ne juge l'élève.
 - Chaque écran marche au clavier, dans les deux polices, avec le texte espacé et en thème sombre.
 

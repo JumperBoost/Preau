@@ -49,7 +49,7 @@ public sealed record SoftwareList
     public IReadOnlyList<string> OpenedByWindows { get; set; } = [];
 
     /// <summary>
-    /// Composants de Windows avec lesquels d'autres logiciels dessinent leur fenêtre, comme WebView2 pour PDF24.
+    /// Composants de Windows avec lesquels d'autres logiciels dessinent leur fenêtre.
     /// Permis seulement dans un mode qui a un logiciel ajouté : sans eux, il ne s'ouvrirait pas.
     /// </summary>
     public IReadOnlyList<string> UsedByAddedSoftware { get; set; } = [];

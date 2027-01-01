@@ -86,7 +86,7 @@ public class FilterPolicyTests
     public void What_windows_opens_for_itself_is_not_offered_to_the_student() =>
         Assert.DoesNotContain(Build("controle").Programs, r => r.Xml.Contains("EdgeWebView", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>La boîte à outils de PDF24 ne s'ouvrait pas : elle dessine sa fenêtre avec WebView2.</summary>
+    /// <summary>Un logiciel qui dessine sa fenêtre avec WebView2 ne s'ouvrait pas.</summary>
     [Fact]
     public void An_added_software_can_draw_its_window()
     {
