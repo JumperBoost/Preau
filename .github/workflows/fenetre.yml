@@ -31,12 +31,10 @@ jobs:
             $e = [Windows.Forms.SystemInformation]::VirtualScreen; $i = [Drawing.Bitmap]::new($e.Width, $e.Height)
             [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); New-Item images -ItemType Directory -Force | Out-Null; $i.Save("$PWD/images/$nom.png")
           }
-          Start-Process 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' '"file:///C:/essai-aide/gestion.html?font=OpenDyslexic&theme=Dark&spaced#modes"'
-          Voir 'direct'
-          Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Sleep 2
-          Start-Process 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' '--no-first-run "file:///C:/essai-aide/gestion.html?font=OpenDyslexic&theme=Dark&spaced#modes"'
-          Voir 'sans-accueil'
+          Start-Process "$b" '"file:///C:/essai-aide/gestion.html?font=OpenDyslexic&theme=Dark&spaced#modes" --no-first-run'
+          Voir 'premiere-fois'
+          Start-Process "$b" '"file:///C:/essai-aide/eleve.html?font=OpenDyslexic&theme=Dark&spaced#copies" --no-first-run'
+          Voir 'deja-ouvert'
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: images, path: images, retention-days: 1 }
