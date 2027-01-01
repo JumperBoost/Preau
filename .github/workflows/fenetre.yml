@@ -1,0 +1,42 @@
+# Jetable : pourquoi l'aide ne montre pas de fenêtre.
+name: Essai jetable
+on:
+  push:
+    branches: ['test/compte-ferme']
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Add-Type -TypeDefinition 'using System.Runtime.InteropServices; using System.Text; public static class A { [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, EntryPoint = "AssocQueryStringW")] public static extern int Q(int f, int s, string a, string v, StringBuilder b, ref int n); }'
+          $b = [Text.StringBuilder]::new(1024); $n = 1024
+          $r = [A]::Q(0, 2, 'https', 'open', $b, [ref] $n)
+          Write-Host "AssocQueryString : $r, $n, $b"
+          whoami /groups | Select-String 'Mandatory|Obligatoire'
+          Copy-Item src/Preau.App/Aide C:/essai-aide -Recurse
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Voir($nom) {
+            foreach ($i in 1..4) {
+              Start-Sleep 4
+              Write-Host "-- $nom, $($i * 4) s"
+              Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -notlike '*--type=*' } | ForEach-Object { Write-Host "   $($_.ProcessId) $($_.CommandLine)" }
+              Get-Process | Where-Object MainWindowTitle | ForEach-Object { Write-Host "   fenêtre $($_.ProcessName) $($_.Id) : $($_.MainWindowTitle)" }
+            }
+            $e = [Windows.Forms.SystemInformation]::VirtualScreen; $i = [Drawing.Bitmap]::new($e.Width, $e.Height)
+            [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); New-Item images -ItemType Directory -Force | Out-Null; $i.Save("$PWD/images/$nom.png")
+          }
+          Start-Process 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' '"file:///C:/essai-aide/gestion.html?font=OpenDyslexic&theme=Dark&spaced#modes"'
+          Voir 'direct'
+          Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          Start-Process 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' '--no-first-run "file:///C:/essai-aide/gestion.html?font=OpenDyslexic&theme=Dark&spaced#modes"'
+          Voir 'sans-accueil'
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: images, path: images, retention-days: 1 }
