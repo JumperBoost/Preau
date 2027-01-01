@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Net;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -139,6 +140,15 @@ internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : ID
     }
 
     public void OpenPage(Uri address) => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+
+    /// <summary>Windows ouvre un fichier en oubliant la fin de son adresse : la page et la police. Une page de passage la donne au navigateur.</summary>
+    public void OpenHelp(string address)
+    {
+        string target = WebUtility.HtmlEncode($"{new Uri(paths.Help).AbsoluteUri}/{address}");
+        string passage = Path.Combine(Path.GetTempPath(), "Preau-aide.html");
+        File.WriteAllText(passage, $"""<!doctype html><meta charset="utf-8"><title>Préau</title><meta http-equiv="refresh" content="0;url={target}">""");
+        Process.Start(new ProcessStartInfo(passage) { UseShellExecute = true })?.Dispose();
+    }
 
     public void StartUpdate()
     {

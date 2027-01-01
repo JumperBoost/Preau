@@ -69,6 +69,14 @@ Les lecteurs sont des élèves dyslexiques et des personnes pressées.
 - Rien ne compte ni ne juge l'élève.
 - Chaque écran marche au clavier, dans les deux polices, avec le texte espacé et en thème sombre.
 
+## Écrire l'aide
+
+Le bouton « Aide » ouvre `src/Preau.App/Aide/eleve.html` ou `gestion.html` dans le navigateur, à la page où la personne en est. Ce sont de simples pages : corriger un texte ne demande pas de programmer. Après `dotnet build`, les ouvrir depuis `src/Preau.App/bin/Debug/net10.0/Aide`, où elles ont leurs polices.
+
+- Un écran qui change, ou une nouvelle page : mettre à jour son texte et ses images.
+- L'aide de l'élève ne parle pas de ce qui se règle dans Gestion.
+- L'aide parle de Préau seulement, pas de LibreOffice ni de ses extensions.
+
 ## Proposer un changement
 
 1. Créer une branche : `feat/…`, `fix/…`, `refactor/…` ou `docs/…`.
@@ -93,7 +101,13 @@ Celles du README et de `docs` sont dessinées par les tests, avec des données i
 PREAU_DOCUMENTATION="$PWD/docs/images" dotnet test tests/Preau.App.Tests --filter DocumentationImages
 ```
 
-Seule `controle.png` est une vraie capture, prise dans une machine virtuelle : elle montre aussi LibreOffice. Pas de nom de personne, de compte ou d'école dessus.
+Celles de l'aide aussi, en clair et en sombre, avec le bouton à trouver entouré ou numéroté :
+
+```sh
+PREAU_AIDE="$PWD/src/Preau.App/Aide/images" dotnet test tests/Preau.App.Tests --filter HelpImages
+```
+
+Seule `controle.png` est une vraie capture, prise dans une machine virtuelle : elle montre aussi LibreOffice. L'aide en reprend un morceau, `ecrire.png`. Pas de nom de personne, de compte ou d'école dessus.
 
 ## Licence
 

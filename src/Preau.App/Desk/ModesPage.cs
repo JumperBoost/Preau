@@ -57,6 +57,8 @@ internal sealed partial class ModesPage(Func<PreauSettings> settings, Action<Pre
 {
     private const int MaximumModes = 4; // Au-delà, l'écran de choix de l'élève devient une liste à lire.
 
+    public override string? Help => "modes";
+
     public override object? Side { get; } = new TablePicture("table-modes");
 
     /// <summary>Ce qui met un « ! » sur un mode.</summary>

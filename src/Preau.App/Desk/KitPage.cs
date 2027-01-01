@@ -82,6 +82,8 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
     private static readonly HashSet<string> Drawn =
         ["correcteur", "grammalecte", "pdf", "lecture-vocale", "loupe", "cartable-fantastique", "calculatrice", "geogebra"];
 
+    public override string? Help => "trousse";
+
     [ObservableProperty]
     public partial IReadOnlyList<ModeChip> Legend { get; private set; } = [];
 

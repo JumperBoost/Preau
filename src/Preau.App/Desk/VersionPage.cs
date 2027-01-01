@@ -38,6 +38,8 @@ internal sealed partial class VersionPage : DeskPage
         ];
     }
 
+    public override string? Help => "pannes";
+
     public override object? Side { get; } = new TablePicture("table-logiciels");
 
     public IReadOnlyList<SheetRow> Rows { get; }

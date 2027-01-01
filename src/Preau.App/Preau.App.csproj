@@ -17,6 +17,10 @@
     <!-- L'image du compte de contrôle : Windows la lit lui-même, elle reste donc à côté du programme. -->
     <None Include="compte.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="barre-des-taches.xml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- L'aide s'ouvre dans le navigateur, qui lit aussi les polices et le logo. -->
+    <None Include="Aide/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="Assets/Polices/*" Link="Aide/polices/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="Assets/Dessins/logo.svg" Link="Aide/logo.svg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Simple" />
