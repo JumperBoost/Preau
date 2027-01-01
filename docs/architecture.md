@@ -117,10 +117,10 @@ Plusieurs protections se recouvrent, parce qu'aucune ne suffit seule. Leurs limi
 | Filtre des logiciels | `SoftwareFilter`, `FilterPolicy` | Des règles AppLocker, pour le seul compte Examen. Seuls les logiciels prévus s'ouvrent. |
 | Filet | `ProgramRules`, `TitledWindows` | Ferme un programme interdit que Windows aurait laissé passer, et le dit à l'élève. |
 | Internet | `NetworkAdapters`, `UserTrafficBlock` | Coupe les cartes réseau, et interdit tout trafic au compte Examen. |
-| Dossiers | `ExplorerWindows`, `ExplorerPlaces` | Ferme la fenêtre de l'Explorateur qui va dans le disque du PC. |
+| Dossiers | `ExplorerWindows`, `ExplorerPlaces` | Ferme la fenêtre de l'Explorateur qui va dans le disque du PC, ou dans les réglages et les outils de Windows. |
 | Fichiers préparés | `ClosedPlaces` | Ferme au compte Examen ce qu'un élève a pu ranger ailleurs : « Public », la racine du disque, les autres disques du PC, et les documents glissés dans ProgramData. |
 | Bureau et barre des tâches | `WindowsExamMachine.SetShortcuts`, `ClosedPlaces`, `barre-des-taches.xml` | Le Bureau commun est fermé au compte. Préau pose un raccourci par logiciel permis, et ne laisse que l'Explorateur dans la barre. |
-| Réglages de Windows | `ExamProfile` | Ne laisse que l'affichage, le son, la souris et la taille du texte. |
+| Réglages de Windows | `ExamProfile` | Ne laisse que l'affichage, le son, la souris et la taille du texte. Le panneau de configuration est vide. |
 | Mot de passe administrateur | `ElevationBlock` | Windows refuse la demande au lieu de l'afficher. |
 
 L'élève garde un vrai bureau Windows. Un mode « kiosque » aurait été plus fermé, mais une fenêtre bloquée ou une clé illisible y devient un problème sans solution le jour d'un contrôle.

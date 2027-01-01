@@ -30,6 +30,7 @@ public static unsafe partial class ExamProfile
     private static readonly (string Key, string Name, object Value)[] Settings =
     [
         ($@"{Policies}\Explorer", "SettingsPageVisibility", UsefulPages),
+        ($@"{Policies}\Explorer", "RestrictCpl", 1), // Seulement les éléments d'une liste absente : le panneau de configuration est vide.
 
         // Explorateur : le disque du PC est caché, la clé USB et le Bureau restent visibles.
         ($@"{Policies}\Explorer", "NoDrives", 4),
