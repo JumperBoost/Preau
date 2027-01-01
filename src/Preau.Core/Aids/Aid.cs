@@ -23,7 +23,10 @@ public sealed record Aid
 
     public required AidKind Kind { get; init; }
 
-    /// <summary>Emplacements possibles du logiciel, avec %ProgramFiles%, %ProgramFiles(x86)% ou %windir%. « dossier/* » : tout un dossier.</summary>
+    /// <summary>
+    /// Emplacements possibles du logiciel, avec %ProgramFiles%, %ProgramFiles(x86)% ou %windir%. « dossier/* » : tout un dossier.
+    /// « GeoGebra 5*/… » : un dossier qui porte sa version. Le premier trouvé est celui que l'élève ouvre.
+    /// </summary>
     public IReadOnlyList<string> Paths { get; set; } = [];
 
     /// <summary>Applications du Store ouvertes par ce logiciel, sous leur nom de paquet.</summary>

@@ -63,12 +63,12 @@ public sealed record PreauSettings
         {
             Id = "maths",
             Name = "Maths",
-            Description = "Fractions, opérations posées, tableaux, sans calculatrice",
+            Description = "Fractions, opérations posées, tableaux, avec calculatrice",
             Color = "#2A4FC4",
             Aids =
             [
                 AidIds.SpellChecker, AidIds.Grammalecte, AidIds.LireCouleur, AidIds.PdfReader, AidIds.ReadAloud, AidIds.Magnifier,
-                AidIds.CartableFantastique,
+                AidIds.CartableFantastique, AidIds.Calculator,
             ],
         },
     ];

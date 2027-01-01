@@ -55,7 +55,8 @@ public class FilterPolicyTests
     [Fact]
     public void Calculator_is_blocked_everywhere_until_a_mode_allows_it()
     {
-        Assert.All(PreauSettings.DefaultModes, m => Assert.Contains(@"%SYSTEM32%\calc.exe", DeniedPaths(Build(m.Id))));
+        Assert.Contains(@"%SYSTEM32%\calc.exe", DeniedPaths(Build("controle")));
+        Assert.Contains(@"%SYSTEM32%\calc.exe", DeniedPaths(Build("sans-correcteur")));
 
         FilterPolicy allowed = FilterPolicy.Build(Sid, Software, Catalog, [AidIds.Calculator]);
         Assert.DoesNotContain(@"%SYSTEM32%\calc.exe", DeniedPaths(allowed));
@@ -151,6 +152,23 @@ public class FilterPolicyTests
 
         Assert.False(rules.IsAllowed(program));
         Assert.Equal(isPart, rules.IsPartOfAllowed(program));
+    }
+
+    /// <summary>GeoGebra.exe lance « javaw.exe » et s'arrête : c'est lui qui montre la fenêtre.</summary>
+    [Theory]
+    [InlineData(@"C:\Program Files (x86)\GeoGebra 5.4\GeoGebra.exe", true)]
+    [InlineData(@"C:\Program Files (x86)\GeoGebra 5.4\jre\bin\javaw.exe", true)]
+    [InlineData(@"C:\Program Files (x86)\GeoGebra 5.4\jre\bin\java.exe", false)]
+    [InlineData(@"C:\Program Files (x86)\GeoGebra 5.4\uninstaller.exe", false)]
+    [InlineData(@"C:\Program Files (x86)\Java\jre\bin\javaw.exe", false)]
+    public void GeoGebra_opens_whatever_its_version(string program, bool allowed)
+    {
+        string[] programFiles = [@"C:\Program Files", @"C:\Program Files (x86)"];
+        ProgramRules with = new(FilterPolicy.Build(Sid, Software, Catalog, [AidIds.GeoGebra]), @"C:\Windows", programFiles);
+        ProgramRules without = new(Build("maths"), @"C:\Windows", programFiles);
+
+        Assert.Equal(allowed, with.CanShowWindow(program));
+        Assert.False(without.IsAllowed(program));
     }
 
     [Fact]

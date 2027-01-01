@@ -53,9 +53,10 @@ Une aide est une entrée de `src/Preau.Core/Aids/catalog.json`. Dans la plupart 
 
 - `kind` vaut `LibreOfficeExtension`, `Program` (avec `paths`) ou `Builtin`, pour un réglage que Préau fait lui-même.
 - `site` : la page où trouver un logiciel que Préau n'installe pas lui-même. La trousse y mène s'il manque.
+- Un dossier qui porte sa version s'écrit avec une étoile : `%ProgramFiles(x86)%/GeoGebra 5*/GeoGebra.exe`. Le premier chemin trouvé est celui que l'élève ouvre. Les suivants sont les programmes qu'il lance lui-même, comme `javaw.exe` pour GeoGebra : sans eux, sa fenêtre ne s'ouvre pas.
 - Les chemins doivent être dans un dossier où l'élève ne peut pas écrire, comme `%ProgramFiles%`. Pour un logiciel ajouté depuis Gestion, `ProgramRights` lit les droits et refuse sinon.
 - `canCorrectSpelling` : l'aide corrige l'orthographe, elle est donc refusée dans un mode sans correcteur.
-- `calculatorCommands` : les boutons de calculatrice à retirer en mode Maths.
+- `calculatorCommands` : les boutons de calculatrice à retirer dans un mode sans calculatrice.
 - Vérifier la licence : Préau télécharge chez l'auteur, il ne redistribue rien. Une aide qui ne le permet pas s'ajoute à la main, depuis Gestion.
 
 ## Changer les réglages sans perdre ceux des gens

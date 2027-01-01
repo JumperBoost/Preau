@@ -9,6 +9,7 @@ using Preau.Core.Locking;
 using Preau.Core.Settings;
 using Preau.Windows.Accounts;
 using Preau.Windows.Filter;
+using Preau.Windows.Host;
 using Preau.Windows.Install;
 using Preau.Windows.Network;
 using Preau.Windows.Services;
@@ -58,13 +59,21 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
 
         string downloaded = Path.Combine(Environment.GetEnvironmentVariable("PUBLIC")!, "outil.exe");
         File.Copy(Path.Combine(System32, "whoami.exe"), downloaded, overwrite: true);
+        string geoGebra = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "GeoGebra 5.99");
+        string java = Path.Combine(Directory.CreateDirectory(Path.Combine(geoGebra, @"jre\bin")).FullName, "javaw.exe");
+        string tool = Path.Combine(geoGebra, "outil.exe");
+        File.Copy(Path.Combine(System32, "whoami.exe"), java, overwrite: true);
+        File.Copy(Path.Combine(System32, "whoami.exe"), tool, overwrite: true);
+        Assert.Equal(java, HealthChecker.FindProgram(["%ProgramFiles(x86)%/GeoGebra 5*/jre/bin/javaw.exe"]), ignoreCase: true);
         using FilterProbe exam = new(ExamName);
         using FilterProbe other = new(OtherName);
         Assert.Equal(ProbeResult.Allowed, exam.Test(Cmd));
 
-        Apply(sid, "controle", journal);
+        Apply(sid, "controle", journal, AidIds.GeoGebra);
         Measure("filtre posé", () => exam.WaitFor(Cmd, ProbeResult.Blocked, TimeSpan.FromSeconds(60)));
 
+        Assert.Equal(ProbeResult.Allowed, exam.Test(java));
+        Assert.Equal(ProbeResult.Blocked, exam.Test(tool));
         Assert.Equal(ProbeResult.Blocked, exam.Test(downloaded));
         Assert.Equal(ProbeResult.Blocked, exam.Test(Path.Combine(System32, @"WindowsPowerShell\v1.0\powershell.exe")));
         Assert.True(exam.Test(Path.Combine(System32, "osk.exe")) == ProbeResult.Allowed, $"Clavier visuel : erreur {exam.LastError}");
@@ -77,6 +86,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         Apply(sid, "sans-correcteur", journal);
         Measure("changement de mode", () => exam.WaitFor(Magnifier, ProbeResult.Blocked, TimeSpan.FromSeconds(60)));
         Assert.Equal(ProbeResult.Blocked, exam.Test(Edge));
+        Assert.Equal(ProbeResult.Blocked, exam.Test(java));
         Assert.Equal(ProbeResult.Allowed, other.Test(Magnifier));
 
         // Plusieurs fois de suite : Windows relit les règles de son côté, et une lecture pourrait en gêner une autre.
@@ -109,6 +119,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         using RegistryKey? key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(FilterKey);
         Assert.Null(key);
         File.Delete(downloaded);
+        Directory.Delete(geoGebra, recursive: true);
     }
 
     /// <summary>Le service n'a pas de Bureau : Windows doit quand même lui fabriquer un raccourci.</summary>
@@ -270,11 +281,15 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         Assert.Throws<InvalidOperationException>(() => ExamAccount.Create(ExamName, "Essai", journal));
     }
 
-    private void Apply(string sid, string mode, ChangeJournal journal)
+    private void Apply(string sid, string mode, ChangeJournal journal, params string[] added)
     {
         long start = Environment.TickCount64;
         SoftwareFilter.Apply(
-            FilterPolicy.Build(sid, SoftwareList.LoadBuiltin(), AidCatalog.LoadBuiltin(), PreauSettings.DefaultModes.Single(m => m.Id == mode).Aids),
+            FilterPolicy.Build(
+                sid,
+                SoftwareList.LoadBuiltin(),
+                AidCatalog.LoadBuiltin(),
+                [.. PreauSettings.DefaultModes.Single(m => m.Id == mode).Aids, .. added]),
             journal);
         output.WriteLine($"règles du mode {mode} relues en {(Environment.TickCount64 - start) / 1000.0:0.0} s");
     }

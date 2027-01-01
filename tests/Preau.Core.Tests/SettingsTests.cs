@@ -18,10 +18,11 @@ public sealed class SettingsTests : IDisposable
     public void Default_settings_are_valid() => Assert.Empty(new PreauSettings().Validate(_catalog));
 
     [Fact]
-    public void Only_maths_has_the_cartable_and_no_default_mode_has_a_calculator()
+    public void Only_maths_has_the_cartable_and_a_calculator_by_default()
     {
         Assert.Equal(["maths"], PreauSettings.DefaultModes.Where(m => m.Allows(AidIds.CartableFantastique)).Select(m => m.Id));
-        Assert.DoesNotContain(PreauSettings.DefaultModes, m => m.Allows(AidIds.Calculator) || m.Allows(AidIds.GeoGebra));
+        Assert.Equal(["maths"], PreauSettings.DefaultModes.Where(m => m.Allows(AidIds.Calculator)).Select(m => m.Id));
+        Assert.DoesNotContain(PreauSettings.DefaultModes, m => m.Allows(AidIds.GeoGebra)); // Il résout les équations : au professeur de le permettre.
         Assert.Empty(PreauSettings.DefaultModes.Single(m => m.Id == "sans-correcteur").Aids);
     }
 
@@ -29,11 +30,11 @@ public sealed class SettingsTests : IDisposable
     public void A_mode_tells_the_truth_about_the_calculator()
     {
         ExamMode maths = PreauSettings.DefaultModes.Single(m => m.Id == "maths");
-        ExamMode allowed = maths with { Aids = [.. maths.Aids, AidIds.Calculator] };
+        ExamMode refused = maths with { Aids = [.. maths.Aids.Where(a => a != AidIds.Calculator)] };
 
-        Assert.EndsWith("sans calculatrice", maths.Describe(), StringComparison.Ordinal);
-        Assert.EndsWith("avec calculatrice", allowed.Describe(), StringComparison.Ordinal);
-        Assert.Equal(maths.Describe(), (allowed with { Description = allowed.Describe(), Aids = maths.Aids }).Describe());
+        Assert.EndsWith("avec calculatrice", maths.Describe(), StringComparison.Ordinal);
+        Assert.EndsWith("sans calculatrice", refused.Describe(), StringComparison.Ordinal);
+        Assert.Equal(maths.Describe(), (refused with { Description = refused.Describe(), Aids = maths.Aids }).Describe());
     }
 
     [Fact]
@@ -101,6 +102,7 @@ public sealed class SettingsTests : IDisposable
 
     [Theory]
     [InlineData("%ProgramFiles%/GeoGebra/GeoGebra.exe", true)]
+    [InlineData("%ProgramFiles%/GeoGebra 5*/GeoGebra.exe", true)]
     [InlineData(@"%windir%\System32\Magnify.exe", true)]
     [InlineData("%ProgramFiles%/../Users/x/jeu.exe", false)]
     [InlineData("%ProgramFiles%/GeoGebra/lisezmoi.txt", false)]

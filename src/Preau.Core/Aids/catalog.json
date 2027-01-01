@@ -72,13 +72,12 @@
   },
   {
     "id": "geogebra",
-    "name": "GeoGebra",
+    "name": "GeoGebra Classique 5",
     "description": "Géométrie et courbes",
     "kind": "Program",
     "paths": [
-      "%ProgramFiles%/GeoGebra Classic 5/GeoGebra.exe",
-      "%ProgramFiles(x86)%/GeoGebra Classic 5/GeoGebra.exe",
-      "%ProgramFiles(x86)%/GeoGebra 5.0/GeoGebra.exe"
+      "%ProgramFiles(x86)%/GeoGebra 5*/GeoGebra.exe",
+      "%ProgramFiles(x86)%/GeoGebra 5*/jre/bin/javaw.exe"
     ],
     "site": "https://www.geogebra.org/download"
   }

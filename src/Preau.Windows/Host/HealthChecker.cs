@@ -188,7 +188,19 @@ public static class HealthChecker
     }
 
     public static string? FindProgram(IReadOnlyList<string> paths) =>
-        paths.Select(Expand).Select(p => p.EndsWith("\\*", StringComparison.Ordinal) ? FindMain(p[..^2]) : File.Exists(p) ? p : null).FirstOrDefault(p => p is not null);
+        paths.Select(Expand).SelectMany(FindVersions).Select(p => p.EndsWith("\\*", StringComparison.Ordinal) ? FindMain(p[..^2]) : File.Exists(p) ? p : null).FirstOrDefault(p => p is not null);
+
+    /// <summary>« …\GeoGebra 5*\GeoGebra.exe » : dans chaque dossier de ce nom, le plus récent d'abord.</summary>
+    private static IEnumerable<string> FindVersions(string path)
+    {
+        string[] parts = path.Split('\\');
+        int version = Array.FindIndex(parts, p => p.Contains('*', StringComparison.Ordinal));
+        string folder = string.Join('\\', parts[..Math.Max(version, 0)]);
+        return version < 0 || version == parts.Length - 1 ? [path]
+            : !Directory.Exists(folder) ? []
+            : Directory.EnumerateDirectories(folder, parts[version]).OrderDescending(StringComparer.OrdinalIgnoreCase)
+                .Select(f => Path.Combine([f, .. parts[(version + 1)..]]));
+    }
 
     /// <summary>« …\LibreOffice\program\* » : celui que Préau lance. Dans un autre dossier, le plus gros : les autres l'aident ou le désinstallent.</summary>
     private static string? FindMain(string folder)

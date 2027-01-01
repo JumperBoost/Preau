@@ -1,3 +1,5 @@
+using System.IO.Enumeration;
+
 namespace Preau.Core.Locking;
 
 /// <summary>
@@ -11,6 +13,7 @@ public sealed class ProgramRules
 
     private readonly string _windows;
     private readonly HashSet<string> _allowed;
+    private readonly string[] _allowedPatterns;
     private readonly string[] _allowedPackages;
     private readonly string[] _blocked;
     private readonly string[] _blockedPackages;
@@ -21,9 +24,10 @@ public sealed class ProgramRules
         _windows = windows.TrimEnd('\\') + "\\";
         string[] roots = [.. programFiles.Select(p => p.TrimEnd('\\') + "\\").Distinct(StringComparer.OrdinalIgnoreCase)];
         _allowed = new HashSet<string>(policy.AllowedPaths.Concat(policy.PathsOpenedByWindows).SelectMany(p => Expand(p, roots)), StringComparer.OrdinalIgnoreCase);
-        _blocked = [.. policy.BlockedPaths.Concat(policy.PathsClosedByPreau).SelectMany(p => Expand(p, roots))];
+        _allowedPatterns = [.. _allowed.Select(ToPattern)];
+        _blocked = [.. policy.BlockedPaths.Concat(policy.PathsClosedByPreau).SelectMany(p => Expand(p, roots)).Select(ToPattern)];
         _blockedPackages = [.. policy.BlockedPackages.Select(p => $"\\{p}_")];
-        _windowsScreens = [.. policy.WindowsScreens.SelectMany(p => Expand(p, roots))];
+        _windowsScreens = [.. policy.WindowsScreens.SelectMany(p => Expand(p, roots)).Select(ToPattern)];
         _allowedPackages = [.. policy.AllowedPackages.Select(p => $@"\WindowsApps\{p}_")];
     }
 
@@ -39,7 +43,7 @@ public sealed class ProgramRules
             return false;
         }
 
-        return _allowed.Any(a => Matches(program, a))
+        return _allowedPatterns.Any(a => Matches(program, a))
             || program.StartsWith(_windows, StringComparison.OrdinalIgnoreCase)
             || program.Contains(WindowsPackageMark, StringComparison.OrdinalIgnoreCase)
             || _allowedPackages.Any(p => program.Contains(p, StringComparison.OrdinalIgnoreCase));
@@ -51,7 +55,7 @@ public sealed class ProgramRules
     /// </summary>
     public bool IsPartOfAllowed(string program) =>
         !program.StartsWith(_windows, StringComparison.OrdinalIgnoreCase)
-        && _allowed.Any(a => program.StartsWith(a[..(a.LastIndexOf('\\') + 1)], StringComparison.OrdinalIgnoreCase));
+        && _allowedPatterns.Any(a => Matches(program, a[..(a.LastIndexOf('\\') + 1)] + "*"));
 
     /// <summary>
     /// Plus sévère pour un programme qui montre une fenêtre : ceux de Windows doivent être connus, comme « Paramètres ».
@@ -83,8 +87,8 @@ public sealed class ProgramRules
         return rulePath.StartsWith(windows, StringComparison.OrdinalIgnoreCase) ? [_windows + rulePath[windows.Length..]] : [rulePath];
     }
 
-    /// <summary>Une étoile, seulement à la fin.</summary>
-    private static bool Matches(string program, string pattern) => pattern.EndsWith('*')
-        ? program.StartsWith(pattern[..^1], StringComparison.OrdinalIgnoreCase)
-        : program.Equals(pattern, StringComparison.OrdinalIgnoreCase);
+    private static bool Matches(string program, string pattern) => FileSystemName.MatchesSimpleExpression(pattern, program);
+
+    /// <summary>L'étoile vaut n'importe quoi, comme dans AppLocker. La barre, elle, doit être doublée.</summary>
+    private static string ToPattern(string path) => path.Replace(@"\", @"\\", StringComparison.Ordinal);
 }
