@@ -25,7 +25,7 @@ public static unsafe partial class ExamProfile
     /// <summary>Les seules pages des Paramètres de Windows utiles pendant un contrôle : écran, son, souris, pavé tactile, taille du texte.</summary>
     private const string UsefulPages = "showonly:display;nightlight;sound;mousetouchpad;devices-touchpad;easeofaccess-display";
 
-    private static readonly string[] NewMenuTypes = ["Folder", ".odt", ".ods"];
+    private static readonly string[] NewMenuTypes = ["Folder", ".odt", ".ods", ".odp"];
 
     private static readonly (string Key, string Name, object Value)[] Settings =
     [
@@ -160,7 +160,7 @@ public static unsafe partial class ExamProfile
         return refused;
     }
 
-    /// <summary>« Nouveau » propose un dossier, un texte ou un classeur : ni raccourci vers un programme, ni archive.</summary>
+    /// <summary>« Nouveau » propose un dossier, un texte, un classeur ou une présentation : ni raccourci vers un programme, ni archive.</summary>
     private static void LimitNewMenu(string hive, string sid)
     {
         RegistrySecurity rights = new();

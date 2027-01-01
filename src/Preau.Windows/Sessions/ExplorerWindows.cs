@@ -24,13 +24,13 @@ public static partial class ExplorerWindows
         string drive = Path.GetPathRoot(Environment.SystemDirectory)!;
         string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         bool closed = false;
-        foreach (IShellBrowser browser in List())
+        foreach ((IDispatch window, IShellBrowser browser) in List())
         {
             try
             {
                 if (ReadPlace(browser) is { } place && !ExplorerPlaces.IsAllowed(place, drive, profile))
                 {
-                    Close(browser);
+                    Close(window);
                     closed = true;
                 }
             }
@@ -43,9 +43,9 @@ public static partial class ExplorerWindows
         return closed;
     }
 
-    private static List<IShellBrowser> List()
+    private static List<(IDispatch Window, IShellBrowser Browser)> List()
     {
-        List<IShellBrowser> browsers = [];
+        List<(IDispatch, IShellBrowser)> browsers = [];
         if (CoCreateInstance(ShellWindows, 0, AnyServer, typeof(IShellWindows).GUID, out nint pointer) != 0)
         {
             return browsers; // L'Explorateur n'est pas encore là, ou redémarre.
@@ -59,10 +59,10 @@ public static partial class ExplorerWindows
             {
                 const ushort integer = 3;
                 if (windows.GetItem(new Variant { Type = integer, Value = i }, out nint window) == 0 && window != 0
-                    && Wrap<object>(window) is IServiceProvider services
-                    && services.QueryService(TopLevelBrowser, typeof(IShellBrowser).GUID, out nint browser) == 0 && browser != 0)
+                    && Wrap<IDispatch>(window) is var opened
+                    && ((IServiceProvider)opened).QueryService(TopLevelBrowser, typeof(IShellBrowser).GUID, out nint browser) == 0 && browser != 0)
                 {
-                    browsers.Add(Wrap<IShellBrowser>(browser));
+                    browsers.Add((opened, Wrap<IShellBrowser>(browser)));
                 }
             }
         }
@@ -94,12 +94,14 @@ public static partial class ExplorerWindows
     }
 
     /// <summary>Ferme la fenêtre entière : chaque onglet garde son propre chemin de retour.</summary>
-    private static void Close(IShellBrowser browser)
+    private static void Close(IDispatch window)
     {
-        const uint root = 2;
+        // IShellBrowser donne aussi la fenêtre, mais Windows refuse cet appel en dehors d'un fil d'écran.
+        const int handle = -515;
+        const ushort read = 2;
         const uint close = 0x0010;
-        browser.GetWindow(out nint tab);
-        WindowsError.ThrowIfFalse(PostMessage(GetAncestor(tab, root), close, 0, 0), "Fermeture du dossier");
+        window.Invoke(handle, Guid.Empty, 0, read, default, out Variant found, 0, 0);
+        WindowsError.ThrowIfFalse(PostMessage(found.Value, close, 0, 0), "Fermeture du dossier");
     }
 
     /// <summary>Prend la suite d'un pointeur COM, qui sera rendu avec l'objet.</summary>
@@ -121,7 +123,29 @@ public static partial class ExplorerWindows
         public nint Rest;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Arguments
+    {
+        public nint Values;
+        public nint Names;
+        public uint Count;
+        public uint NamedCount;
+    }
+
     // L'ordre des méthodes est celui de Windows. Celles qui ne servent pas gardent seulement leur place.
+    [GeneratedComInterface]
+    [Guid("00020400-0000-0000-C000-000000000046")]
+    internal partial interface IDispatch
+    {
+        void GetTypeInfoCount();
+
+        void GetTypeInfo();
+
+        void GetIdsOfNames();
+
+        void Invoke(int member, in Guid reserved, uint culture, ushort kind, in Arguments arguments, out Variant result, nint failure, nint wrongArgument);
+    }
+
     [GeneratedComInterface]
     [Guid("85CB6900-4D95-11CF-960C-0080C7F4EE85")]
     internal partial interface IShellWindows
@@ -152,7 +176,7 @@ public static partial class ExplorerWindows
     [Guid("000214E2-0000-0000-C000-000000000046")]
     internal partial interface IShellBrowser
     {
-        void GetWindow(out nint window);
+        void GetWindow();
 
         void ContextSensitiveHelp();
 
@@ -201,9 +225,6 @@ public static partial class ExplorerWindows
 
         void GetCurFolder(out nint list);
     }
-
-    [LibraryImport("user32.dll")]
-    private static partial nint GetAncestor(nint window, uint kind);
 
     [LibraryImport("user32.dll", EntryPoint = "PostMessageW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

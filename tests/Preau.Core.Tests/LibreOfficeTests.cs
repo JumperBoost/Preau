@@ -145,6 +145,13 @@ public sealed class LibreOfficeTests
         Assert.Equal("Context", (string)item.Element("prop")!.Attribute(Oor + "name")!);
     }
 
+    [Theory]
+    [InlineData("Copie.odt", true)]
+    [InlineData("Exposé.odp", true)]
+    [InlineData("Exposé du professeur.PPTX", true)]
+    [InlineData("Sujet.pdf", false)]
+    public void Work_done_with_LibreOffice_gets_a_pdf(string file, bool opens) => Assert.Equal(opens, OfficeSession.CanOpen(file));
+
     [Fact]
     public void Two_documents_with_the_same_name_keep_their_own_pdf()
     {

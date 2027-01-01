@@ -18,7 +18,7 @@ public sealed class OfficeSession(OfficeInstallation office, string profile, str
 
     private readonly Lock _saving = new();
 
-    private static readonly string[] Extensions = [".odt", ".ods", ".odg", ".odp", ".doc", ".docx", ".fodt", ".rtf", ".xls", ".xlsx"];
+    private static readonly string[] Extensions = [".odt", ".ods", ".odg", ".odp", ".doc", ".docx", ".fodt", ".rtf", ".xls", ".xlsx", ".ppt", ".pptx"];
 
     private string ProfileArgument => "-env:UserInstallation=" + ProfileSettings.ToFileUrl(profile);
 
