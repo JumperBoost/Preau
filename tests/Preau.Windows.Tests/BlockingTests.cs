@@ -183,6 +183,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         DirectoryInfo old = Directory.CreateDirectory(Path.Combine(root, "PreauAvant"));
         DirectoryInfo late = new(Path.Combine(root, "PreauApres"));
         string hidden = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "preau-cours.txt");
+        string figure = Path.ChangeExtension(hidden, ".ggb"); // GeoGebra a sa propre fenêtre « Ouvrir ».
 
         // Windows ne le montre qu'à une vraie session : ici, seul le refus se lit.
         string shared = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
@@ -191,7 +192,9 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             ExamAccount.Create(OtherName, "Essai", journal);
             using var pupil = AccountToken.Open(OtherName);
             WindowsIdentity.RunImpersonated(pupil, () => File.WriteAllText(hidden, "cours"));
+            WindowsIdentity.RunImpersonated(pupil, () => File.WriteAllText(figure, "cours"));
             Assert.Equal("cours", Read(hidden));
+            Assert.Equal("cours", Read(figure));
 
             string oldNote = Path.Combine(old.CreateSubdirectory("Cours").FullName, "note.txt");
             File.WriteAllText(oldNote, "cours");
@@ -215,6 +218,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             Assert.Null(Read(oldNote));
             Assert.Null(Read(lateNote));
             Assert.Null(Read(hidden));
+            Assert.Null(Read(figure));
             Assert.True(ClosedPlaces.IsClosed(sid, shared));
             Assert.Equal("cours", WindowsIdentity.RunImpersonated(pupil, () => File.ReadAllText(hidden)));
 
@@ -236,6 +240,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         finally
         {
             File.Delete(hidden);
+            File.Delete(figure);
             old.Delete(recursive: true);
             if (late.Exists)
             {

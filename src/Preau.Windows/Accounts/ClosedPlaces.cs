@@ -24,6 +24,7 @@ internal static partial class ClosedPlaces
     {
         ".odt", ".ott", ".fodt", ".ods", ".odp", ".odg", ".doc", ".docx", ".docm", ".rtf", ".txt", ".md", ".csv", ".xls", ".xlsx", ".ppt", ".pptx",
         ".pdf", ".epub", ".htm", ".html", ".mht", ".mhtml", ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".svg", ".tif", ".tiff",
+        ".ggb", ".ggt",
     };
 
     private static string PublicFolder => Environment.GetEnvironmentVariable("PUBLIC") ?? @"C:\Users\Public";
