@@ -147,7 +147,8 @@ internal sealed partial class WindowsDesk(PreauPaths paths, Func<TopLevel?> wind
         string page = $"{new Uri(paths.Help).AbsoluteUri}/{address}";
         try
         {
-            Process.Start(new ProcessStartInfo(FindBrowser(), $"\"{page}\""))?.Dispose();
+            // Sinon, un Edge jamais ouvert montre son accueil au lieu de l'aide. L'option vient après l'adresse : Firefox saute ce qui suit une option inconnue.
+            Process.Start(new ProcessStartInfo(FindBrowser(), $"\"{page}\" --no-first-run"))?.Dispose();
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
         {
