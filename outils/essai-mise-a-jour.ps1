@@ -59,7 +59,7 @@ try {
     # Les écrans sont ouverts : la nouvelle version se télécharge, mais attend.
     Attendre-Que 'la nouvelle version est téléchargée et vérifiée' 420 { (Envoyer @{ kind = 'Status' }).update.ready -eq $Version }
     Cliquer 'Terminer'
-    Get-Process Preau -ErrorAction SilentlyContinue | Wait-Process -Timeout 20
+    Attendre-Que 'Préau se ferme' 20 { -not (Get-Process Preau -ErrorAction SilentlyContinue) }
     Attendre-Que "la version $Version s'installe seule" 300 { (Lire-Version) -eq [Version] "$Version.0" }
     Attendre-Que 'le service répond, avec le même compte' 60 { (Envoyer @{ kind = 'Status' }).accountName -eq 'Examen' }
     Verifier (-not (Test-Path "$env:ProgramFiles\Preau.ancien")) 'rien ne traîne à côté du programme'
