@@ -86,9 +86,13 @@ internal sealed class FakePc : IDesk
         Items = items,
     };
 
+    /// <summary>Ce que la personne fait pendant que le service travaille.</summary>
+    public Action? WhileWorking { get; set; }
+
     public Task<Reply> SendAsync(Request request, TimeSpan? timeout = null)
     {
         Requests.Add(request);
+        WhileWorking?.Invoke();
         switch (request.Kind)
         {
             case RequestKind.DeleteCopy:
