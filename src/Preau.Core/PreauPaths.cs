@@ -17,6 +17,9 @@ public sealed class PreauPaths(string data, string program)
 
     public string AccountPicture => Path.Combine(Program, "compte.png");
 
+    /// <summary>Ce que Windows épingle à la barre des tâches du compte de contrôle.</summary>
+    public string Taskbar => Path.Combine(Program, "barre-des-taches.xml");
+
     public string Settings => Path.Combine(Data, "reglages.json");
 
     /// <summary>Un dossier par élève, que lui seul et les administrateurs peuvent lire.</summary>

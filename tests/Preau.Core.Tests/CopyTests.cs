@@ -37,6 +37,23 @@ public sealed class CopyTests : IDisposable
     }
 
     [Fact]
+    public void Shortcuts_of_the_mode_come_and_go_without_being_work()
+    {
+        string calculator = Path.Combine(_work.Path, "Calculatrice.lnk");
+        _work.SetShortcut("Calculatrice", [1]);
+        _work.SetShortcut("Le/mot", [1]);
+        Assert.Empty(_work.ListWork());
+        Assert.Equal(2, Directory.GetFiles(_work.Path).Length);
+
+        _work.SetShortcut("Calculatrice", null);
+        _work.SetShortcut("Absent", null);
+        Assert.False(File.Exists(calculator));
+
+        _work.Clear(_vault, _session);
+        Assert.Empty(Directory.GetFiles(_work.Path));
+    }
+
+    [Fact]
     public void A_blank_sheet_never_replaces_work()
     {
         _folder.Write("travail/Ma copie.odt", "du texte");

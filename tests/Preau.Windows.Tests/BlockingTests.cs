@@ -9,6 +9,7 @@ using Preau.Core.Locking;
 using Preau.Core.Settings;
 using Preau.Windows.Accounts;
 using Preau.Windows.Filter;
+using Preau.Windows.Install;
 using Preau.Windows.Network;
 using Preau.Windows.Services;
 
@@ -110,6 +111,16 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         File.Delete(downloaded);
     }
 
+    /// <summary>Le service n'a pas de Bureau : Windows doit quand même lui fabriquer un raccourci.</summary>
+    [WindowsFact]
+    public void The_service_builds_a_shortcut()
+    {
+        string file = Path.Combine(_folder, "Loupe.lnk");
+        File.WriteAllBytes(file, Shortcuts.Build(Magnifier, "Agrandir"));
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+        Assert.Equal(Magnifier, (string)shell.CreateShortcut(file).TargetPath, ignoreCase: true);
+    }
+
     [WindowsFact]
     public void Exam_account_has_no_internet_and_other_accounts_do()
     {
@@ -161,6 +172,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         DirectoryInfo old = Directory.CreateDirectory(Path.Combine(root, "PreauAvant"));
         DirectoryInfo late = new(Path.Combine(root, "PreauApres"));
         string hidden = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "preau-cours.txt");
+        string shared = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "preau-essai.lnk");
         try
         {
             ExamAccount.Create(OtherName, "Essai", journal);
@@ -171,6 +183,8 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             string oldNote = Path.Combine(old.CreateSubdirectory("Cours").FullName, "note.txt");
             File.WriteAllText(oldNote, "cours");
             Assert.Equal("cours", Read(oldNote));
+            File.WriteAllText(shared, "raccourci");
+            Assert.Equal("raccourci", Read(shared));
 
             Assert.Contains(root, ClosedPlaces.List());
             foreach (string place in ClosedPlaces.List())
@@ -189,6 +203,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             Assert.Null(Read(oldNote));
             Assert.Null(Read(lateNote));
             Assert.Null(Read(hidden));
+            Assert.Null(Read(shared));
             Assert.Equal("cours", WindowsIdentity.RunImpersonated(pupil, () => File.ReadAllText(hidden)));
 
             // Le reste marche comme avant : Windows, Program Files, le menu Démarrer et ses propres fichiers.
@@ -203,11 +218,13 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             Measure("tout rouvert", () => journal.Revert(new SystemReverter(), c => c.Kind == ChangeKind.ClosedPlace).Count == 0);
             Assert.Equal("cours", Read(hidden));
             Assert.Equal("cours", Read(oldNote));
+            Assert.Equal("raccourci", Read(shared));
             Assert.Equal(before, Rights());
         }
         finally
         {
             File.Delete(hidden);
+            File.Delete(shared);
             old.Delete(recursive: true);
             if (late.Exists)
             {

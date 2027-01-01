@@ -77,6 +77,7 @@ try {
     Verifier (@(Get-Process Preau).Count -eq 1) 'ouvrir Gestion deux fois montre la même fenêtre'
     Get-Process Preau | ForEach-Object { Write-Host ("    mémoire de Gestion : {0:0} Mo" -f ($_.PrivateMemorySize64 / 1MB)) }
     Verifier (Test-Path "$cible\compte.png") 'l''image du compte est là'
+    Verifier (Test-Path "$cible\barre-des-taches.xml") 'la barre des tâches du compte aussi'
     $raccourci = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Préau.lnk'
     $bureau = Join-Path $env:PUBLIC 'Desktop\Préau.lnk'
     foreach ($lien in $raccourci, $bureau) {

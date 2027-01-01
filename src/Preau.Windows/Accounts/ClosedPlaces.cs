@@ -28,6 +28,12 @@ internal static partial class ClosedPlaces
 
     private static string PublicFolder => Environment.GetEnvironmentVariable("PUBLIC") ?? @"C:\Users\Public";
 
+    /// <summary>
+    /// Windows y met les raccourcis de tous les comptes : Préau, et chaque logiciel du PC. Ses droits sont à part, et passeraient
+    /// avant le refus posé sur le dossier public. Préau pose lui-même les raccourcis du contrôle.
+    /// </summary>
+    private static string PublicDesktop => Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
+
     /// <summary>Les clés et les disques USB n'y sont pas : le professeur peut y donner un sujet.</summary>
     public static IReadOnlyList<string> List()
     {
@@ -35,7 +41,7 @@ internal static partial class ClosedPlaces
         IEnumerable<string> disks = DriveInfo.GetDrives()
             .Where(d => d is { DriveType: DriveType.Fixed, IsReady: true, DriveFormat: "NTFS" or "ReFS" } && !usb.Contains(d.Name))
             .Select(d => d.Name);
-        return [.. NeededFolders.Where(Directory.Exists), PublicFolder, .. disks];
+        return [PublicDesktop, .. NeededFolders.Where(Directory.Exists), PublicFolder, .. disks]; // Le Bureau d'abord : l'élève le voit en arrivant.
     }
 
     /// <summary>Un dossier fermé en entier le reste, avec ce qu'on y ajoute. Dans les autres, un document peut arriver à tout moment.</summary>

@@ -4,12 +4,14 @@ using Preau.Core;
 using Preau.Core.Aids;
 using Preau.Core.Changes;
 using Preau.Core.Copies;
+using Preau.Core.LibreOffice;
 using Preau.Core.Locking;
 using Preau.Core.Sessions;
 using Preau.Core.Settings;
 using Preau.Core.Storage;
 using Preau.Windows.Accounts;
 using Preau.Windows.Filter;
+using Preau.Windows.Install;
 using Preau.Windows.Network;
 using Preau.Windows.Sessions;
 
@@ -84,6 +86,8 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
 
     public void ApplyMode(ExamMode mode) => Task.Run(() =>
     {
+        SetShortcuts(mode);
+        ResetDesktopSettings(); // À la première ouverture du compte, Windows remet les siens, comme la case « Rechercher ».
         try
         {
             ApplyFilter(mode);
@@ -98,6 +102,29 @@ internal sealed class WindowsExamMachine : IExamMachine, IDisposable
             _log($"Filtre non appliqué : {e.Message}");
         }
     });
+
+    /// <summary>LibreOffice et les logiciels du mode, rien d'autre : le Bureau commun, avec ceux de tout le PC, est fermé au compte.</summary>
+    private void SetShortcuts(ExamMode mode)
+    {
+        Aid[] programs = [.. _catalog().All.Where(a => a.Kind == AidKind.Program)];
+        IEnumerable<(string Name, string Description, string? Program)> shortcuts =
+        [
+            .. programs.Where(a => !mode.Allows(a.Id)).Select(a => (a.Name, a.Description, (string?)null)),
+            .. programs.Where(a => mode.Allows(a.Id)).Select(a => (a.Name, a.Description, HealthChecker.FindProgram(a.Paths))),
+            ("LibreOffice", "Écrire", OfficeInstallation.Find()?.Soffice),
+        ];
+        foreach ((string name, string description, string? program) in shortcuts)
+        {
+            try
+            {
+                OpenWorkFolder().SetShortcut(name, program is null ? null : Shortcuts.Build(program, description));
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                _log($"Raccourci « {name} » : {e.Message}"); // Le logiciel reste dans le menu Démarrer.
+            }
+        }
+    }
 
     /// <summary>Pose le filtre d'un mode et renvoie ses règles.</summary>
     public FilterPolicy ApplyFilter(ExamMode mode)

@@ -3,6 +3,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+using Preau.Core;
 
 namespace Preau.Windows.Accounts;
 
@@ -44,6 +45,14 @@ public static unsafe partial class ExamProfile
         ($@"{Advanced}", "StartShownOnUpgrade", 1), // Sinon le menu Démarrer s'ouvre seul la première fois.
         (@"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 0),
         (@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1),
+
+        // Barre des tâches : ni Store, ni Edge, que le mode peut refuser. Les logiciels permis sont sur le Bureau.
+        (@"Software\Policies\Microsoft\Windows\Explorer", "NoPinningStoreToTaskbar", 1),
+        (@"Software\Policies\Microsoft\Windows\Explorer", "StartLayoutFile", PreauPaths.Default.Taskbar),
+        (@"Software\Policies\Microsoft\Windows\Explorer", "LockedStartLayout", 1),
+
+        // « En savoir plus sur cette image » ouvre une page d'Internet.
+        (@"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel", "{2cc5ca98-6485-489a-920e-b3e88a6ccce3}", 1),
 
         // Le contrôle d'avant ne laisse pas ses fichiers dans le menu Démarrer.
         ($@"{Advanced}", "Start_TrackDocs", 0),

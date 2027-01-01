@@ -16,6 +16,7 @@
     <AvaloniaResource Include="Assets/**" />
     <!-- L'image du compte de contrôle : Windows la lit lui-même, elle reste donc à côté du programme. -->
     <None Include="compte.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="barre-des-taches.xml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Simple" />

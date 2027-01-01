@@ -3,7 +3,7 @@ using System.Runtime.InteropServices.Marshalling;
 
 namespace Preau.Windows.Install;
 
-/// <summary>« Préau » dans le menu Démarrer et sur le Bureau de tous les comptes. Le compte de contrôle ne voit pas le Bureau commun.</summary>
+/// <summary>« Préau » dans le menu Démarrer et sur le Bureau de tous les comptes, sauf celui de contrôle : il n'a pas accès au Bureau commun.</summary>
 public static partial class Shortcuts
 {
     private static readonly Guid ShellLink = new("00021401-0000-0000-C000-000000000046");
@@ -14,7 +14,25 @@ public static partial class Shortcuts
             .Select(folder => Path.Combine(Environment.GetFolderPath(folder), "Préau.lnk")),
     ];
 
-    public static void Create(string program)
+    public static void Create(string program) => Write(program, "Contrôles sur l'ordinateur", Locations);
+
+    /// <summary>Le contenu d'un raccourci, pour le poser dans un dossier où Préau n'écrit qu'au nom de l'élève.</summary>
+    public static byte[] Build(string program, string description)
+    {
+        string folder = Directory.CreateTempSubdirectory("preau-").FullName;
+        try
+        {
+            string file = Path.Combine(folder, "raccourci.lnk");
+            Write(program, description, file);
+            return File.ReadAllBytes(file);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static void Write(string program, string description, params IReadOnlyList<string> locations)
     {
         const uint inProcess = 1;
         Guid wanted = typeof(IShellLink).GUID;
@@ -24,8 +42,8 @@ public static partial class Shortcuts
             IShellLink link = (IShellLink)new StrategyBasedComWrappers().GetOrCreateObjectForComInstance(pointer, CreateObjectFlags.None);
             link.SetPath(program);
             link.SetWorkingDirectory(Environment.SystemDirectory); // Jamais le dossier de Préau : Windows le garderait ouvert.
-            link.SetDescription("Contrôles sur l'ordinateur");
-            foreach (string location in Locations)
+            link.SetDescription(description);
+            foreach (string location in locations)
             {
                 ((IPersistFile)link).Save(location, true);
             }

@@ -149,6 +149,24 @@ public sealed class WorkFolder(string path, string blankDocument, params IReadOn
         return target;
     }
 
+    /// <summary>Pose un raccourci sur le Bureau. Ce n'est pas du travail : il part quand le dossier est vidé.</summary>
+    /// <param name="content">Null pour retirer celui d'un autre mode, resté après une panne.</param>
+    public void SetShortcut(string name, byte[]? content)
+    {
+        string file = System.IO.Path.Combine(Path, string.Join(' ', name.Split(System.IO.Path.GetInvalidFileNameChars())) + ".lnk");
+        AsOwner(() =>
+        {
+            if (content is null)
+            {
+                File.Delete(file);
+            }
+            else
+            {
+                File.WriteAllBytes(file, content);
+            }
+        });
+    }
+
     /// <summary>
     /// Vide le dossier pour le contrôle suivant. Refuse s'il reste un travail qui n'est pas dans
     /// <paramref name="vault"/>.
