@@ -49,8 +49,10 @@
                         <Panel ClipToBounds="False">
                           <Border Background="{Binding Card.Color}" Width="14" Margin="-124,0,0,0" HorizontalAlignment="Left" />
                           <Grid ColumnDefinitions="180,106,*,Auto">
-                            <Border Classes.surligne="{Binding IsSelected}" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="8,2" Margin="-8,0,0,0">
-                              <TextBlock Classes="fort" Text="{Binding Card.DayName}" FontSize="{DynamicResource T21}" />
+                            <Border Classes.surligne="{Binding IsSelected}" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="8,2" Margin="-8,0,8,0">
+                              <Viewbox StretchDirection="DownOnly">
+                                <TextBlock Classes="fort" Text="{Binding Card.DayName}" FontSize="{DynamicResource T21}" TextWrapping="NoWrap" />
+                              </Viewbox>
                             </Border>
                             <TextBlock Grid.Column="1" Text="{Binding Card.Time}" FontSize="{DynamicResource T18}" VerticalAlignment="Center" />
                             <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">

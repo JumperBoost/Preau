@@ -251,6 +251,7 @@ public class ScreenshotTests
     public async Task Management_screens(string suffix)
     {
         FakePc pc = CreatePcForTwo();
+        UseLongDates(pc);
         DeskFlow flow = new(pc, new SetupFlowTests.FakeKit(), pc.Settings, new FakeDesk.Clock());
         MainView main = CreateMain(pc, flow);
         Window window = Show(main, 1280, 774);
@@ -314,6 +315,7 @@ public class ScreenshotTests
     public async Task Student_screens(string suffix)
     {
         FakePc pc = new();
+        UseLongDates(pc);
         StudentFlow flow = new(pc, FakePc.Account, new FakeDesk.Clock());
         Window window = Show(CreateMain(pc, flow), 980, 620);
         window.RequestedThemeVariant = suffix.Length == 0 ? ThemeVariant.Light : ThemeVariant.Dark;
@@ -365,6 +367,13 @@ public class ScreenshotTests
         pc.Trash.Add(subject with { Record = subject.Record with { IsUnanswered = true, Deleted = subject.Record.Start } });
         pc.Programs.AddRange(["outil.exe", "outil-Assistant.exe", "outil-Creator.exe", "outil-DocTool.exe", "outil-Launcher.exe", "outil-Ocr.exe", "outil-Reader.exe", "outil-Toolbox.exe"]);
         return pc;
+    }
+
+    /// <summary>« Vendredi 1er » et « Mercredi 30 septembre » : les dates les plus larges.</summary>
+    private static void UseLongDates(FakePc pc)
+    {
+        pc.Copies[0] = FakePc.Copy(new DateTime(2027, 1, 1, 14, 10, 0, DateTimeKind.Local), "Contrôle", isOnKey: false);
+        pc.Copies[^1] = FakePc.Copy(new DateTime(2026, 9, 30, 10, 20, 0, DateTimeKind.Local), "Contrôle", isOnKey: true, pc.Copies[^1].StudentId);
     }
 
     private static MainView CreateMain(FakePc pc, StudentFlow student) =>
