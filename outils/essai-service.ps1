@@ -74,10 +74,29 @@ try {
     Verifier (@(Droits "$donnees\Copies" | Where-Object { $_.Sid -notin $administration -and $_.Suite -ne 'None' }).Count -eq 0) 'le dossier de toutes les copies ne donne accès à aucune'
     Verifier (Envoyer @{ kind = 'DeleteCopy'; studentId = 'eleve-1'; copyFolder = $seance }).ok 'une copie se supprime'
     Verifier (-not (Test-Path "$copies\$seance")) 'elle n''est plus chez l''élève'
-    Verifier-Acces "$donnees\Corbeille\eleve-1\$seance\Fichiers\Ma copie.odt" @() 'la corbeille est réservée aux administrateurs'
-    Verifier (Envoyer @{ kind = 'RestoreCopy'; studentId = 'eleve-1'; copyFolder = $seance }).ok 'elle se récupère'
+    $corbeille = "$donnees\Corbeille\eleve-1"
+    Verifier-Acces "$corbeille\$seance\Fichiers\Ma copie.odt" @($eleve) 'l''élève la retrouve dans sa corbeille, sans pouvoir la changer'
+
+    # L'élève, depuis son compte : il récupère une copie, et c'est tout.
+    $mot = ConvertTo-SecureString 'Eleve-2027!' -AsPlainText -Force
+    Set-LocalUser 'PreauEleve' -Password $mot
+    function Envoyer-Eleve([hashtable] $Demande) {
+        $reponse = Join-Path $env:TEMP 'preau-reponse.json'
+        $commande = "function Envoyer {$(${function:Envoyer})}; Envoyer ('$($Demande | ConvertTo-Json -Compress)' | ConvertFrom-Json -AsHashtable) | ConvertTo-Json -Depth 9 -Compress"
+        Start-Process pwsh -Credential ([pscredential]::new('PreauEleve', $mot)) -WorkingDirectory $env:WINDIR -Wait -RedirectStandardOutput $reponse `
+            -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($commande)))
+        Get-Content $reponse -Raw | ConvertFrom-Json
+    }
+    $refus = Envoyer-Eleve @{ kind = 'EraseCopy'; studentId = 'eleve-1'; copyFolder = $seance }
+    Verifier ($refus.ok -eq $false -and (Test-Path "$corbeille\$seance\Fichiers\Ma copie.odt")) 'l''élève ne supprime rien définitivement'
+    Verifier (Envoyer-Eleve @{ kind = 'RestoreCopy'; studentId = 'eleve-1'; copyFolder = $seance }).ok 'il récupère sa copie'
     Verifier-Acces "$copies\$seance\Fichiers\Ma copie.odt" @($eleve) 'l''élève la relit à nouveau'
     Verifier ((Envoyer @{ kind = 'DeleteCopy'; studentId = '..\Service'; copyFolder = 'x' }).ok -eq $false) 'une demande ne sort pas du dossier des copies'
+    Verifier ((Envoyer @{ kind = 'EraseCopy'; studentId = 'eleve-1'; copyFolder = $seance }).ok -eq $false -and (Test-Path "$copies\$seance")) 'une copie gardée ne se supprime pas définitivement'
+    Copy-Item "$copies\$seance" "$copies\2026-12-31 08h00" -Recurse
+    Verifier (Envoyer @{ kind = 'DeleteCopy'; studentId = 'eleve-1'; copyFolder = '2026-12-31 08h00' }).ok 'une autre copie va dans la corbeille'
+    Verifier (Envoyer @{ kind = 'EraseCopy'; studentId = 'eleve-1'; copyFolder = '2026-12-31 08h00' }).ok 'un administrateur la supprime définitivement'
+    Verifier (-not (Test-Path "$corbeille\2026-12-31 08h00") -and (Test-Path "$copies\$seance\Fichiers\Ma copie.odt")) 'et seulement elle'
 
     $liste = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\SpecialAccounts\UserList'
     function Compte { (Get-ItemProperty $liste -ErrorAction SilentlyContinue).Examen }

@@ -42,8 +42,11 @@ public static class DataFolders
         Create(paths.Profiles, Shared);
         Create(paths.Extensions, Shared);
         Create(paths.PreferencesFolder, Shared);
-        Create(paths.Copies, Private + "(A;;0x1200a9;;;BU)"); // Seulement pour y passer : le dossier d'un élève ne dit pas son nom.
-        Create(paths.DeletedCopies, Private);
+        foreach (string copies in (string[])[paths.Copies, paths.DeletedCopies])
+        {
+            Create(copies, Private + "(A;;0x1200a9;;;BU)"); // Seulement pour y passer : le dossier d'un élève ne dit pas son nom.
+        }
+
         Create(paths.Internal, Private);
         if (!File.Exists(paths.BlankSheet))
         {
@@ -54,8 +57,8 @@ public static class DataFolders
     }
 
     /// <summary>
-    /// Chaque élève relit ses copies depuis son compte habituel, et seulement les siennes. Le compte de contrôle n'en lit aucune :
-    /// un ancien contrôle ne ressort pas pendant le suivant.
+    /// Chaque élève relit ses copies depuis son compte habituel, corbeille comprise, et seulement les siennes. Le compte de
+    /// contrôle n'en lit aucune : un ancien contrôle ne ressort pas pendant le suivant.
     /// </summary>
     public static void EnsureStudents(PreauPaths paths, IEnumerable<Student> students)
     {
@@ -63,6 +66,7 @@ public static class DataFolders
         {
             string sddl = student is { IsRemoved: false, AccountSid: { } sid } ? $"{Private}(A;OICI;0x1200a9;;;{sid})" : Private;
             Create(Path.Combine(paths.Copies, student.Id), sddl);
+            Create(Path.Combine(paths.DeletedCopies, student.Id), sddl);
         }
     }
 

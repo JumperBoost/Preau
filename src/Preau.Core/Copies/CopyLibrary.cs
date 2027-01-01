@@ -26,14 +26,36 @@ public sealed class CopyLibrary(PreauPaths paths, TimeProvider clock, Action<str
             .SelectMany(Directory.EnumerateDirectories).Select(d => Path.GetFileName(d)).Where(Student.IsId).Distinct(),
     ];
 
-    /// <summary>La dernière copie supprimée d'abord.</summary>
+    /// <summary>Toute la corbeille, même d'un élève que les réglages ne connaissent plus.</summary>
     public IReadOnlyList<StoredCopy> ListDeleted() => !Directory.Exists(paths.DeletedCopies)
         ? []
-        : [.. Directory.EnumerateDirectories(paths.DeletedCopies).Where(d => Student.IsId(Path.GetFileName(d))).SelectMany(d => new CopyVault(d).List()).OrderByDescending(c => c.Record.Deleted)];
+        : ListDeleted(Directory.EnumerateDirectories(paths.DeletedCopies).Select(d => Path.GetFileName(d)).Where(Student.IsId));
+
+    /// <summary>La corbeille de ces élèves, la dernière copie supprimée d'abord.</summary>
+    public IReadOnlyList<StoredCopy> ListDeleted(IEnumerable<string> studentIds) =>
+        [.. studentIds.SelectMany(id => DeletedOf(id).List()).OrderByDescending(c => c.Record.Deleted)];
 
     public void Delete(string studentId, string folder) => Move(Of(studentId), DeletedOf(studentId), folder, clock.GetLocalNow());
 
     public void Restore(string studentId, string folder) => Move(DeletedOf(studentId), Of(studentId), folder, null);
+
+    /// <summary>Efface pour de bon une copie de la corbeille. Une copie gardée doit d'abord y passer.</summary>
+    public void Erase(string studentId, string folder)
+    {
+        CopyVault trash = DeletedOf(studentId);
+        if (trash.ReadRecord(folder) is null)
+        {
+            throw new DirectoryNotFoundException("Cette copie n'est pas dans la corbeille.");
+        }
+
+        // Ses fichiers d'abord : si l'un d'eux est ouvert, la copie reste dans la liste et se supprime plus tard.
+        if (Directory.Exists(trash.FilesPath(folder)))
+        {
+            Directory.Delete(trash.FilesPath(folder), recursive: true);
+        }
+
+        Directory.Delete(trash.FolderPath(folder), recursive: true);
+    }
 
     /// <summary>Efface pour de bon ce qui attend depuis trop longtemps.</summary>
     /// <returns>Combien de copies.</returns>
@@ -42,7 +64,7 @@ public sealed class CopyLibrary(PreauPaths paths, TimeProvider clock, Action<str
         StoredCopy[] old = [.. ListDeleted().Where(c => clock.GetLocalNow() - c.Record.Deleted > TrashDelay)];
         foreach (StoredCopy copy in old)
         {
-            Directory.Delete(DeletedOf(copy.StudentId).FolderPath(copy.Folder), recursive: true);
+            Erase(copy.StudentId, copy.Folder);
         }
 
         return old.Length;

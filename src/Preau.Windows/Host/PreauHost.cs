@@ -496,7 +496,7 @@ public sealed class PreauHost : IDisposable
         bool allowed = request.Kind switch
         {
             RequestKind.Status or RequestKind.ShowAccount or RequestKind.ReportCrash => true,
-            RequestKind.SetPreferences or RequestKind.DeleteCopy or RequestKind.CopyDelivered =>
+            RequestKind.SetPreferences or RequestKind.DeleteCopy or RequestKind.RestoreCopy or RequestKind.CopyDelivered =>
                 caller.IsAdministrator || (!isExam && _settings.FindStudentOf(caller.Sid) is { } student && student.Id == request.StudentId),
             RequestKind.Start or RequestKind.Save or RequestKind.Delivered or RequestKind.Close or RequestKind.SetClock => isExam,
             _ => caller.IsAdministrator,
@@ -515,6 +515,7 @@ public sealed class PreauHost : IDisposable
                 SetPreferences(student, preferences),
             RequestKind.DeleteCopy => Copy(request, _copies.Delete),
             RequestKind.RestoreCopy => Copy(request, _copies.Restore),
+            RequestKind.EraseCopy => Copy(request, _copies.Erase),
             RequestKind.CopyDelivered => Copy(request, NoteDelivered),
             RequestKind.Start => Exam(c =>
             {

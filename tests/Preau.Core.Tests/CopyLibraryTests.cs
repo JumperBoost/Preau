@@ -60,6 +60,23 @@ public sealed class CopyLibraryTests : IDisposable
         Assert.Single(_copies.ListDeleted());
     }
 
+    [Fact]
+    public void Only_a_copy_already_in_the_trash_can_be_erased()
+    {
+        string folder = Add("eleve-1", "réponse");
+        Assert.Throws<DirectoryNotFoundException>(() => _copies.Erase("eleve-1", folder));
+        Assert.Single(_copies.List(["eleve-1"]));
+
+        _copies.Delete("eleve-1", folder);
+        _copies.Delete("eleve-2", Add("eleve-2", "autre"));
+        Assert.Throws<ArgumentException>(() => _copies.Erase("eleve-1", "../eleve-2/" + folder));
+        _copies.Erase("eleve-1", folder);
+
+        Assert.Empty(_copies.ListDeleted(["eleve-1"]));
+        Assert.Single(_copies.ListDeleted(["eleve-2"]));
+        Assert.False(Directory.Exists(Path.Combine(_folder.Path, "Corbeille", "eleve-1", folder)));
+    }
+
     [Theory]
     [InlineData("eleve-1", "../eleve-2/2026")]
     [InlineData("eleve-1", "..")]

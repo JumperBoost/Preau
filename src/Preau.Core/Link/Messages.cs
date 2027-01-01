@@ -25,6 +25,9 @@ public enum RequestKind
     /// <summary>Met une copie à la corbeille.</summary>
     DeleteCopy,
 
+    /// <summary>Sort une copie de la corbeille.</summary>
+    RestoreCopy,
+
     /// <summary>Une copie choisie après coup vient d'être relue sur une clé.</summary>
     CopyDelivered,
 
@@ -41,8 +44,8 @@ public enum RequestKind
     CreateAccount,
     SetPassword,
 
-    /// <summary>Sort une copie de la corbeille.</summary>
-    RestoreCopy,
+    /// <summary>Efface pour de bon une copie de la corbeille.</summary>
+    EraseCopy,
     ReloadSettings,
     Check,
 
