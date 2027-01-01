@@ -86,5 +86,5 @@ internal sealed partial class MainFlow : ObservableObject
 
     /// <summary>L'élève a la sienne : elle ne parle pas de ce qui se règle dans Gestion.</summary>
     [RelayCommand]
-    private void OpenHelp() => _desk.OpenHelp(HelpAddress.Write(IsManaging ? "gestion" : "eleve", Current.Page?.Help, Current.Look));
+    private Task OpenHelpAsync() => _desk.OpenHelpAsync(HelpAddress.Write(IsManaging ? "gestion" : "eleve", Current.Page?.Help, Current.Look));
 }

@@ -140,7 +140,7 @@ internal sealed partial class KitPage(IDesk desk, IKit kit, Func<PreauSettings> 
 
         if (item.Action == KitAction.OpenSite)
         {
-            desk.OpenPage(catalog().Find(item.Id)!.Site!);
+            await desk.OpenPageAsync(catalog().Find(item.Id)!.Site!);
             return;
         }
 

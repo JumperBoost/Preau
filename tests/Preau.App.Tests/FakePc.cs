@@ -165,9 +165,13 @@ internal sealed class FakePc : IDesk
 
     public Task<bool> SaveReportAsync(PreauSettings settings) => Task.FromResult(ReportWanted);
 
-    public void OpenPage(Uri address) => Opened = address.AbsoluteUri;
+    public Task OpenPageAsync(Uri address) => OpenHelpAsync(address.AbsoluteUri);
 
-    public void OpenHelp(string address) => Opened = address;
+    public Task OpenHelpAsync(string address)
+    {
+        Opened = address;
+        return Task.CompletedTask;
+    }
 
     public bool UpdateStarted { get; private set; }
 

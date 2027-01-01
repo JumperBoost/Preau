@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -18,7 +17,7 @@ using Preau.Windows.Sessions;
 
 namespace Preau.App.Desk;
 
-internal sealed partial class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : IDesk
+internal sealed class WindowsDesk(PreauPaths paths, Func<TopLevel?> window) : IDesk
 {
     private readonly LinkClient _link = new();
     private readonly CopyLibrary _copies = new(paths, TimeProvider.System);
@@ -139,22 +138,17 @@ internal sealed partial class WindowsDesk(PreauPaths paths, Func<TopLevel?> wind
         return true;
     }
 
-    public void OpenPage(Uri address) => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose();
-
-    /// <summary>Par Windows, la fin de l'adresse serait oubliée : la page, la police et le thème. Le navigateur la reçoit donc directement.</summary>
-    public void OpenHelp(string address)
+    /// <summary>Le service l'ouvre dans la session à l'écran : Gestion a pu y être ouverte avec le compte de quelqu'un d'autre.</summary>
+    public async Task OpenPageAsync(Uri address)
     {
-        string page = $"{new Uri(paths.Help).AbsoluteUri}/{address}";
-        try
+        Browser.LetItComeForward();
+        if (!Environment.IsPrivilegedProcess || !(await _link.SendAsync(new Request { Kind = RequestKind.OpenPage, Address = address.AbsoluteUri })).Ok)
         {
-            // Sinon, un Edge jamais ouvert montre son accueil au lieu de l'aide. L'option vient après l'adresse : Firefox saute ce qui suit une option inconnue.
-            Process.Start(new ProcessStartInfo(FindBrowser(), $"\"{page}\" --no-first-run"))?.Dispose();
-        }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
-        {
-            OpenPage(new Uri(page)); // Un navigateur qui ne se laisse pas lancer ainsi : l'aide s'ouvre à sa première page.
+            Browser.Open(address.AbsoluteUri);
         }
     }
+
+    public Task OpenHelpAsync(string address) => OpenPageAsync(new Uri($"{new Uri(paths.Help).AbsoluteUri}/{address}"));
 
     public void StartUpdate()
     {
@@ -183,16 +177,4 @@ internal sealed partial class WindowsDesk(PreauPaths paths, Func<TopLevel?> wind
 
     private static Task<IStorageFolder?> FindProgramFilesAsync(TopLevel owner) =>
         owner.StorageProvider.TryGetFolderFromPathAsync(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
-
-    /// <summary>Le programme du navigateur habituel, ou vide si Windows ne le dit pas.</summary>
-    private static string FindBrowser()
-    {
-        const int executable = 2;
-        char[] path = new char[1024];
-        int length = path.Length;
-        return AssocQueryString(0, executable, "https", "open", path, ref length) == 0 ? new string(path, 0, length - 1) : "";
-    }
-
-    [LibraryImport("shlwapi.dll", EntryPoint = "AssocQueryStringW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial int AssocQueryString(int flags, int wanted, string association, string verb, [Out] char[] text, ref int length);
 }

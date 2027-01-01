@@ -57,6 +57,12 @@ public enum RequestKind
 
     /// <summary>Cherche une mise à jour tout de suite, et la télécharge.</summary>
     Update,
+
+    /// <summary>
+    /// Ouvre une page dans le navigateur de la personne devant l'écran. Gestion a pu être ouverte dans sa session avec le mot
+    /// de passe d'un administrateur, et le navigateur de cet administrateur n'y montrerait qu'une page blanche.
+    /// </summary>
+    OpenPage,
     Undo,
 }
 
@@ -92,6 +98,9 @@ public sealed record Request
 
     /// <summary>Avec <see cref="RequestKind.Status"/>, depuis le compte de contrôle : les programmes qui montrent une fenêtre.</summary>
     public IReadOnlyList<int>? Windows { get; init; }
+
+    /// <summary>Avec <see cref="RequestKind.OpenPage"/> : un site, ou une page de l'aide. Voir <see cref="PageAddress"/>.</summary>
+    public string? Address { get; init; }
 
     /// <summary>L'étape du retrait à faire. Les écrans les demandent une par une, pour montrer où on en est.</summary>
     public UndoStep Step { get; init; }
