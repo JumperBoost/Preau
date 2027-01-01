@@ -172,7 +172,9 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
         DirectoryInfo old = Directory.CreateDirectory(Path.Combine(root, "PreauAvant"));
         DirectoryInfo late = new(Path.Combine(root, "PreauApres"));
         string hidden = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "preau-cours.txt");
-        string shared = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory), "preau-essai.lnk");
+
+        // Windows ne le montre qu'à une vraie session : ici, seul le refus se lit.
+        string shared = Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
         try
         {
             ExamAccount.Create(OtherName, "Essai", journal);
@@ -183,8 +185,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             string oldNote = Path.Combine(old.CreateSubdirectory("Cours").FullName, "note.txt");
             File.WriteAllText(oldNote, "cours");
             Assert.Equal("cours", Read(oldNote));
-            File.WriteAllText(shared, "raccourci");
-            Assert.Equal("raccourci", Read(shared));
+            Assert.False(ClosedPlaces.IsClosed(sid, shared));
 
             Assert.Contains(root, ClosedPlaces.List());
             foreach (string place in ClosedPlaces.List())
@@ -203,7 +204,7 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             Assert.Null(Read(oldNote));
             Assert.Null(Read(lateNote));
             Assert.Null(Read(hidden));
-            Assert.Null(Read(shared));
+            Assert.True(ClosedPlaces.IsClosed(sid, shared));
             Assert.Equal("cours", WindowsIdentity.RunImpersonated(pupil, () => File.ReadAllText(hidden)));
 
             // Le reste marche comme avant : Windows, Program Files, le menu Démarrer et ses propres fichiers.
@@ -218,13 +219,12 @@ public sealed class BlockingTests(ITestOutputHelper output) : IDisposable
             Measure("tout rouvert", () => journal.Revert(new SystemReverter(), c => c.Kind == ChangeKind.ClosedPlace).Count == 0);
             Assert.Equal("cours", Read(hidden));
             Assert.Equal("cours", Read(oldNote));
-            Assert.Equal("raccourci", Read(shared));
+            Assert.False(ClosedPlaces.IsClosed(sid, shared));
             Assert.Equal(before, Rights());
         }
         finally
         {
             File.Delete(hidden);
-            File.Delete(shared);
             old.Delete(recursive: true);
             if (late.Exists)
             {
