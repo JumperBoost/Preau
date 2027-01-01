@@ -3,45 +3,48 @@
              x:Class="Preau.App.Exam.LabelView" x:DataType="e:ExamFlow"
              FontFamily="{DynamicResource Police}" FontSize="{DynamicResource T15}" FontWeight="Bold">
   <!-- De la hauteur de la barre de titre de Windows : les menus de LibreOffice, juste dessous, restent lisibles et cliquables. -->
-  <Border CornerRadius="0,0,8,8" BorderThickness="2,0,2,2" BorderBrush="#17203D" ClipToBounds="True" Height="24">
-    <Panel>
-      <Border Classes="fond" Classes.alerte="{Binding Label.IsWarning}" />
-      <StackPanel Orientation="Horizontal">
-        <Border Background="{Binding Label.ModeColor}" Padding="16,0">
-          <TextBlock Text="{Binding Label.Mode}" Foreground="White" VerticalAlignment="Center" TextWrapping="NoWrap" />
-        </Border>
-        <Button x:Name="Clock" Classes="chrono" Classes.alerte="{Binding Label.IsWarning}" IsVisible="{Binding Label.Clock.IsShown}"
-                Command="{Binding ResetClockCommand}" ToolTip.Tip="Remettre à zéro" AutomationProperties.Name="{Binding Label.Clock.SpokenName}">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <d:Picture Source="chrono" Width="15" Height="15" VerticalAlignment="Center" />
-            <Panel>
-              <TextBlock Classes="chiffres" Text="{Binding Label.Clock.Widest}" TextWrapping="NoWrap"
-                         Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
-              <TextBlock Classes="chiffres" Text="{Binding Label.Clock.Text}" TextWrapping="NoWrap" />
+  <Border CornerRadius="0,0,8,8" BorderThickness="2,0,2,2" BorderBrush="#17203D" Height="24">
+    <!-- L'intérieur a son propre arrondi, plus serré : sinon il couvre le contour dans les coins. -->
+    <Border CornerRadius="0,0,6,6" ClipToBounds="True">
+      <Panel>
+        <Border Classes="fond" Classes.alerte="{Binding Label.IsWarning}" />
+        <StackPanel Orientation="Horizontal">
+          <Border Background="{Binding Label.ModeColor}" Padding="16,0">
+            <TextBlock Text="{Binding Label.Mode}" Foreground="White" VerticalAlignment="Center" TextWrapping="NoWrap" />
+          </Border>
+          <Button x:Name="Clock" Classes="chrono" Classes.alerte="{Binding Label.IsWarning}" IsVisible="{Binding Label.Clock.IsShown}"
+                  Command="{Binding ResetClockCommand}" ToolTip.Tip="Remettre à zéro" AutomationProperties.Name="{Binding Label.Clock.SpokenName}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <d:Picture Source="chrono" Width="15" Height="15" VerticalAlignment="Center" />
+              <Panel>
+                <TextBlock Classes="chiffres" Text="{Binding Label.Clock.Widest}" TextWrapping="NoWrap"
+                           Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock Classes="chiffres" Text="{Binding Label.Clock.Text}" TextWrapping="NoWrap" />
+              </Panel>
+            </StackPanel>
+          </Button>
+          <Panel x:Name="Status" Margin="16,0" VerticalAlignment="Center">
+            <!-- Le texte ordinaire garde sa place : l'étiquette ne bouge pas quand l'heure change ou qu'un autre texte le remplace. -->
+            <Panel x:Name="Kept" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+              <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.NotSavedYet}" IsVisible="{Binding !Label.IsSaved}" TextWrapping="NoWrap" />
+              <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.WidestSaved}" IsVisible="{Binding Label.IsSaved}" Margin="24,0,0,0" TextWrapping="NoWrap" />
             </Panel>
-          </StackPanel>
-        </Button>
-        <Panel x:Name="Status" Margin="16,0" VerticalAlignment="Center">
-          <!-- Le texte ordinaire garde sa place : l'étiquette ne bouge pas quand l'heure change ou qu'un autre texte le remplace. -->
-          <Panel x:Name="Kept" HorizontalAlignment="Left" Opacity="0" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
-            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.NotSavedYet}" IsVisible="{Binding !Label.IsSaved}" TextWrapping="NoWrap" />
-            <TextBlock Classes="chiffres" Text="{x:Static e:LabelState.WidestSaved}" IsVisible="{Binding Label.IsSaved}" Margin="24,0,0,0" TextWrapping="NoWrap" />
+            <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Left" IsVisible="{Binding Label.CanUndo}">
+              <TextBlock Classes="etat" Text="Remis à zéro" VerticalAlignment="Center" TextWrapping="NoWrap" />
+              <Button Classes="annuler" Command="{Binding UndoClockCommand}" AutomationProperties.Name="Annuler la remise à zéro">
+                <TextBlock Text="Annuler" TextDecorations="Underline" TextWrapping="NoWrap" />
+              </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Left" IsVisible="{Binding !Label.CanUndo}">
+              <d:Picture Source="{Binding Label.Picture}" Height="15" Width="17" VerticalAlignment="Center"
+                         IsVisible="{Binding Label.Picture, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Classes="etat chiffres" Classes.alerte="{Binding Label.IsWarning}" Text="{Binding Label.Text}" VerticalAlignment="Center" TextWrapping="NoWrap" />
+            </StackPanel>
           </Panel>
-          <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Left" IsVisible="{Binding Label.CanUndo}">
-            <TextBlock Classes="etat" Text="Remis à zéro" VerticalAlignment="Center" TextWrapping="NoWrap" />
-            <Button Classes="annuler" Command="{Binding UndoClockCommand}" AutomationProperties.Name="Annuler la remise à zéro">
-              <TextBlock Text="Annuler" TextDecorations="Underline" TextWrapping="NoWrap" />
-            </Button>
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Left" IsVisible="{Binding !Label.CanUndo}">
-            <d:Picture Source="{Binding Label.Picture}" Height="15" Width="17" VerticalAlignment="Center"
-                       IsVisible="{Binding Label.Picture, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Classes="etat chiffres" Classes.alerte="{Binding Label.IsWarning}" Text="{Binding Label.Text}" VerticalAlignment="Center" TextWrapping="NoWrap" />
-          </StackPanel>
-        </Panel>
-        <Button Classes="terminer" Classes.occupe="{Binding Label.IsBusy}" Content="Terminer" Command="{Binding FinishCommand}" IsEnabled="{Binding !Label.IsBusy}" />
-      </StackPanel>
-    </Panel>
+          <Button Classes="terminer" Classes.occupe="{Binding Label.IsBusy}" Content="Terminer" Command="{Binding FinishCommand}" IsEnabled="{Binding !Label.IsBusy}" />
+        </StackPanel>
+      </Panel>
+    </Border>
   </Border>
 
   <UserControl.Styles>

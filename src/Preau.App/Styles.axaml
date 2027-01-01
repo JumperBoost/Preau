@@ -236,6 +236,7 @@
     <Setter Property="Height" Value="40" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="ZIndex" Value="1" />
     <Setter Property="FocusAdorner">
       <FocusAdornerTemplate>
         <Border Margin="-8" BorderThickness="4" BorderBrush="{DynamicResource Fluo}">

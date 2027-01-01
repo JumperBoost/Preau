@@ -30,7 +30,7 @@
                         <Panel>
                           <Border Margin="94,0,0,0" BorderThickness="0,2,0,0" BorderBrush="{DynamicResource Encre}" />
                           <DockPanel Margin="122,0,28,0" VerticalAlignment="Center">
-                            <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,0,24,0" ClipToBounds="False">
+                            <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,0,24,0" ClipToBounds="False" ZIndex="1">
                               <Border BorderThickness="3" BorderBrush="{DynamicResource Encre}" />
                               <d:Picture Source="coche-case" Width="66" Height="60" Margin="-6,-16,-16,0" IsVisible="{Binding IsSelected}"
                                          HorizontalAlignment="Left" VerticalAlignment="Top" />
@@ -84,7 +84,7 @@
                           <Border Width="60" Background="{Binding Color}" HorizontalAlignment="Left" />
                           <Border Margin="94,0,0,0" BorderThickness="0,2,0,0" BorderBrush="{DynamicResource Encre}" />
                           <DockPanel Margin="122,0,28,0" VerticalAlignment="Center">
-                            <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,0,24,0" ClipToBounds="False">
+                            <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,0,24,0" ClipToBounds="False" ZIndex="1">
                               <Border BorderThickness="3" BorderBrush="{DynamicResource Encre}" />
                               <d:Picture Source="coche-case" Width="66" Height="60" Margin="-6,-16,-16,0" IsVisible="{Binding IsSelected}"
                                          HorizontalAlignment="Left" VerticalAlignment="Top" />

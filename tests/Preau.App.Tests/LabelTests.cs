@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Preau.App.Exam;
@@ -83,6 +86,29 @@ public class LabelTests
         finally
         {
             app.Apply(new Appearance());
+        }
+    }
+
+    /// <summary>Le contour suit l'arrondi : ni la couleur du mode, ni « Terminer » ne passent par-dessus.</summary>
+    [AvaloniaFact]
+    public void The_outline_goes_around_the_lower_corners()
+    {
+        const int zoom = 4;
+        ExamFlow flow = new(new FakeDesk(), new PreauSettings(), new FakeDesk.Clock(), _ => { });
+        flow.Label.Mode = "Contrôle";
+        LayoutTransformControl view = new() { LayoutTransform = new ScaleTransform(zoom, zoom), Child = new LabelView { DataContext = flow } };
+        Window window = new() { Content = view, SizeToContent = SizeToContent.WidthAndHeight };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+
+        using ILockedFramebuffer pixels = window.CaptureRenderedFrame()!.Lock();
+        const int middle = 3 * zoom; // Le milieu du trait, sur la diagonale du coin.
+        foreach (int x in new[] { middle, pixels.Size.Width - 1 - middle })
+        {
+            int pixel = System.Runtime.InteropServices.Marshal.ReadInt32(pixels.Address + ((pixels.Size.Height - 1 - middle) * pixels.RowBytes) + (x * 4));
+            int[] colors = [pixel & 0xFF, (pixel >> 8) & 0xFF, (pixel >> 16) & 0xFF];
+            Assert.All(colors, c => Assert.InRange(c, 0, 0x40));
         }
     }
 }
