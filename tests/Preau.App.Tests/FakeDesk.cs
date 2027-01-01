@@ -116,11 +116,11 @@ internal sealed class FakeDesk : IExamDesk
     /// <summary>L'élève a ouvert un dossier interdit.</summary>
     public bool HasStrayed { get; set; }
 
-    public Task<bool> KeepExplorerInPlaceAsync()
+    public Task<bool> CloseForbiddenFoldersAsync()
     {
-        bool moved = HasStrayed;
+        bool closed = HasStrayed;
         HasStrayed = false;
-        return Task.FromResult(moved);
+        return Task.FromResult(closed);
     }
 
     public int? ReadBattery() => Battery;

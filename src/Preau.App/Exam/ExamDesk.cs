@@ -70,7 +70,7 @@ internal sealed partial class ExamDesk(PreauPaths paths) : IExamDesk
     public Task<DeliveryResult> DeliverAsync(UsbKey key, string studentName, DateTimeOffset start, SavedWork work) =>
         Task.Run(() => KeyDelivery.Deliver(key.Root, studentName, start, [.. work.Files, .. work.Pdfs]));
 
-    public Task<bool> KeepExplorerInPlaceAsync() => Task.Run(ExplorerWindows.KeepInPlace);
+    public Task<bool> CloseForbiddenFoldersAsync() => Task.Run(ExplorerWindows.CloseForbidden);
 
     public int? ReadBattery()
     {

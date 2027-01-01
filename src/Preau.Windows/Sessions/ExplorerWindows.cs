@@ -8,29 +8,30 @@ namespace Preau.Windows.Sessions;
 public static partial class ExplorerWindows
 {
     private const uint AnyServer = 0x1 | 0x4 | 0x10;
-    private const uint SameWindow = 0x1;
     private const uint FullName = 0x80028000;
 
     private static readonly Guid ShellWindows = new("9BA05972-F6A8-11CF-A442-00A0C90A8F39");
     private static readonly Guid TopLevelBrowser = new("4C96BE40-915C-11CF-99D3-00AA004AE837");
-    private static readonly Guid DesktopFolder = new("B4BFCC3A-DB2C-424C-B029-7FE99A87C641");
     private static readonly StrategyBasedComWrappers Com = new();
 
-    /// <summary>Ramène au Bureau celles qui montrent un endroit interdit. À appeler dans la session de contrôle.</summary>
-    /// <returns>Vrai si une fenêtre a été ramenée.</returns>
-    public static bool KeepInPlace()
+    /// <summary>
+    /// Ferme celles qui montrent un endroit interdit. Les ramener ailleurs ne suffit pas : le bouton Retour y remettrait l'élève,
+    /// et il avancerait d'un dossier à chaque fois. À appeler dans la session de contrôle.
+    /// </summary>
+    /// <returns>Vrai si une fenêtre a été fermée.</returns>
+    public static bool CloseForbidden()
     {
         string drive = Path.GetPathRoot(Environment.SystemDirectory)!;
         string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        bool moved = false;
+        bool closed = false;
         foreach (IShellBrowser browser in List())
         {
             try
             {
                 if (ReadPlace(browser) is { } place && !ExplorerPlaces.IsAllowed(place, drive, profile))
                 {
-                    GoToDesktop(browser);
-                    moved = true;
+                    Close(browser);
+                    closed = true;
                 }
             }
             catch (Exception e) when (e is not OutOfMemoryException)
@@ -39,7 +40,7 @@ public static partial class ExplorerWindows
             }
         }
 
-        return moved;
+        return closed;
     }
 
     private static List<IShellBrowser> List()
@@ -92,17 +93,13 @@ public static partial class ExplorerWindows
         }
     }
 
-    private static void GoToDesktop(IShellBrowser browser)
+    /// <summary>Ferme la fenêtre entière : chaque onglet garde son propre chemin de retour.</summary>
+    private static void Close(IShellBrowser browser)
     {
-        Marshal.ThrowExceptionForHR(SHGetKnownFolderIDList(DesktopFolder, 0, 0, out nint desktop));
-        try
-        {
-            browser.BrowseObject(desktop, SameWindow);
-        }
-        finally
-        {
-            Marshal.FreeCoTaskMem(desktop);
-        }
+        const uint root = 2;
+        const uint close = 0x0010;
+        browser.GetWindow(out nint tab);
+        WindowsError.ThrowIfFalse(PostMessage(GetAncestor(tab, root), close, 0, 0), "Fermeture du dossier");
     }
 
     /// <summary>Prend la suite d'un pointeur COM, qui sera rendu avec l'objet.</summary>
@@ -171,7 +168,7 @@ public static partial class ExplorerWindows
 
         void TranslateAccelerator();
 
-        void BrowseObject(nint place, uint flags);
+        void BrowseObject();
 
         void GetViewStateStream();
 
@@ -205,12 +202,16 @@ public static partial class ExplorerWindows
         void GetCurFolder(out nint list);
     }
 
+    [LibraryImport("user32.dll")]
+    private static partial nint GetAncestor(nint window, uint kind);
+
+    [LibraryImport("user32.dll", EntryPoint = "PostMessageW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool PostMessage(nint window, uint message, nint first, nint second);
+
     [LibraryImport("ole32.dll")]
     private static partial int CoCreateInstance(in Guid classId, nint outer, uint context, in Guid interfaceId, out nint instance);
 
     [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int SHGetNameFromIDList(nint list, uint kind, out string name);
-
-    [LibraryImport("shell32.dll")]
-    private static partial int SHGetKnownFolderIDList(in Guid folder, uint flags, nint token, out nint list);
 }

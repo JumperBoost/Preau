@@ -46,9 +46,9 @@ internal interface IExamDesk
 
     Task<DeliveryResult> DeliverAsync(UsbKey key, string studentName, DateTimeOffset start, SavedWork work);
 
-    /// <summary>Ramène au Bureau une fenêtre de l'Explorateur qui montre un endroit interdit.</summary>
-    /// <returns>Vrai si une fenêtre a été ramenée.</returns>
-    Task<bool> KeepExplorerInPlaceAsync();
+    /// <summary>Ferme une fenêtre de l'Explorateur qui montre un endroit interdit.</summary>
+    /// <returns>Vrai si une fenêtre a été fermée.</returns>
+    Task<bool> CloseForbiddenFoldersAsync();
 
     /// <summary>Charge de la batterie, ou null si le PC est branché.</summary>
     int? ReadBattery();

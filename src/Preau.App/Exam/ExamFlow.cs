@@ -368,10 +368,10 @@ internal sealed partial class ExamFlow : ObservableObject
         await SaveChangedAsync();
     }
 
-    /// <summary>Appelé chaque seconde, pour qu'un dossier interdit ne reste pas à l'écran.</summary>
+    /// <summary>Appelé deux fois par seconde, pour que l'élève n'ait pas le temps d'ouvrir un fichier d'un dossier interdit.</summary>
     public async Task WatchExplorerAsync()
     {
-        if (Page == ExamPage.Working && await _desk.KeepExplorerInPlaceAsync() && Page == ExamPage.Working)
+        if (Page == ExamPage.Working && await _desk.CloseForbiddenFoldersAsync() && Page == ExamPage.Working)
         {
             Message = Message.Create(
                 "croix",

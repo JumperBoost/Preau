@@ -50,7 +50,7 @@ internal sealed class ExamScreens(ExamFlow flow)
         flow.PropertyChanged += OnFlowChanged;
         _main.Show();
         Repeat(TimeSpan.FromSeconds(2), flow.RefreshAsync);
-        Repeat(TimeSpan.FromSeconds(1), WatchAsync);
+        Repeat(TimeSpan.FromSeconds(0.5), WatchAsync);
         _clock.Tick += (_, _) => TickClock();
         flow.Label.Clock.PropertyChanged += OnClockChanged;
         _ = flow.StartAsync();

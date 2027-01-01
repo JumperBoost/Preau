@@ -117,7 +117,7 @@ Plusieurs protections se recouvrent, parce qu'aucune ne suffit seule. Leurs limi
 | Filtre des logiciels | `SoftwareFilter`, `FilterPolicy` | Des règles AppLocker, pour le seul compte Examen. Seuls les logiciels prévus s'ouvrent. |
 | Filet | `ProgramRules`, `TitledWindows` | Ferme un programme interdit que Windows aurait laissé passer, et le dit à l'élève. |
 | Internet | `NetworkAdapters`, `UserTrafficBlock` | Coupe les cartes réseau, et interdit tout trafic au compte Examen. |
-| Dossiers | `ExplorerWindows`, `ExplorerPlaces` | Ramène l'Explorateur au Bureau s'il va dans le disque du PC. |
+| Dossiers | `ExplorerWindows`, `ExplorerPlaces` | Ferme la fenêtre de l'Explorateur qui va dans le disque du PC. |
 | Fichiers préparés | `ClosedPlaces` | Ferme au compte Examen ce qu'un élève a pu ranger ailleurs : « Public », la racine du disque, les autres disques du PC, et les documents glissés dans ProgramData. |
 | Réglages de Windows | `ExamProfile` | Ne laisse que l'affichage, le son, la souris et la taille du texte. |
 | Mot de passe administrateur | `ElevationBlock` | Windows refuse la demande au lieu de l'afficher. |

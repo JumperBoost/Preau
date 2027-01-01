@@ -6,7 +6,7 @@ using Preau.Windows.Sessions;
 namespace Preau.Windows.Tests;
 
 /// <summary>Ce qui demande une vraie session, avec son Bureau.</summary>
-public sealed partial class DesktopTests
+public sealed partial class DesktopTests(ITestOutputHelper output)
 {
     private static readonly string OldNotepad = Path.Combine(Environment.SystemDirectory, "notepad.exe");
 
@@ -76,6 +76,43 @@ public sealed partial class DesktopTests
         }
 
         Assert.Equal("msedge", opened);
+    }
+
+    /// <summary>Ramenée ailleurs, la fenêtre garderait son bouton Retour. Seule une fenêtre fermée n'y retourne pas.</summary>
+    [WindowsFact(asSystem: false)]
+    public async Task A_window_on_a_forbidden_folder_closes_and_the_others_stay()
+    {
+        static List<nint> Windows()
+        {
+            List<nint> windows = [];
+            for (nint window = 0; (window = FindWindowEx(0, window, "CabinetWClass", null)) != 0;)
+            {
+                windows.Add(window);
+            }
+
+            return windows;
+        }
+
+        string allowed = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        Process.Start("explorer.exe", $"\"{allowed}\"")?.Dispose();
+        Assert.NotNull(await WaitForAsync(() => Windows().Count == 1 ? "ouverte" : null));
+        List<nint> before = Windows();
+        await Task.Delay(2000);
+        Assert.False(ExplorerWindows.CloseForbidden());
+
+        Process.Start("explorer.exe", Environment.SystemDirectory)?.Dispose();
+        Assert.NotNull(await WaitForAsync(() => ExplorerWindows.CloseForbidden() ? "fermée" : null));
+        Assert.NotNull(await WaitForAsync(() => Windows().SequenceEqual(before) ? "seule" : null));
+        Assert.False(ExplorerWindows.CloseForbidden());
+
+        Stopwatch watch = Stopwatch.StartNew();
+        for (int i = 0; i < 20; i++)
+        {
+            ExplorerWindows.CloseForbidden();
+        }
+
+        output.WriteLine($"Un passage, avec une fenêtre ouverte : {watch.Elapsed.TotalMilliseconds / 20:0.0} ms");
+        PostMessage(before[0], 0x0010, 0, 0);
     }
 
     [WindowsFact(asSystem: false)]
