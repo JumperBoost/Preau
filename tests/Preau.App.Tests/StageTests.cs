@@ -26,7 +26,7 @@ public class StageTests
         app.Apply(new Appearance { Font = font, SpacedText = spaced });
         try
         {
-            DeskFlow flow = new(new FakePc(), new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock(), _ => { });
+            DeskFlow flow = new(new FakePc(), new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock());
             Window window = new() { Content = new DeskView { DataContext = flow } };
             window.Show();
             await flow.RefreshAsync();

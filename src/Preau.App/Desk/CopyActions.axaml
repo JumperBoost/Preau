@@ -23,7 +23,7 @@
     </Grid>
 
     <StackPanel Spacing="10" IsVisible="{Binding IsDeleting}">
-      <TextBlock Classes="fort" Text="Supprimer cette copie ?" FontSize="{DynamicResource T18}" />
+      <TextBlock Classes="fort" Text="{Binding DeleteTitle}" FontSize="{DynamicResource T18}" />
       <TextBlock Text="{Binding DeleteText}" FontSize="{DynamicResource T18}" />
       <Grid ColumnDefinitions="Auto,12,*">
         <Button Classes="preau contour petit" Classes.table="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -33,10 +33,16 @@
       </Grid>
     </StackPanel>
 
-    <StackPanel Spacing="10" IsVisible="{Binding IsTrash}">
+    <StackPanel Spacing="10" IsVisible="{Binding CanRestore}">
       <TextBlock Text="{Binding TrashDates}" FontSize="{DynamicResource T18}" />
-      <Button Classes="preau" Classes.retenu="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
-              Content="Récupérer" Command="{Binding RestoreCommand}" HorizontalAlignment="Stretch" />
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="preau contour icone" Classes.table="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}" Width="56" Height="56" Margin="10,0,0,0"
+                IsVisible="{Binding CanErase}" Command="{Binding AskDeleteCommand}" ToolTip.Tip="Supprimer définitivement" AutomationProperties.Name="Supprimer définitivement">
+          <d:Picture Source="corbeille" />
+        </Button>
+        <Button Classes="preau" Classes.retenu="{Binding $parent[k:CopySide], Converter={x:Static ObjectConverters.IsNotNull}}"
+                Content="Récupérer" Command="{Binding RestoreCommand}" HorizontalAlignment="Stretch" />
+      </DockPanel>
     </StackPanel>
 
     <TextBlock Text="{Binding Note}" FontSize="{DynamicResource T18}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

@@ -4,10 +4,7 @@
   <DockPanel ClipToBounds="False">
     <!-- Ce qu'il faut savoir, et ce qu'on peut faire tout de suite. -->
     <DockPanel DockPanel.Dock="Top" Margin="56,24,56,20" TextElement.Foreground="White">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="18" VerticalAlignment="Top" Margin="24,4,0,0">
-        <Button Classes="preau table petit" Content="Passer en contrôle" Command="{Binding OpenDepartureCommand}" />
-        <d:Picture Classes="large" Source="logo" Width="48" Height="48" />
-      </StackPanel>
+      <Button DockPanel.Dock="Right" Classes="preau table petit" Content="Passer en contrôle" Command="{Binding OpenDepartureCommand}" VerticalAlignment="Top" Margin="24,4,0,0" />
       <Panel DockPanel.Dock="Left" Width="44" Height="44" Margin="0,4,20,0" VerticalAlignment="Top">
         <Panel IsVisible="{Binding !IsLoading}">
           <d:Picture Source="coche-blanche" IsVisible="{Binding Status.IsReady}" />
@@ -53,7 +50,7 @@
                     <Border Background="{Binding Color}" Height="{Binding Size}" ClipToBounds="True" ToolTip.Tip="{Binding Problem}">
                       <Panel TextElement.Foreground="White">
                         <d:Picture Source="{Binding Picture}" Width="142" Height="110" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsTall}" />
-                        <Border Classes="signe" Classes.haut="{Binding IsTall}" Width="34" Height="34" Margin="8" Background="White">
+                        <Border Classes="signe" Classes.grande="{Binding IsTall}" Width="34" Height="34" Margin="8" Background="White">
                           <Panel>
                             <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding IsReady}">
                               <d:Picture Source="coche" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -61,7 +58,7 @@
                             <d:Picture Source="attention-encre" Width="24" Height="24" IsVisible="{Binding !IsReady}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                           </Panel>
                         </Border>
-                        <Viewbox Classes="nom" Classes.haut="{Binding IsTall}" StretchDirection="DownOnly" HorizontalAlignment="Left">
+                        <Viewbox Classes="nom" Classes.grande="{Binding IsTall}" StretchDirection="DownOnly" HorizontalAlignment="Left">
                           <StackPanel MaxWidth="165">
                             <TextBlock Classes="fort" Text="{Binding Name}" />
                             <TextBlock Text="{Binding Aids}" FontSize="{DynamicResource T17}" IsVisible="{Binding HasAids}" />
@@ -106,6 +103,10 @@
             <Button Classes="preau lien blanc" Command="{Binding OpenCopiesCommand}" FontSize="{DynamicResource T18}" IsVisible="{Binding HasMoreCopies}" VerticalAlignment="Center">
               <TextBlock Text="Voir plus" TextDecorations="Underline" />
             </Button>
+            <Button Classes="preau lien blanc" Command="{Binding OpenTrashCommand}" FontSize="{DynamicResource T18}" VerticalAlignment="Center"
+                    IsVisible="{Binding TrashText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="{Binding TrashText}">
+              <TextBlock Text="Corbeille" TextDecorations="Underline" />
+            </Button>
           </WrapPanel>
           <k:EmptyCopies Foreground="White" IsVisible="{Binding HasNoCopies}" />
           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" ClipToBounds="False">
@@ -147,7 +148,7 @@
       <Setter Property="HorizontalAlignment" Value="Right" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Border.signe.haut">
+    <Style Selector="Border.signe.grande">
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
@@ -156,7 +157,7 @@
       <Setter Property="Margin" Value="12,0,46,0" />
       <Setter Property="TextElement.FontSize" Value="{DynamicResource T18}" />
     </Style>
-    <Style Selector="Viewbox.nom.haut">
+    <Style Selector="Viewbox.nom.grande">
       <Setter Property="VerticalAlignment" Value="Bottom" />
       <Setter Property="Margin" Value="10,0,6,8" />
       <Setter Property="TextElement.FontSize" Value="{DynamicResource T21}" />

@@ -24,7 +24,7 @@ internal sealed class ExamScreens(ExamFlow flow)
 
     private readonly Window _label = new()
     {
-        Title = "Préau, contrôle en cours",
+        Title = "Préau",
         Content = new LabelView { DataContext = flow, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top },
         SizeToContent = SizeToContent.WidthAndHeight,
         WindowDecorations = WindowDecorations.None,

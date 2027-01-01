@@ -50,13 +50,12 @@
   <Grid ColumnDefinitions="*,Auto" ClipToBounds="False">
     <d:Paper MarginWidth="92" IsLong="True" Margin="56,36,0,0">
       <Panel ClipToBounds="False">
-        <Button Classes="preau icone" Margin="22,58,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip.Tip="Retour à l'accueil"
-                Command="{Binding Back}" AutomationProperties.Name="Retour à l'accueil">
+        <Button Classes="preau icone" Margin="22,58,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip.Tip="{Binding BackText}"
+                Command="{Binding Back}" AutomationProperties.Name="{Binding BackText}">
           <d:Picture Source="retour" />
         </Button>
         <DockPanel Margin="124,20,40,0" ClipToBounds="False">
           <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-            <TextBlock Classes="fort haut" Text="{Binding Owner}" FontSize="{DynamicResource T17}" />
             <TextBlock Classes="fort" Text="{Binding Title}" FontSize="{DynamicResource T36}" Margin="0,4" />
             <TextBlock Classes="haut" Text="{Binding Text}" />
           </StackPanel>

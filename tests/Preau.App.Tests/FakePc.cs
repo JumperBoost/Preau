@@ -97,6 +97,9 @@ internal sealed class FakePc : IDesk
             case RequestKind.RestoreCopy:
                 Move(request, Trash, Copies, null);
                 break;
+            case RequestKind.EraseCopy:
+                Trash.Remove(Find(request, Trash));
+                break;
             case RequestKind.SetPreferences:
                 Preferences[request.StudentId!] = request.Preferences!;
                 break;
@@ -107,10 +110,13 @@ internal sealed class FakePc : IDesk
 
     private static void Move(Request request, List<StoredCopy> from, List<StoredCopy> to, DateTimeOffset? deleted)
     {
-        StoredCopy copy = from.Single(c => c.StudentId == request.StudentId && c.Folder == request.CopyFolder);
+        StoredCopy copy = Find(request, from);
         from.Remove(copy);
         to.Insert(0, copy with { Record = copy.Record with { Deleted = deleted } });
     }
+
+    private static StoredCopy Find(Request request, List<StoredCopy> copies) =>
+        copies.Single(c => c.StudentId == request.StudentId && c.Folder == request.CopyFolder);
 
     public PreauSettings LoadSettings() => Settings;
 
@@ -124,7 +130,7 @@ internal sealed class FakePc : IDesk
 
     public IReadOnlyList<StoredCopy> ListCopies(IEnumerable<string> studentIds) => [.. Copies.Where(c => studentIds.Contains(c.StudentId))];
 
-    public IReadOnlyList<StoredCopy> ListDeletedCopies() => Trash;
+    public IReadOnlyList<StoredCopy> ListDeletedCopies(IEnumerable<string> studentIds) => [.. Trash.Where(c => studentIds.Contains(c.StudentId))];
 
     public void OpenCopy(StoredCopy copy) => Opened = copy.Folder;
 

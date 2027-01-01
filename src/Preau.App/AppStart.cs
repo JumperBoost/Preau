@@ -20,7 +20,8 @@ namespace Preau.App;
 /// <summary>Ouvre l'écran choisi, avec tout ce dont il a besoin.</summary>
 internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime desktop, PreauSettings settings)
 {
-    private const int TabsHeight = 54;
+    /// <summary>Le logo et les onglets, au-dessus du dessin de chaque écran.</summary>
+    private const int HeaderHeight = 54;
 
     private readonly PreauPaths _paths = PreauPaths.Default;
 
@@ -61,9 +62,9 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
     {
         bool isAdministrator = ScreenChoice.IsAdministrator();
         WindowsDesk desk = CreateDesk();
-        StudentFlow student = new(desk, ScreenChoice.AccountSid, TimeProvider.System, app.Apply) { ShowsManagement = !isAdministrator };
-        MainFlow flow = new(desk, student, management: null, hasTabs: isAdministrator);
-        Window window = PreauWindow.Create(ScreenChoice.StudentTitle, new MainView { DataContext = flow }, 980, isAdministrator ? 566 + TabsHeight : 566);
+        StudentFlow student = new(desk, ScreenChoice.AccountSid, TimeProvider.System) { ShowsManagement = !isAdministrator };
+        MainFlow flow = new(desk, student, management: null, isAdministrator, app.Apply);
+        Window window = PreauWindow.Create(ScreenChoice.MainTitle, new MainView { DataContext = flow }, 980, 566 + HeaderHeight);
         flow.Replaced += (_, _) => window.Close();
         Show(window, flow.RefreshAsync);
     }
@@ -71,10 +72,11 @@ internal sealed class AppStart(App app, IClassicDesktopStyleApplicationLifetime 
     private void OpenManagement()
     {
         WindowsDesk desk = CreateDesk();
-        DeskFlow management = new(desk, CreateKit(), settings, TimeProvider.System, app.Apply);
-        StudentFlow student = new(desk, accountSid: null, TimeProvider.System, applyAppearance: null) { ShowsManagement = false };
-        MainFlow flow = new(desk, student, management, hasTabs: true);
-        Show(PreauWindow.Create(ScreenChoice.ManagementTitle, new MainView { DataContext = flow }, 1280, 720 + TabsHeight), flow.RefreshAsync);
+        DeskFlow management = new(desk, CreateKit(), settings, TimeProvider.System);
+        StudentFlow student = new(desk, ScreenChoice.AccountSid, TimeProvider.System) { ShowsManagement = false };
+        MainFlow flow = new(desk, student, management, isAdministrator: true, app.Apply);
+        RunningWindow.MarkAsManagement();
+        Show(PreauWindow.Create(ScreenChoice.MainTitle, new MainView { DataContext = flow }, 1280, 720 + HeaderHeight), flow.RefreshAsync);
     }
 
     private async Task OpenNoticeAsync()

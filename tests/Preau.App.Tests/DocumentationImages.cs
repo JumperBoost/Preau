@@ -37,8 +37,9 @@ public class DocumentationImages
     [AvaloniaFact]
     public async Task Pupil()
     {
-        StudentFlow flow = new(new FakePc(), FakePc.Account, new FakeDesk.Clock(), _ => { });
-        Window window = Show(new StudentView { DataContext = flow });
+        FakePc pc = new();
+        StudentFlow flow = new(pc, FakePc.Account, new FakeDesk.Clock());
+        Window window = Show(new MainView { DataContext = new MainFlow(pc, flow, management: null, isAdministrator: false, _ => { }) }, 774);
         await flow.RefreshAsync();
         Save(window, "eleve");
     }
@@ -50,8 +51,9 @@ public class DocumentationImages
         kit.Installed.AddRange(["libreoffice", "lirecouleur", "cartable-fantastique"]);
         FakePc pc = new();
         pc.Reply = pc.Reply with { Update = new UpdateStatus { Checked = FakeDesk.Morning } };
-        DeskFlow flow = new(pc, kit, pc.Settings, new FakeDesk.Clock(), _ => { });
-        Window window = Show(new DeskView { DataContext = flow });
+        DeskFlow flow = new(pc, kit, pc.Settings, new FakeDesk.Clock());
+        StudentFlow nobody = new(pc, "S-1-5-21-1", new FakeDesk.Clock());
+        Window window = Show(new MainView { DataContext = new MainFlow(pc, nobody, flow, isAdministrator: true, _ => { }) }, 774);
         await flow.RefreshAsync();
         Save(window, "gestion");
         await flow.OpenModesCommand.ExecuteAsync(null);
@@ -74,9 +76,9 @@ public class DocumentationImages
         Save(window, "installation");
     }
 
-    private static Window Show(Control content)
+    private static Window Show(Control content, double height = 720)
     {
-        Window window = new() { Content = content, Width = 1280, Height = 720 };
+        Window window = new() { Content = content, Width = 1280, Height = height };
         window.SetRenderScaling(1.5); // Net sur un écran fin, sans peser trop lourd.
         window.Show();
         return window;

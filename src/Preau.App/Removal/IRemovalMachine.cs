@@ -7,7 +7,7 @@ internal interface IRemovalMachine
 {
     int CountCopies();
 
-    /// <summary>Celles qui attendent dans la corbeille de Gestion.</summary>
+    /// <summary>Celles qui attendent dans la corbeille.</summary>
     int CountDeletedCopies();
 
     /// <summary>Range les copies dans Documents et vérifie chaque fichier. Lève une erreur au moindre écart.</summary>

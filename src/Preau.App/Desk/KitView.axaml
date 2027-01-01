@@ -18,7 +18,7 @@
   <Grid RowDefinitions="Auto,*" ClipToBounds="False">
     <DockPanel Margin="56,28,56,14" MinHeight="82" TextElement.Foreground="White">
       <Button DockPanel.Dock="Left" Classes="preau table icone" Margin="0,0,22,0" VerticalAlignment="Center"
-              Command="{Binding Back}" ToolTip.Tip="Retour à l'accueil" AutomationProperties.Name="Retour à l'accueil">
+              Command="{Binding Back}" ToolTip.Tip="{Binding BackText}" AutomationProperties.Name="{Binding BackText}">
         <d:Picture Source="retour" />
       </Button>
       <Button DockPanel.Dock="Right" Classes="preau table" Height="50" FontSize="{DynamicResource T18}" Command="{Binding AddCommand}" VerticalAlignment="Center" AutomationProperties.Name="Ajouter une aide">
@@ -71,7 +71,7 @@
                     <Button Classes="preau contour petit" Content="Tout le dossier d'un logiciel" Command="{Binding AddFolderCommand}" />
                     <Button Classes="preau doux petit" Content="Annuler" Command="{Binding CancelCommand}" />
                   </WrapPanel>
-                  <TextBlock Text="Le dossier entier sert aux logiciels faits de plusieurs programmes, comme PDF24." FontSize="{DynamicResource T17}" />
+                  <TextBlock Text="Le dossier entier sert aux logiciels faits de plusieurs programmes." FontSize="{DynamicResource T17}" />
                 </StackPanel>
               </Border>
               <Border Background="White" CornerRadius="10" Padding="24,18" Margin="0,0,0,16" DataContext="{Binding Editor}"

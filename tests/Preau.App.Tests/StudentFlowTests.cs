@@ -22,8 +22,6 @@ public class StudentFlowTests
         await flow.RefreshAsync();
 
         Assert.Equal("eleve-2", Assert.Single(flow.Copies).Copy.StudentId);
-        Assert.Equal("Mes copies", flow.CopiesTitle);
-        Assert.Empty(flow.Students);
         await flow.OpenCopiesCommand.ExecuteAsync(null);
         CopiesPage page = (CopiesPage)flow.Page!;
         Assert.Single(page.Months.SelectMany(m => m.Copies));
@@ -31,17 +29,27 @@ public class StudentFlowTests
     }
 
     [AvaloniaFact]
-    public async Task A_pupil_can_delete_a_copy_but_not_read_the_trash()
+    public async Task A_pupil_takes_a_copy_back_from_their_own_trash_but_cannot_erase_it()
     {
+        StoredCopy other = FakePc.Copy(new DateTime(2027, 1, 5, 8, 5, 0, DateTimeKind.Local), "Contrôle", isOnKey: false, "eleve-2");
+        _pc.Trash.Add(other with { Record = other.Record with { Deleted = FakeDesk.Morning } });
         StudentFlow flow = Create();
+        await flow.RefreshAsync();
+        Assert.Null(flow.TrashText);
         await flow.OpenCopiesCommand.ExecuteAsync(null);
         CopiesPage page = (CopiesPage)flow.Page!;
-
         page.AskDeleteCommand.Execute(null);
         await page.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal("Corbeille, 1 copie", page.TrashText);
 
-        Assert.Single(_pc.Trash);
-        Assert.Null(page.TrashText);
+        await flow.GoHomeCommand.ExecuteAsync(null);
+        Assert.Equal("Corbeille, 1 copie", flow.TrashText);
+        await flow.OpenTrashCommand.ExecuteAsync(null);
+        Assert.Equal((true, false, "Retour à l'accueil"), (page.CanRestore, page.CanErase, page.BackText));
+        await page.RestoreCommand.ExecuteAsync(null);
+
+        Assert.Equal((4, "Mes copies"), (_pc.Copies.Count, page.Title));
+        Assert.Equal("eleve-2", Assert.Single(_pc.Trash).StudentId);
     }
 
     [AvaloniaFact]
@@ -50,6 +58,7 @@ public class StudentFlowTests
         StudentFlow flow = Create("S-1-5-21-9");
         await flow.RefreshAsync();
         Assert.Equal("Ce compte n'est pas relié à un élève", flow.Status.Title);
+        Assert.DoesNotContain("Gestion", flow.Status.Detail, StringComparison.Ordinal);
         Assert.False(flow.ShowsCopies);
 
         await LeaveAsync(flow);
@@ -94,26 +103,41 @@ public class StudentFlowTests
 
         Preferences kept = _pc.Preferences[Student.FirstId];
         Assert.Equal((FontChoice.OpenDyslexic, ClockDisplay.MinutesAndSeconds), (kept.Appearance!.Font, kept.Clock));
-        Assert.Equal(FontChoice.OpenDyslexic, _looks[^1].Font);
+        Assert.Equal(FontChoice.OpenDyslexic, flow.Look.Font);
         Assert.True(page.ShowsSeconds);
         Assert.Null(_pc.Saved);
     }
 
     [AvaloniaFact]
-    public async Task An_administrator_goes_from_one_pupil_to_the_other_without_changing_their_own_look()
+    public async Task An_administrator_who_is_also_a_pupil_has_two_tabs_each_with_its_own_look()
     {
-        _pc.Settings = _pc.Settings with { Students = [.. _pc.Settings.Students, new Student { Id = "eleve-2", Name = "Alix" }] };
-        _pc.Preferences["eleve-2"] = new Preferences { Appearance = new Appearance { Theme = ThemeChoice.Dark } };
-        DeskFlow management = new(_pc, new SetupFlowTests.FakeKit(), _pc.Settings, new FakeDesk.Clock(), _looks.Add);
-        MainFlow flow = new(_pc, new StudentFlow(_pc, null, new FakeDesk.Clock(), null) { ShowsManagement = false }, management, hasTabs: true);
-        Assert.Same(management, flow.Current);
+        _pc.Settings = _pc.Settings with { Appearance = new Appearance { Theme = ThemeChoice.Light } };
+        _pc.Preferences[Student.FirstId] = new Preferences { Appearance = new Appearance { Theme = ThemeChoice.Dark } };
+        MainFlow flow = CreateManagement(FakePc.Account);
+        Assert.True(flow.HasTabs);
+        Assert.Same(flow.Management, flow.Current);
 
         await flow.ShowStudentCommand.ExecuteAsync(null);
-        Assert.Equal(["Camille", "Alix"], flow.Student.Students.Select(s => s.Label));
         Assert.Equal(2, flow.Student.Copies.Count);
-        await flow.Student.ChooseStudentCommand.ExecuteAsync(flow.Student.Students[1]);
-        Assert.True(flow.Student.HasNoCopies);
-        Assert.Empty(_looks);
+        await flow.ShowManagementCommand.ExecuteAsync(null);
+
+        Assert.Equal([ThemeChoice.Light, ThemeChoice.Dark, ThemeChoice.Light], _looks.Select(l => l.Theme));
+    }
+
+    [AvaloniaFact]
+    public async Task The_tab_of_the_pupil_comes_when_management_links_the_account()
+    {
+        const string account = "S-1-5-21-1";
+        MainFlow flow = CreateManagement(account);
+        Assert.False(flow.HasTabs);
+        List<string?> changed = [];
+        flow.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        await flow.Management!.OpenStudentsCommand.ExecuteAsync(null);
+        ((StudentsPage)flow.Management.Page!).Students[0].Accounts.Single(a => a.Sid == account).Command.Execute(null);
+
+        Assert.True(flow.HasTabs);
+        Assert.Contains(nameof(MainFlow.HasTabs), changed);
     }
 
     [AvaloniaTheory]
@@ -122,7 +146,7 @@ public class StudentFlowTests
     public async Task Management_opens_in_its_own_window_when_windows_agrees(bool isAllowed)
     {
         _pc.ManagementAllowed = isAllowed;
-        MainFlow flow = new(_pc, Create(), management: null, hasTabs: true);
+        MainFlow flow = new(_pc, Create(), management: null, isAdministrator: true, _looks.Add);
         bool isReplaced = false;
         flow.Replaced += (_, _) => isReplaced = true;
 
@@ -137,5 +161,12 @@ public class StudentFlowTests
         await ((DeparturePage)flow.Page!).Departure.ContinueCommand.ExecuteAsync(null);
     }
 
-    private StudentFlow Create(string account = FakePc.Account) => new(_pc, account, new FakeDesk.Clock(), _looks.Add);
+    private StudentFlow Create(string account = FakePc.Account) => new(_pc, account, new FakeDesk.Clock());
+
+    private MainFlow CreateManagement(string account) => new(
+        _pc,
+        Create(account),
+        new DeskFlow(_pc, new SetupFlowTests.FakeKit(), _pc.Settings, new FakeDesk.Clock()),
+        isAdministrator: true,
+        _looks.Add);
 }

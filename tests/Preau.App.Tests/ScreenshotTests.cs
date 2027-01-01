@@ -160,15 +160,15 @@ public class ScreenshotTests
 
         SetupFlowTests.FakeKit kit = new();
         kit.Installed.Add("cartable-fantastique");
-        DeskFlow desk = new(new FakePc(), kit, settings, new FakeDesk.Clock(), _ => { });
-        window = Show(new DeskView { DataContext = desk });
+        DeskFlow desk = new(new FakePc(), kit, settings, new FakeDesk.Clock());
+        window = Show(CreateMain(new FakePc(), desk), 1280, 774);
         await desk.RefreshAsync();
         Save(window, $"gestion-0-accueil-{count}-modes");
         FakePc first = new();
         first.Copies.Clear();
         first.Reply = first.Reply with { Report = missing };
-        DeskFlow empty = new(first, kit, settings, new FakeDesk.Clock(), _ => { });
-        Window firstDay = Show(new DeskView { DataContext = empty });
+        DeskFlow empty = new(first, kit, settings, new FakeDesk.Clock());
+        Window firstDay = Show(CreateMain(first, empty), 1280, 774);
         await empty.RefreshAsync();
         Save(firstDay, $"gestion-0-accueil-premier-jour-{count}");
         await desk.OpenModesCommand.ExecuteAsync(null);
@@ -251,9 +251,9 @@ public class ScreenshotTests
     public async Task Management_screens(string suffix)
     {
         FakePc pc = CreatePcForTwo();
-        DeskFlow flow = new(pc, new SetupFlowTests.FakeKit(), pc.Settings, new FakeDesk.Clock(), _ => { });
-        MainFlow main = new(pc, new StudentFlow(pc, null, new FakeDesk.Clock(), null) { ShowsManagement = false }, flow, hasTabs: true);
-        Window window = Show(new MainView { DataContext = main }, 1280, 774);
+        DeskFlow flow = new(pc, new SetupFlowTests.FakeKit(), pc.Settings, new FakeDesk.Clock());
+        MainView main = CreateMain(pc, flow);
+        Window window = Show(main, 1280, 774);
         window.RequestedThemeVariant = suffix.Length == 0 ? ThemeVariant.Light : ThemeVariant.Dark;
         await flow.RefreshAsync();
         Save(window, "gestion-0-accueil" + suffix);
@@ -265,9 +265,14 @@ public class ScreenshotTests
         await copies.DeleteCommand.ExecuteAsync(null);
         await copies.ShowTrashCommand.ExecuteAsync(null);
         Save(window, "gestion-1-copies-corbeille" + suffix);
+        copies.AskDeleteCommand.Execute(null);
+        Save(window, "gestion-1-copies-corbeille-supprimer" + suffix);
         await flow.OpenStudentsCommand.ExecuteAsync(null);
         StudentsPage students = (StudentsPage)flow.Page!;
         Save(window, "gestion-8-eleves" + suffix);
+        await students.OpenLookCommand.ExecuteAsync(students.Students[1]);
+        Save(window, "gestion-8-eleves-preferences" + suffix);
+        await flow.OpenStudentsCommand.ExecuteAsync(null);
         students.RemoveCommand.Execute(students.Students[1]);
         Save(window, "gestion-8-eleves-retire" + suffix);
         await flow.OpenModesCommand.ExecuteAsync(null);
@@ -299,7 +304,7 @@ public class ScreenshotTests
         Save(window, "gestion-0-accueil-alerte" + suffix);
         await flow.OpenSoftwareCommand.ExecuteAsync(null);
         Save(window, "gestion-4-logiciels" + suffix);
-        await main.ShowStudentCommand.ExecuteAsync(null);
+        await ((MainFlow)main.DataContext!).ShowStudentCommand.ExecuteAsync(null);
         Save(window, "gestion-9-eleve" + suffix);
     }
 
@@ -309,8 +314,8 @@ public class ScreenshotTests
     public async Task Student_screens(string suffix)
     {
         FakePc pc = new();
-        StudentFlow flow = new(pc, FakePc.Account, new FakeDesk.Clock(), _ => { });
-        Window window = Show(new StudentView { DataContext = flow }, 980, 566);
+        StudentFlow flow = new(pc, FakePc.Account, new FakeDesk.Clock());
+        Window window = Show(CreateMain(pc, flow), 980, 620);
         window.RequestedThemeVariant = suffix.Length == 0 ? ThemeVariant.Light : ThemeVariant.Dark;
         await flow.RefreshAsync();
         Save(window, "acces-1-accueil" + suffix);
@@ -320,9 +325,15 @@ public class ScreenshotTests
         Save(window, "acces-3-preferences" + suffix);
         await flow.OpenCopiesCommand.ExecuteAsync(null);
         Save(window, "acces-4-copies" + suffix);
+        CopiesPage copies = (CopiesPage)flow.Page!;
+        await copies.DeleteCommand.ExecuteAsync(null);
+        await copies.ShowTrashCommand.ExecuteAsync(null);
+        Save(window, "acces-4-corbeille" + suffix);
+        await flow.GoHomeCommand.ExecuteAsync(null);
+        Save(window, "acces-1-accueil-corbeille" + suffix);
 
-        StudentFlow unknown = new(pc, "S-1-5-21-9", new FakeDesk.Clock(), _ => { });
-        window = Show(new StudentView { DataContext = unknown }, 980, 566);
+        StudentFlow unknown = new(pc, "S-1-5-21-9", new FakeDesk.Clock());
+        window = Show(CreateMain(pc, unknown), 980, 620);
         await unknown.RefreshAsync();
         Save(window, "acces-5-compte-sans-eleve" + suffix);
     }
@@ -347,14 +358,23 @@ public class ScreenshotTests
 
     private static FakePc CreatePcForTwo()
     {
-        FakePc pc = new() { Folder = "%ProgramFiles%/PDF24" };
+        FakePc pc = new() { Folder = "%ProgramFiles%/Outil" };
         pc.Settings = pc.Settings with { Students = [.. pc.Settings.Students, new Student { Id = "eleve-2", Name = "Alix" }] };
         pc.Copies.Insert(1, FakePc.Copy(new DateTime(2026, 12, 21, 8, 5, 0, DateTimeKind.Local), "Maths", isOnKey: false, "eleve-2"));
         StoredCopy subject = FakePc.Copy(new DateTime(2026, 12, 17, 13, 30, 0, DateTimeKind.Local), "Contrôle", isOnKey: false);
         pc.Trash.Add(subject with { Record = subject.Record with { IsUnanswered = true, Deleted = subject.Record.Start } });
-        pc.Programs.AddRange(["pdf24.exe", "pdf24-Assistant.exe", "pdf24-Creator.exe", "pdf24-DocTool.exe", "pdf24-Launcher.exe", "pdf24-Ocr.exe", "pdf24-Reader.exe", "pdf24-Toolbox.exe"]);
+        pc.Programs.AddRange(["outil.exe", "outil-Assistant.exe", "outil-Creator.exe", "outil-DocTool.exe", "outil-Launcher.exe", "outil-Ocr.exe", "outil-Reader.exe", "outil-Toolbox.exe"]);
         return pc;
     }
+
+    private static MainView CreateMain(FakePc pc, StudentFlow student) =>
+        new() { DataContext = new MainFlow(pc, student, management: null, isAdministrator: false, _ => { }) };
+
+    /// <summary>Gestion, ouverte par un administrateur qui est aussi un élève.</summary>
+    private static MainView CreateMain(FakePc pc, DeskFlow management) => new()
+    {
+        DataContext = new MainFlow(pc, new StudentFlow(pc, FakePc.Account, new FakeDesk.Clock()) { ShowsManagement = false }, management, isAdministrator: true, _ => { }),
+    };
 
     private static ExamFlow Create(FakeDesk desk) => new(desk, new PreauSettings(), new FakeDesk.Clock(), _ => { });
 

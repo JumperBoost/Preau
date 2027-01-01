@@ -69,7 +69,7 @@ try {
     Verifier ([bool]((Textes) -match '^Prêt')) 'Gestion dit que le PC est prêt'
     foreach ($page in 'Modes', 'Logiciels', 'Internet', 'Réglages') {
         Cliquer $page
-        Attendre 'Préau, gestion'
+        Attendre 'Retour à l''accueil'
         Cliquer 'Retour à l''accueil'
         Attendre 'Vérifier maintenant'
     }

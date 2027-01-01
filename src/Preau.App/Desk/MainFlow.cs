@@ -1,25 +1,55 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Preau.Core.Settings;
 
 namespace Preau.App.Desk;
 
 /// <summary>
-/// La fenêtre de Préau : l'espace de l'élève, et Gestion à côté pour un administrateur. Windows ne donne ses droits qu'à un
-/// programme qui démarre : ouvrir l'onglet Gestion depuis une session d'élève administrateur ouvre donc une autre fenêtre.
+/// La fenêtre de Préau : l'espace d'un élève, ou Gestion. Un administrateur qui est aussi un élève a les deux, chacun dans son
+/// onglet. Windows ne donne ses droits qu'à un programme qui démarre : depuis l'espace de l'élève, Gestion ouvre une autre fenêtre.
 /// </summary>
-/// <param name="management">Null si Préau n'a pas les droits d'administrateur.</param>
-/// <param name="hasTabs">Faux pour un compte standard, qui ne voit que l'espace de l'élève.</param>
-internal sealed partial class MainFlow(IDesk desk, StudentFlow student, DeskFlow? management, bool hasTabs) : ObservableObject
+internal sealed partial class MainFlow : ObservableObject
 {
-    public StudentFlow Student { get; } = student;
+    private readonly IDesk _desk;
+    private readonly bool _isAdministrator;
 
-    public DeskFlow? Management { get; } = management;
+    /// <param name="management">Null si Préau n'a pas les droits d'administrateur.</param>
+    /// <param name="isAdministrator">La personne peut les demander.</param>
+    /// <param name="applyAppearance">Change l'aspect de la fenêtre. Chaque onglet a le sien.</param>
+    public MainFlow(IDesk desk, StudentFlow student, DeskFlow? management, bool isAdministrator, Action<Appearance> applyAppearance)
+    {
+        _desk = desk;
+        _isAdministrator = isAdministrator;
+        (Student, Management, IsManaging) = (student, management, management is not null);
+        management?.Saved += (_, _) =>
+        {
+            student.Load();
+            OnPropertyChanged(nameof(HasTabs));
+        };
+        student.PropertyChanged += (_, e) => ShowLook(e.PropertyName == nameof(PagedFlow.Look) && IsStudent);
+        management?.PropertyChanged += (_, e) => ShowLook(e.PropertyName == nameof(PagedFlow.Look) && IsManaging);
+        PropertyChanged += (_, e) => ShowLook(e.PropertyName == nameof(Current));
+        ShowLook(true);
 
-    public bool HasTabs { get; } = hasTabs;
+        void ShowLook(bool hasChanged)
+        {
+            if (hasChanged)
+            {
+                applyAppearance(Current.Look);
+            }
+        }
+    }
+
+    public StudentFlow Student { get; }
+
+    public DeskFlow? Management { get; }
+
+    /// <summary>Gestion peut relier ce compte à un élève : l'onglet arrive aussitôt.</summary>
+    public bool HasTabs => Management is null ? _isAdministrator : Student.HasStudent;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Current), nameof(IsStudent))]
-    public partial bool IsManaging { get; private set; } = management is not null;
+    public partial bool IsManaging { get; private set; }
 
     public bool IsStudent => !IsManaging;
 
@@ -46,7 +76,7 @@ internal sealed partial class MainFlow(IDesk desk, StudentFlow student, DeskFlow
             return RefreshAsync();
         }
 
-        if (desk.StartManagement())
+        if (_desk.StartManagement())
         {
             Replaced?.Invoke(this, EventArgs.Empty);
         }

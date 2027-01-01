@@ -8,8 +8,11 @@
           <DataTemplate x:DataType="k:StudentRow">
             <Border Classes="ligne" Padding="0,16">
               <StackPanel Spacing="14">
-                <Grid ColumnDefinitions="*,Auto,Auto">
-                  <Button Grid.Column="2" Classes="preau contour icone" Margin="14,0,0,0" IsVisible="{Binding CanRemove}" ToolTip.Tip="Retirer cet élève. Ses copies restent."
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                  <Button Grid.Column="2" Classes="preau contour choix" Content="Préférences" Margin="16,0,0,0" VerticalAlignment="Center"
+                          Command="{Binding $parent[k:StudentsView].((k:StudentsPage)DataContext).OpenLookCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Label, StringFormat='Préférences de {0}'}" />
+                  <Button Grid.Column="3" Classes="preau contour icone" Margin="14,0,0,0" IsVisible="{Binding CanRemove}" ToolTip.Tip="Retirer cet élève. Ses copies restent."
                           Command="{Binding $parent[k:StudentsView].((k:StudentsPage)DataContext).RemoveCommand}" CommandParameter="{Binding}"
                           AutomationProperties.Name="{Binding Label, StringFormat='Retirer {0}'}">
                     <d:Picture Source="corbeille" />

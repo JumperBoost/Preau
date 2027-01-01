@@ -15,40 +15,25 @@
                   <d:Picture Source="attention" IsVisible="{Binding !Status.IsReady}" />
                 </Panel>
                 <StackPanel Margin="108,28,28,28">
-                  <ItemsControl ItemsSource="{Binding Students}" Margin="0,0,0,20" IsVisible="{Binding Students.Count}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <WrapPanel ItemSpacing="10" LineSpacing="8" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="k:StudentFilter">
-                        <Button Classes="preau contour choix" Classes.retenu="{Binding IsSelected}" MaxWidth="300" AutomationProperties.Name="{Binding Label}"
-                                Command="{Binding $parent[k:StudentView].((k:StudentFlow)DataContext).ChooseStudentCommand}" CommandParameter="{Binding}">
-                          <TextBlock Text="{Binding Label}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
                   <TextBlock Classes="fort" Text="{Binding Status.Title}" FontSize="{DynamicResource T32}" />
                   <TextBlock Text="{Binding Status.Detail}" Margin="0,8,0,0" IsVisible="{Binding Status.Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   <TextBlock Text="{Binding CheckedText}" Margin="0,8,0,0" IsVisible="{Binding CheckedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   <Button Classes="preau" Height="72" Content="Commencer un contrôle" Command="{Binding LeaveCommand}" HorizontalAlignment="Stretch" Margin="0,26,0,14" Padding="12,0" />
                   <TextBlock Text="Penser à enregistrer son travail avant." FontSize="{DynamicResource T17}" />
                   <Border Height="1" Background="{DynamicResource Ligne}" Margin="0,28,0,0" />
-                  <Button Classes="preau objet" Command="{Binding OpenLookCommand}" AutomationProperties.Name="Police, thème, chronomètre" IsVisible="{Binding HasStudent}">
+                  <Button Classes="preau objet" Command="{Binding OpenLookCommand}" AutomationProperties.Name="Mes préférences" IsVisible="{Binding HasStudent}">
                     <Border MinHeight="58" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}">
                       <DockPanel>
                         <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
-                        <TextBlock Classes="fort" Text="Police, thème, chronomètre" FontSize="{DynamicResource T20}" VerticalAlignment="Center" />
+                        <TextBlock Classes="fort" Text="Mes préférences" FontSize="{DynamicResource T20}" VerticalAlignment="Center" />
                       </DockPanel>
                     </Border>
                   </Button>
-                  <Button Classes="preau objet" Command="{Binding ManageCommand}" AutomationProperties.Name="Gestion, pour un adulte" IsVisible="{Binding ShowsManagement}">
+                  <Button Classes="preau objet" Command="{Binding ManageCommand}" AutomationProperties.Name="Gestion" IsVisible="{Binding ShowsManagement}">
                     <Border MinHeight="58" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Ligne}">
                       <DockPanel>
                         <d:Picture DockPanel.Dock="Right" Source="chevron" Width="14" Height="22" VerticalAlignment="Center" />
-                        <TextBlock Classes="fort" Text="Gestion, pour un adulte" FontSize="{DynamicResource T20}" VerticalAlignment="Center" />
+                        <TextBlock Classes="fort" Text="Gestion" FontSize="{DynamicResource T20}" VerticalAlignment="Center" />
                       </DockPanel>
                     </Border>
                   </Button>
@@ -57,9 +42,13 @@
             </d:Paper>
             <StackPanel Classes="copies" TextElement.Foreground="White" ClipToBounds="False" IsVisible="{Binding ShowsCopies}">
               <WrapPanel ItemSpacing="14" Margin="0,0,0,22">
-                <TextBlock Classes="fort" Text="{Binding CopiesTitle}" FontSize="{DynamicResource T26}" />
+                <TextBlock Classes="fort" Text="Mes copies" FontSize="{DynamicResource T26}" />
                 <Button Classes="preau lien blanc" Command="{Binding OpenCopiesCommand}" FontSize="{DynamicResource T18}" IsVisible="{Binding HasMoreCopies}" VerticalAlignment="Center">
                   <TextBlock Text="Voir plus" TextDecorations="Underline" />
+                </Button>
+                <Button Classes="preau lien blanc" Command="{Binding OpenTrashCommand}" FontSize="{DynamicResource T18}" VerticalAlignment="Center"
+                        IsVisible="{Binding TrashText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="{Binding TrashText}">
+                  <TextBlock Text="Corbeille" TextDecorations="Underline" />
                 </Button>
               </WrapPanel>
               <k:EmptyCopies Foreground="White" IsVisible="{Binding HasNoCopies}" />

@@ -34,8 +34,7 @@ internal static class ScreenChoice
     /// <summary>Lancé par le service dans la session de contrôle.</summary>
     public const string ExamArgument = "--controle";
 
-    public const string StudentTitle = "Préau";
-    public const string ManagementTitle = "Préau, gestion";
+    public const string MainTitle = "Préau";
     public const string SetupTitle = "Installer Préau";
 
     /// <returns>Null s'il n'y a rien à montrer.</returns>
@@ -50,7 +49,7 @@ internal static class ScreenChoice
         // Dans la session de contrôle, le service a déjà ouvert les bons écrans.
         null when Environment.UserName.Equals(settings.AccountName, StringComparison.OrdinalIgnoreCase) => null,
         null when IsAdministrator() && settings.FindStudentOf(AccountSid) is null => OpenManagement(),
-        null => RunningWindow.BringForward(StudentTitle) || RunningWindow.BringForward(ManagementTitle) ? null : PreauScreen.Student,
+        null => RunningWindow.BringForward(MainTitle) || RunningWindow.BringForward(MainTitle, isManagement: true) ? null : PreauScreen.Student,
         _ => null,
     };
 
@@ -65,7 +64,7 @@ internal static class ScreenChoice
     }
 
     private static PreauScreen? OpenManagement() =>
-        IsElevated(PreauInstaller.ManagementArgument) && !RunningWindow.BringForward(ManagementTitle) ? PreauScreen.Management : null;
+        IsElevated(PreauInstaller.ManagementArgument) && !RunningWindow.BringForward(MainTitle, isManagement: true) ? PreauScreen.Management : null;
 
     /// <summary>
     /// La personne fait-elle partie des administrateurs, même si Préau n'a pas encore ces droits ?

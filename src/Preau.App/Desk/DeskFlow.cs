@@ -121,7 +121,6 @@ internal sealed partial class DeskFlow : PagedFlow
 
     private readonly IDesk _desk;
     private readonly TimeProvider _clock;
-    private readonly Action<Appearance> _applyAppearance;
     private readonly CopiesPage _copies;
     private readonly StudentsPage _students;
     private readonly KitPage _kit;
@@ -136,15 +135,14 @@ internal sealed partial class DeskFlow : PagedFlow
     private UpdateStatus? _update;
     private bool _isRefreshing;
 
-    public DeskFlow(IDesk desk, IKit kit, PreauSettings settings, TimeProvider clock, Action<Appearance> applyAppearance)
-        : base("Préau, gestion")
+    public DeskFlow(IDesk desk, IKit kit, PreauSettings settings, TimeProvider clock)
     {
         _desk = desk;
         _settings = settings;
         _clock = clock;
-        _applyAppearance = applyAppearance;
-        _copies = new CopiesPage(desk, () => _settings, () => _settings.Students, hasTrash: true);
-        _students = new StudentsPage(desk, () => _settings, Save);
+        Look = settings.Appearance;
+        _copies = new CopiesPage("Copies", desk, () => _settings, () => _settings.Students, canErase: true);
+        _students = new StudentsPage(desk, () => _settings, Save, OpenLookAsync);
         _kit = new KitPage(desk, kit, () => _settings, Save, () => Catalog);
         _modes = new ModesPage(() => _settings, Save, () => Catalog, () => _report);
         _software = new SoftwarePage(desk, () => _settings, () => Catalog, () => _report);
@@ -191,6 +189,13 @@ internal sealed partial class DeskFlow : PagedFlow
     [ObservableProperty]
     public partial bool HasMoreCopies { get; private set; }
 
+    /// <summary>« Corbeille, 2 copies », ou null si elle est vide.</summary>
+    [ObservableProperty]
+    public partial string? TrashText { get; private set; }
+
+    /// <summary>Les réglages viennent de changer.</summary>
+    public event EventHandler? Saved;
+
     [ObservableProperty]
     public partial string KitTitle { get; private set; } = "";
 
@@ -209,11 +214,13 @@ internal sealed partial class DeskFlow : PagedFlow
 
         _isRefreshing = true;
         string[] students = [.. _settings.Students.Select(s => s.Id)];
-        Task<IReadOnlyList<StoredCopy>> copies = Task.Run(() => _desk.ListCopies(students));
+        Task<(IReadOnlyList<StoredCopy> Kept, int Deleted)> copies = Task.Run(() => (_desk.ListCopies(students), _desk.ListDeletedCopies(students).Count));
         Reply status = await _desk.SendAsync(new Request { Kind = RequestKind.Status });
         _report = status.Report ?? _report;
         _update = status.Update ?? _update;
-        LoadHome(await copies);
+        (IReadOnlyList<StoredCopy> kept, int deleted) = await copies;
+        LoadHome(kept);
+        TrashText = CopiesPage.DescribeTrash(deleted);
         CheckedText = _report is { } report ? Readiness.DescribeTime(report.Time, _clock.GetLocalNow()) : "";
         Status = Readiness.From(status, _report, _settings);
         _isRefreshing = false;
@@ -236,10 +243,19 @@ internal sealed partial class DeskFlow : PagedFlow
     private Task OpenCopiesAsync() => OpenAsync(_copies);
 
     [RelayCommand]
+    private Task OpenTrashAsync() => OpenAsync(_copies, _copies.OpenTrashAsync);
+
+    [RelayCommand]
     private Task OpenCopyAsync(CopyCard card) => OpenAsync(_copies, () => _copies.SelectAsync(card.Copy));
 
     [RelayCommand]
     private Task OpenStudentsAsync() => OpenAsync(_students);
+
+    /// <summary>Pour préparer le PC d'un élève, ou aider celui qui n'a pas de compte Windows à lui.</summary>
+    private Task OpenLookAsync(Student student) => OpenAsync(
+        new LookPage($"Préférences : {student.Label}", "Elles servent dans son espace et pendant un contrôle.", _desk, student.Id, () => _settings.Appearance),
+        OpenStudentsCommand,
+        "Retour aux élèves");
 
     [RelayCommand]
     private Task OpenKitAsync() => OpenAsync(_kit);
@@ -329,8 +345,9 @@ internal sealed partial class DeskFlow : PagedFlow
     private void Save(PreauSettings settings)
     {
         _settings = settings;
-        _applyAppearance(settings.Appearance);
+        Look = settings.Appearance;
         _desk.SaveSettings(settings);
+        Saved?.Invoke(this, EventArgs.Empty);
     }
 }
 

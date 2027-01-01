@@ -11,9 +11,24 @@ namespace Preau.App.Tests;
 public class ModesViewTests
 {
     [AvaloniaFact]
+    public async Task The_home_names_each_mode_even_in_a_low_window()
+    {
+        FakePc pc = new();
+        pc.Copies.Clear(); // Une copie porte aussi le nom de son mode.
+        DeskFlow flow = new(pc, new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock());
+        Window window = new() { Width = 1280, Height = 460, Content = new DeskView { DataContext = flow } };
+        window.Show();
+        await flow.RefreshAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        string?[] visible = [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)];
+        Assert.All(new PreauSettings().Modes, m => Assert.Contains(m.Name, visible));
+    }
+
+    [AvaloniaFact]
     public async Task The_names_of_the_modes_stay_in_sight()
     {
-        DeskFlow flow = new(new FakePc(), new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock(), _ => { });
+        DeskFlow flow = new(new FakePc(), new SetupFlowTests.FakeKit(), new PreauSettings(), new FakeDesk.Clock());
         Window window = new() { Width = 760, Height = 460, Content = new DeskView { DataContext = flow } };
         window.Show();
         await flow.RefreshAsync();

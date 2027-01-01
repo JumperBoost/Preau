@@ -40,7 +40,8 @@ internal sealed partial class StudentRow(Student student, IReadOnlyList<AccountC
 }
 
 /// <summary>Qui passe des contrôles sur ce PC, et avec quel compte Windows chacun retrouve ses copies.</summary>
-internal sealed partial class StudentsPage(IDesk desk, Func<PreauSettings> settings, Action<PreauSettings> save)
+/// <param name="openLook">Ouvre les préférences d'un élève.</param>
+internal sealed partial class StudentsPage(IDesk desk, Func<PreauSettings> settings, Action<PreauSettings> save, Func<Student, Task> openLook)
     : DeskPage("Élèves", "Chacun retrouve ses copies et ses préférences depuis son compte Windows.")
 {
     /// <summary>Retirés depuis l'ouverture de la page : on peut encore changer d'avis, même sans copie.</summary>
@@ -71,6 +72,9 @@ internal sealed partial class StudentsPage(IDesk desk, Func<PreauSettings> setti
 
     [RelayCommand]
     private void Add() => Change(students => [.. students, new Student { Id = Student.CreateId([.. students.Select(s => s.Id), .. _folders]) }]);
+
+    [RelayCommand]
+    private Task OpenLookAsync(StudentRow row) => openLook(settings().FindStudent(row.Id)!);
 
     [RelayCommand]
     private void Remove(StudentRow row)
