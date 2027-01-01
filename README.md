@@ -35,6 +35,8 @@ Dans ce compte habituel, l'élève retrouve ses copies et choisit ce qui l'arran
 
 **Gestion** réunit tout ce qui se règle : les élèves, les types de contrôle, les aides de chacun, les logiciels permis, les copies. Une copie supprimée reste 30 jours dans la corbeille. Préau essaie lui-même chaque type de contrôle, une fois par jour et après chaque mise à jour de Windows, et dit clairement ce qui manque.
 
+Un bouton « Aide » ouvre le mode d'emploi, dans Gestion comme dans le compte de l'élève. Chacun a le sien. Il s'ouvre sans Internet, garde la police choisie, et se lit à voix haute.
+
 <table>
   <tr>
     <td width="50%"><img src="docs/images/modes.png" alt="Un tableau : une ligne par aide, une colonne par type de contrôle"></td>

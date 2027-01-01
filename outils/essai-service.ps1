@@ -82,9 +82,11 @@ try {
     Set-LocalUser 'PreauEleve' -Password $mot
     function Envoyer-Eleve([hashtable] $Demande) {
         $reponse = Join-Path $env:TEMP 'preau-reponse.json'
-        $commande = "function Envoyer {$(${function:Envoyer})}; Envoyer ('$($Demande | ConvertTo-Json -Compress)' | ConvertFrom-Json -AsHashtable) | ConvertTo-Json -Depth 9 -Compress"
+        $script = Join-Path $env:PUBLIC 'preau-demande.ps1' # Un endroit que l'élève peut lire.
+        "function Envoyer {$(${function:Envoyer})}", "Envoyer ('$($Demande | ConvertTo-Json -Compress)' | ConvertFrom-Json -AsHashtable) | ConvertTo-Json -Depth 9 -Compress" |
+            Set-Content $script -Encoding utf8BOM
         Start-Process pwsh -Credential ([pscredential]::new('PreauEleve', $mot)) -WorkingDirectory $env:WINDIR -Wait -RedirectStandardOutput $reponse `
-            -ArgumentList '-NoProfile', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($commande)))
+            -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script
         Get-Content $reponse -Raw | ConvertFrom-Json
     }
     $refus = Envoyer-Eleve @{ kind = 'EraseCopy'; studentId = 'eleve-1'; copyFolder = $seance }

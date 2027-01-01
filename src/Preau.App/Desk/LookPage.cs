@@ -24,6 +24,8 @@ internal sealed partial class LookPage : DeskPage
         Look = new LookEditor(() => _preferences.Appearance ?? usual(), look => Change(_preferences with { Appearance = look }));
     }
 
+    public override string? Help => "preferences";
+
     public override object? Side { get; } = new TablePicture("table-reglages");
 
     public LookEditor Look { get; }

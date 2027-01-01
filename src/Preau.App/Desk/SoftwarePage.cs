@@ -17,6 +17,8 @@ internal sealed partial class SoftwarePage(IDesk desk, Func<PreauSettings> setti
 {
     private const int Shown = 5;
 
+    public override string? Help => "logiciels";
+
     public override object? Side { get; } = new TablePicture("table-logiciels");
 
     public IReadOnlyList<SoftwareLine> Blocked { get; } =

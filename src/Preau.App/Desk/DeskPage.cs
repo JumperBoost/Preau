@@ -29,6 +29,9 @@ internal abstract partial class DeskPage(string title, string text) : Observable
     /// <summary>Ce qui est posé à droite de la feuille : un dessin, la page elle-même, ou null si elle prend toute la place.</summary>
     public virtual object? Side => null;
 
+    /// <summary>La page de l'aide qui en parle, ou null pour la première.</summary>
+    public virtual string? Help => null;
+
     /// <summary>Appelé à chaque ouverture de la page.</summary>
     public virtual Task OpenAsync() => Task.CompletedTask;
 

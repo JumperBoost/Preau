@@ -3,13 +3,21 @@
              x:Class="Preau.App.Desk.MainView" x:DataType="k:MainFlow"
              FontFamily="{DynamicResource Police}" Foreground="{DynamicResource Encre}" FontSize="{DynamicResource T19}">
   <DockPanel Background="{DynamicResource Table}">
-    <!-- Le même haut sur toutes les pages : les onglets de celui qui en a, et le logo. -->
+    <!-- Le même haut sur toutes les pages : les onglets de celui qui en a, l'aide et le logo. -->
     <Panel DockPanel.Dock="Top" Height="42" Margin="40,12,56,0">
       <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasTabs}">
         <Button Classes="preau onglet" Classes.ouvert="{Binding IsStudent}" Content="Élève" Command="{Binding ShowStudentCommand}" />
         <Button Classes="preau onglet" Classes.ouvert="{Binding IsManaging}" Content="Gestion" Command="{Binding ShowManagementCommand}" />
       </StackPanel>
-      <d:Picture Source="logo" Width="42" Height="42" HorizontalAlignment="Right" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Classes="preau onglet" Padding="12,0" FontSize="{DynamicResource T17}" Command="{Binding OpenHelpCommand}" AutomationProperties.Name="Aide">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <d:Picture Source="question-ronde" Width="17" Height="17" VerticalAlignment="Center" />
+            <TextBlock Text="Aide" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <d:Picture Source="logo" Width="42" Height="42" />
+      </StackPanel>
     </Panel>
     <ContentControl Content="{Binding Current}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
       <ContentControl.DataTemplates>

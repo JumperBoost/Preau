@@ -35,6 +35,8 @@ internal sealed partial class CopiesPage(string title, IDesk desk, Func<PreauSet
     /// <summary>Le retour de cette page, pendant que la corbeille, ouverte depuis elle, a le sien.</summary>
     private (IRelayCommand Command, string Text)? _back;
 
+    public override string? Help => "copies";
+
     public override object? Side => this;
 
     [ObservableProperty]

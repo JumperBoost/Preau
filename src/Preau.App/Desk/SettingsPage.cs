@@ -12,6 +12,8 @@ internal sealed partial class SettingsPage(IDesk desk, Func<PreauSettings> setti
     // En minutes, après la fermeture de la session.
     private static readonly int[] ResumeSteps = [0, 5, 15, 30, 60, 120, PreauSettings.LongestResume];
 
+    public override string? Help => "reglages";
+
     public override object? Side { get; } = new TablePicture("table-reglages");
 
     public string ResumeText => settings().ResumeMinutes switch

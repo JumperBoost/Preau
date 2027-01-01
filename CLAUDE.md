@@ -25,6 +25,7 @@ PREAU_IMAGES=/tmp/images dotnet test tests/Preau.App.Tests --filter ScreenshotTe
 | Aides, logiciels permis (données) | `Preau.Core/Aids/catalog.json`, `Preau.Core/Locking/software.json` |
 | Service | `Preau.Windows/Host/PreauHost.cs`, `WindowsExamMachine.cs` |
 | Écrans | `Preau.App/Exam` (élève), `Desk` (Gestion), `Setup`, `Removal` |
+| Aide (pages HTML) | `Preau.App/Aide`, images refaites par `HelpImages` |
 | Mise en forme commune | `Preau.App/App.axaml`, `Drawing` |
 
 ## Règles

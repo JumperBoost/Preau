@@ -354,6 +354,8 @@ internal sealed partial class DeskFlow : PagedFlow
 /// <summary>Ce que Préau fait d'Internet. Rien à régler : c'est la même chose dans tous les modes.</summary>
 internal sealed class InternetPage() : DeskPage("Internet", "Coupé à l'ouverture du contrôle, rétabli à la fermeture.")
 {
+    public override string? Help => "internet";
+
     public override object? Side { get; } = new TablePicture("table-internet");
 
     public IReadOnlyList<SheetRow> Rows { get; } =

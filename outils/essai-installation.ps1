@@ -73,6 +73,20 @@ try {
         Cliquer 'Retour à l''accueil'
         Attendre 'Vérifier maintenant'
     }
+
+    # Windows oublie la fin de l'adresse d'un fichier : l'aide doit quand même s'ouvrir à la page où l'on est.
+    Cliquer 'Modes'
+    Attendre 'Retour à l''accueil'
+    Cliquer 'Aide'
+    $limite = (Get-Date).AddSeconds(60)
+    do { Start-Sleep 1; $titres = @(Get-Process msedge -ErrorAction SilentlyContinue | Where-Object MainWindowTitle).MainWindowTitle }
+    until ($titres -like 'Modes, aide de Préau*' -or (Get-Date) -gt $limite)
+    Write-Host "    navigateur : $($titres -join ' | ')"
+    Verifier ([bool]($titres -like 'Modes, aide de Préau*')) 'l''aide s''ouvre dans le navigateur, à la bonne page'
+    Get-Process msedge | Stop-Process -Force
+    Cliquer 'Retour à l''accueil'
+    Attendre 'Vérifier maintenant'
+
     (Start-Process "$cible\Preau.exe" '--gestion' -PassThru).WaitForExit(20000) | Out-Null
     Verifier (@(Get-Process Preau).Count -eq 1) 'ouvrir Gestion deux fois montre la même fenêtre'
     Get-Process Preau | ForEach-Object { Write-Host ("    mémoire de Gestion : {0:0} Mo" -f ($_.PrivateMemorySize64 / 1MB)) }

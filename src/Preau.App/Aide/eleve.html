@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Aide de Préau</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="aide.css">
+</head>
+<body>
+  <header>
+    <img src="logo.svg" alt="" width="42" height="42">
+    <strong>Aide de Préau</strong>
+    <button type="button" id="ecouter" hidden>Écouter la page</button>
+  </header>
+  <div class="corps">
+    <nav aria-label="Sommaire">
+      <a href="#commencer">Commencer un contrôle</a>
+      <a href="#pendant">Pendant le contrôle</a>
+      <a href="#rendre">Rendre sa copie</a>
+      <a href="#copies">Retrouver ses copies</a>
+      <a href="#preferences">Choisir ses préférences</a>
+      <a href="#probleme">En cas de problème</a>
+    </nav>
+    <main>
+    <article id="commencer">
+      <h1>Commencer un contrôle</h1>
+      <p class="intro">Trois clics, et la feuille s’ouvre.</p>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Cliquer sur « Commencer un contrôle »</h2>
+          <p>Enregistrer son travail avant.</p>
+        </div>
+        <img src="images/commencer.png" alt="L’accueil de Préau. Le bouton « Commencer un contrôle » est entouré.">
+      </section>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Cliquer sur « Continuer », puis sur « Examen »</h2>
+          <p>La session habituelle reste ouverte. Tout y sera encore après.</p>
+        </div>
+        <img src="images/passage.png" alt="La page « Passer en contrôle ». Le bouton « Continuer » est entouré.">
+      </section>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Choisir son contrôle, puis « Commencer »</h2>
+          <p>En cas de doute, demander au professeur.</p>
+        </div>
+        <img src="images/choix.png" alt="Le choix du contrôle. Le bouton « Commencer » est entouré.">
+      </section>
+      <a class="suite" href="#pendant">Pendant le contrôle <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="pendant">
+      <h1>Pendant le contrôle</h1>
+      <p class="intro">On écrit dans LibreOffice, avec ses aides.</p>
+      <section class="etape sous">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Regarder l’étiquette, en haut de l’écran</h2>
+          <p>Elle reste là pendant tout le contrôle.</p>
+        </div>
+        <img src="images/etiquette.png" alt="L’étiquette : Contrôle, 0 min, Enregistré à 10 h 42, Terminer.">
+        <ul class="legende">
+          <li>Le contrôle choisi.</li>
+          <li>Le temps passé. Un clic le remet à zéro.</li>
+          <li>L’heure où la copie a été enregistrée.</li>
+          <li>Pour finir et rendre sa copie.</li>
+        </ul>
+      </section>
+      <section class="etape sous">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Écrire</h2>
+          <p>La copie s’enregistre toute seule, chaque minute. Ctrl + S l’enregistre tout de suite.</p>
+        </div>
+        <img class="photo" src="images/ecrire.png" alt="Une copie dans LibreOffice, avec les syllabes en couleur.">
+      </section>
+      <p class="note">Internet est coupé et certains logiciels restent fermés. C’est normal.</p>
+      <a class="suite" href="#rendre">Rendre sa copie <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="rendre">
+      <h1>Rendre sa copie</h1>
+      <p class="intro">La copie reste toujours sur le PC, même après la clé.</p>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Cliquer sur « Terminer »</h2>
+          <p>Le bouton est au bout de l’étiquette.</p>
+        </div>
+        <img src="images/terminer.png" alt="Le bout de l’étiquette. « Terminer » est entouré.">
+      </section>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Brancher la clé du professeur, puis « Copier sur la clé »</h2>
+          <p>Préau y met la copie et son PDF. Sans clé, passer à la suite.</p>
+        </div>
+        <img src="images/cle.png" alt="La fin du contrôle. « Copier sur la clé » est entouré.">
+      </section>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Attendre « Copie vérifiée », puis « Fermer la session »</h2>
+          <p>La clé peut être retirée.</p>
+        </div>
+        <img src="images/fermer.png" alt="La clé est prête. « Fermer la session » est entouré.">
+      </section>
+      <a class="suite" href="#copies">Retrouver ses copies <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="copies">
+      <h1>Retrouver ses copies</h1>
+      <p class="intro">Elles sont dans la session habituelle, sous « Mes copies ».</p>
+      <section class="etape sous">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Choisir une copie</h2>
+          <p>« Ouvrir » la montre. « Copier sur une clé » la donne au professeur, si ce n’est pas encore fait.</p>
+        </div>
+        <img src="images/copies.png" alt="La liste des copies. « Copier sur une clé » est entouré.">
+      </section>
+      <section class="etape sous">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Récupérer une copie supprimée</h2>
+          <p>Elle attend 30 jours dans la « Corbeille », à côté de « Mes copies ».</p>
+        </div>
+        <img src="images/corbeille.png" alt="La corbeille. « Récupérer » est entouré.">
+      </section>
+      <a class="suite" href="#preferences">Choisir ses préférences <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="preferences">
+      <h1>Choisir ses préférences</h1>
+      <p class="intro">Elles servent partout dans Préau, et aussi dans cette aide.</p>
+      <section class="etape sous">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Ouvrir « Mes préférences », puis choisir</h2>
+          <p>Le changement se voit tout de suite. La copie, elle, ne change jamais.</p>
+        </div>
+        <img src="images/preferences.png" alt="Les préférences : police, texte espacé, thème, chronomètre.">
+      </section>
+      <a class="suite" href="#probleme">En cas de problème <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="probleme">
+      <h1>En cas de problème</h1>
+      <p class="intro">La copie est à l’abri. Dans le doute, appeler le professeur.</p>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">?</span>
+        <div class="mots">
+          <h2>Le PC s’est éteint</h2>
+          <p>Le rallumer, puis ouvrir « Examen ». Cliquer sur « Reprendre » : la copie revient.</p>
+        </div>
+        <img src="images/reprendre.png" alt="Le message « Reprendre la dernière copie ? ». « Reprendre » est entouré.">
+      </section>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">?</span>
+        <div class="mots">
+          <h2>Un texte n’est pas enregistré</h2>
+          <p>Cliquer sur « Revenir », puis appuyer sur Ctrl + S. Cliquer ensuite sur « Terminer ».</p>
+        </div>
+        <img src="images/revenir.png" alt="Le message « Un texte n’est pas enregistré ». « Revenir » est entouré.">
+      </section>
+      <section class="etape">
+        <span class="numero" aria-hidden="true">?</span>
+        <div class="mots">
+          <h2>L’étiquette devient jaune</h2>
+          <p>Faire ce qu’elle demande. Ici : brancher le PC.</p>
+        </div>
+        <img src="images/batterie.png" alt="L’étiquette jaune : Batterie à 14 %, brancher le PC.">
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">?</span>
+        <div class="mots">
+          <h2>La clé ne marche pas</h2>
+          <p>Prendre une autre clé. La copie est toujours sur le PC.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">?</span>
+        <div class="mots">
+          <h2>Un logiciel reste fermé</h2>
+          <p>Il n’est pas permis dans ce contrôle. Demander au professeur.</p>
+        </div>
+      </section>
+    </article>
+    </main>
+  </div>
+  <script src="aide.js"></script>
+</body>
+</html>

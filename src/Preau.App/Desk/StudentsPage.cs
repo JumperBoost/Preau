@@ -50,6 +50,8 @@ internal sealed partial class StudentsPage(IDesk desk, Func<PreauSettings> setti
     private Dictionary<string, int> _copies = [];
     private IReadOnlyList<string> _folders = [];
 
+    public override string? Help => "eleves";
+
     public override object? Side { get; } = new TablePicture("table-eleves");
 
     [ObservableProperty]

@@ -148,7 +148,7 @@ Les réglages du compte Examen sont écrits dans le registre de ce compte. Ils d
 
 | Dossier | Contenu | Qui lit | Qui écrit |
 |---|---|---|---|
-| `Program Files\Preau` | Le programme | tous | administrateurs |
+| `Program Files\Preau` | Le programme et l'aide | tous | administrateurs |
 | `ProgramData\Preau` | Réglages, vérification, feuille vierge | tous | service, administrateurs |
 | `…\Copies` | Un dossier par élève, une copie par séance | l'élève, administrateurs | service, administrateurs |
 | `…\Corbeille` | Les copies supprimées depuis moins de 30 jours, par élève | l'élève, administrateurs | service, administrateurs |
@@ -167,5 +167,6 @@ Si `ProgramData\Preau` existait déjà, créé par un compte ordinaire, il est m
 | Avalonia | Des écrans dessinés, identiques partout, qui s'essaient sans Windows. | WinUI et WPF, impossibles à essayer sous Linux. |
 | AppLocker par le registre | Marche sur Windows Famille, sans outil d'entreprise. | WDAC, qui vise tout le PC et pas un seul compte. |
 | Un compte Windows à part | Le compte de l'élève ne change pas, et l'école voit un vrai changement d'écran. | Verrouiller la session habituelle. |
+| Une aide en pages HTML | Elle s'ouvre sans Internet, se lit à voix haute et se corrige sans programmer. | Un PDF, qui ne suit ni la police, ni le thème choisis. |
 | Un seul service | Un seul endroit décide, même sans personne devant l'écran. | Des tâches planifiées. |
 | Pas de certificat payant | Préau est gratuit. Ses mises à jour sont signées par sa propre clé. | |

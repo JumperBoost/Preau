@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Aide de Préau</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="aide.css">
+</head>
+<body>
+  <header>
+    <img src="logo.svg" alt="" width="42" height="42">
+    <strong>Aide de Préau</strong>
+    <button type="button" id="ecouter" hidden>Écouter la page</button>
+  </header>
+  <div class="corps">
+    <nav aria-label="Sommaire">
+      <a href="#debut">Avant le premier contrôle</a>
+      <a href="#eleves">Élèves</a>
+      <a href="#modes">Modes</a>
+      <a href="#trousse">La trousse</a>
+      <a href="#logiciels">Logiciels</a>
+      <a href="#internet">Internet</a>
+      <a href="#copies">Copies</a>
+      <a href="#reglages">Réglages</a>
+      <a href="#pannes">Mises à jour et pannes</a>
+      <a class="autre" href="eleve.html">Voir l’aide de l’élève</a>
+    </nav>
+    <main>
+    <article id="debut">
+      <h1>Avant le premier contrôle</h1>
+      <p class="intro">Quatre choses à faire, une seule fois.</p>
+      <img class="grande" src="images/gestion.png" alt="L’accueil de Gestion, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Ajouter l’élève</h2>
+          <p>Dans « Élèves », choisir son compte Windows : ses copies et ses préférences y seront.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Installer ses aides</h2>
+          <p>Dans la trousse, un clic installe celles qui manquent.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Choisir ce que chaque contrôle permet</h2>
+          <p>Dans « Modes », cocher les aides permises. Le professeur peut dire lesquelles.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">4</span>
+        <div class="mots">
+          <h2>Faire un essai avec l’élève</h2>
+          <p>Cliquer sur « Passer en contrôle », écrire deux lignes, puis rendre la copie sur une clé.</p>
+        </div>
+      </section>
+      <a class="suite" href="#eleves">Élèves <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="eleves">
+      <h1 id="preferences">Élèves</h1>
+      <p class="intro">Chacun retrouve ses copies et ses préférences depuis son compte Windows.</p>
+      <img class="grande" src="images/gestion-eleves.png" alt="La page Élèves, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Écrire le nom</h2>
+          <p>Il est facultatif. Il sert à nommer la copie sur la clé.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Préparer ses préférences</h2>
+          <p>L’élève peut aussi les choisir dans son espace.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Choisir le compte Windows</h2>
+          <p>C’est celui que l’élève utilise tous les jours.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">4</span>
+        <div class="mots">
+          <h2>Ajouter un élève</h2>
+          <p>Tous partagent le compte Examen. Préau demande alors qui passe le contrôle.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">5</span>
+        <div class="mots">
+          <h2>Retirer un élève</h2>
+          <p>Ses copies restent sur le PC.</p>
+        </div>
+      </section>
+      <a class="suite" href="#modes">Modes <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="modes">
+      <h1>Modes</h1>
+      <p class="intro">Un mode est un type de contrôle. On y coche les aides permises.</p>
+      <img class="grande" src="images/gestion-modes.png" alt="La page Modes : une ligne par aide, une colonne par mode, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Cocher ou décocher une aide</h2>
+          <p>Le choix vaut dès le prochain contrôle.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Changer un mode</h2>
+          <p>Le crayon ouvre son nom, sa phrase et sa couleur. Il permet aussi de le supprimer.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Ajouter un mode</h2>
+          <p>Quatre au maximum, pour que l’élève choisisse sans hésiter.</p>
+        </div>
+      </section>
+      <p class="note">Pour une dictée, ou si l’orthographe est notée, le mode « Sans correcteur » est déjà prêt.</p>
+      <a class="suite" href="#trousse">La trousse <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="trousse">
+      <h1>La trousse</h1>
+      <p class="intro">Toutes les aides du PC, et les modes qui les utilisent.</p>
+      <img class="grande" src="images/gestion-trousse.png" alt="La trousse, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Voir où une aide sert</h2>
+          <p>Une lettre en couleur : elle est cochée dans ce mode. Une lettre en pointillé : elle ne l’est pas.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Mettre une aide à jour</h2>
+          <p>Les flèches servent à choisir un fichier plus récent.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Ajouter une aide</h2>
+          <p>Choisir un programme, une extension de LibreOffice ou tout le dossier d’un logiciel. Il reste à la cocher dans « Modes ».</p>
+        </div>
+      </section>
+      <a class="suite" href="#logiciels">Logiciels <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="logiciels">
+      <h1>Logiciels</h1>
+      <p class="intro">Pendant un contrôle, tout est fermé sauf cette liste.</p>
+      <img class="grande" src="images/gestion-logiciels.png" alt="La page Logiciels, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Les logiciels autorisés</h2>
+          <p>Ils s’ouvrent pendant un contrôle.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Les logiciels bloqués</h2>
+          <p>Préau les ferme, et le dit à l’élève.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Ajouter un logiciel</h2>
+          <p>Il doit être installé pour tout le PC, dans Program Files.</p>
+        </div>
+      </section>
+      <a class="suite" href="#internet">Internet <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="internet">
+      <h1>Internet</h1>
+      <p class="intro">Coupé au début du contrôle, rétabli à la fin. Il n’y a rien à régler.</p>
+      <img class="grande" src="images/gestion-internet.png" alt="La page Internet : quatre lignes cochées.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">✓</span>
+        <div class="mots">
+          <h2>Un téléphone branché en USB</h2>
+          <p>L’étiquette devient jaune, et demande à l’élève de le débrancher.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">✓</span>
+        <div class="mots">
+          <h2>Après une panne</h2>
+          <p>Internet revient dans la session habituelle, même si le PC s’est éteint.</p>
+        </div>
+      </section>
+      <a class="suite" href="#copies">Copies <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="copies">
+      <h1>Copies</h1>
+      <p class="intro">Chaque copie reste sur ce PC, même après la clé.</p>
+      <img class="grande" src="images/gestion-copies.png" alt="La page Copies, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Voir les copies d’un élève</h2>
+          <p>Ou celles de tous, rangées par date.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Remettre une copie au professeur</h2>
+          <p>Brancher une clé, puis « Copier sur une clé ». Le PDF part avec.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Supprimer une copie</h2>
+          <p>Elle attend 30 jours dans la corbeille.</p>
+        </div>
+      </section>
+      <h2 class="partie">La corbeille</h2>
+      <img class="grande" src="images/gestion-corbeille.png" alt="La corbeille, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Récupérer une copie</h2>
+          <p>L’élève peut aussi le faire, dans son espace.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Supprimer définitivement</h2>
+          <p>Seulement ici, dans Gestion.</p>
+        </div>
+      </section>
+      <a class="suite" href="#reglages">Réglages <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="reglages">
+      <h1>Réglages</h1>
+      <p class="intro">Ils servent à tout le PC. Les préférences de l’élève passent avant.</p>
+      <img class="grande" src="images/gestion-reglages.png" alt="La page Réglages, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Reprendre une copie rendue</h2>
+          <p>Si la session s’est fermée trop tôt, l’élève peut reprendre sa copie pendant ce temps.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Mises à jour automatiques</h2>
+          <p>Jamais pendant un contrôle.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">3</span>
+        <div class="mots">
+          <h2>Compte Examen</h2>
+          <p>Masqué, il s’ouvre seulement depuis Préau. Le cadenas change son mot de passe.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">4</span>
+        <div class="mots">
+          <h2>Retirer Préau</h2>
+          <p>Windows redevient comme avant. Les copies peuvent être gardées.</p>
+        </div>
+      </section>
+      <a class="suite" href="#pannes">Mises à jour et pannes <span aria-hidden="true">→</span></a>
+    </article>
+
+    <article id="pannes">
+      <h1>Mises à jour et pannes</h1>
+      <p class="intro">Préau se met à jour tout seul, et vérifie chaque jour que tout est prêt.</p>
+      <img class="grande" src="images/gestion-version.png" alt="La page de la version de Préau, avec des repères numérotés.">
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">1</span>
+        <div class="mots">
+          <h2>Chercher une mise à jour</h2>
+          <p>Préau l’installe quand personne ne s’en sert.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">2</span>
+        <div class="mots">
+          <h2>Enregistrer un rapport de panne</h2>
+          <p>Il ne contient aucun nom. Il peut être joint à une demande d’aide.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">!</span>
+        <div class="mots">
+          <h2>L’accueil dit qu’il manque une aide</h2>
+          <p>Le contrôle peut quand même commencer. Le lien sous le message répare ce qui manque.</p>
+        </div>
+      </section>
+      <section class="etape seul">
+        <span class="numero" aria-hidden="true">!</span>
+        <div class="mots">
+          <h2>Préau ne répond pas</h2>
+          <p>Redémarrer le PC. Si cela continue, réinstaller Préau.</p>
+        </div>
+      </section>
+    </article>
+    </main>
+  </div>
+  <script src="aide.js"></script>
+</body>
+</html>

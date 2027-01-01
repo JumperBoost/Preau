@@ -73,7 +73,7 @@ internal sealed class FakePc : IDesk
 
     public bool RemovalStarted { get; private set; }
 
-    public string Version => "0.1.0";
+    public string Version => "0.1.1";
 
     public SoftwareList Software { get; } = SoftwareList.LoadBuiltin();
 
@@ -81,7 +81,7 @@ internal sealed class FakePc : IDesk
     {
         Time = FakeDesk.Morning.AddHours(-2),
         WindowsVersion = "26H2",
-        PreauVersion = "0.1.0",
+        PreauVersion = "0.1.1",
         SoftwareVersion = 1,
         Items = items,
     };
@@ -162,6 +162,8 @@ internal sealed class FakePc : IDesk
     public Task<bool> SaveReportAsync(PreauSettings settings) => Task.FromResult(ReportWanted);
 
     public void OpenPage(Uri address) => Opened = address.AbsoluteUri;
+
+    public void OpenHelp(string address) => Opened = address;
 
     public bool UpdateStarted { get; private set; }
 
